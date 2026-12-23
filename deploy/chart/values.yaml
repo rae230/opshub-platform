@@ -1,4 +1,4 @@
-releaseLabel: initial
+releaseLabel: gitops-v1
 images:
   api: opshub-api:0874880
   web: opshub-web:0874880

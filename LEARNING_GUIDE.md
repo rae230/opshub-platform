@@ -31,3 +31,6 @@ From 0874880 study CIDR allocation and IAM trust. Rebuild infra/modules/network 
 
 ## 6 · Scheduling
 From 8dc070e follow docs/kubernetes.md. Compare deploy/db.yaml stable identity with the replaceable API pods in deploy/chart/templates/services.yaml. Why keep storage outside the Helm rollout? Rolling back stateless code should preserve data. Trace scripts/lab-metrics.sh for the certificate name mismatch solution. Compare the negative web-to-db test with the successful API connection. Exercise reading kubectl describe hpa and predicting the desired replica count under 140% CPU utilization at a 70% target.
+
+## 7 · Reconciliation
+Starting at 8d6a45a, inspect deploy/gitops.yaml and follow docs/gitops.md. Compare an ephemeral kubectl patch with a change to chart values committed to Git. Why exempt API replicas? HPA and GitOps would otherwise compete. Exercise tracing a release label from Git through Application revision to Pod template. Look for Synced plus Healthy, since a correct spec can still have failing probes.

@@ -13,3 +13,5 @@ Replaced vulnerable base packages and added read-only verification workflow, myp
 Static Terraform validation, private EKS, RDS, ECR and VPC baseline.
 ## Kubernetes
 Single-node Helm workload, dedicated database, policy probe, verified metrics, HPA and rollback.
+## GitOps
+Restricted AppProject and self-healing Helm application. Promote release annotation to gitops-v1.

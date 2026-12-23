@@ -5,3 +5,4 @@ Compose live on loopback 8080. Smoke suite passed. Next CI, then reference infra
 CI introduced after 0b3a5e4. Check hosted run by SHA. Infrastructure work begins at phase 5. Remaining scope in ROADMAP.md.
 Terraform validated without AWS execution. Next verify kind opshub-lab with ignored .tools/kubeconfig. Check GitHub Actions run 51426145890.
 Lab deployed. See docs/kubernetes.md for access. Argo CD v3.6.7 installed in argocd. Next connect application and demonstrate Git sync. Dedicated ingress pending.
+Argo adopted chart and recovered drift. Next verify gitops-v1 revision and demonstrate rollback, then monitoring.

@@ -47,3 +47,6 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED kind v0.33.0 node v1.37.0 Ready, Helm v4.3.3 lint and render passed. Single-platform import recovered from missing multi-arch digest. DB PVC 1 GiB Bound, migration completed, api and web ready. Port-forward GET / 200, anonymous /api/v1/me 401.
 - VERIFIED kindnet web to db initially connected then denied after policy propagation. scripts/lab-policy.sh passed, API to db and web to API allowed. Service account cannot get secrets. Two API pods Ready after manual scale. Helm revision 2 upgrade, revision 3 rollback to 1, revision 4 HPA. Pinned kubelet DNS and certificate fixed missing IP SAN. kubectl top nodes 341m CPU, 1066 MiB, HPA read 3% / 70%. Automatic scale-out under load NOT TESTED.
 - VERIFIED scripts/lab-browser.sh both tests passed in 3.0s. StatefulSet rollout restart followed by SQL count 1 incident on retained PVC.
+
+## GitOps after 8d6a45a · 2026-12-23
+- VERIFIED remote 8d6a45a and Argo CD v3.6.7 on kind. Seven controller and supporting pods Ready. Application reported Synced Healthy 8d6a45a Succeeded. Patching the web release annotation produced OutOfSync Progressing then Synced Healthy with initial restored. Helm lint and render produced gitops-v1 on both Deployments.
