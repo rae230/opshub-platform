@@ -232,3 +232,5 @@ node_modules/
 *.pem
 *.key
 .tools/
+test-results/
+playwright-report/

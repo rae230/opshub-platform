@@ -17,3 +17,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED alembic upgrade head and alembic check on isolated and development PostgreSQL. No new operations detected. Development advanced to 16b8fa6f65ae and users remained at zero.
 - VERIFIED app.runtime_role on temporary and explicitly approved development databases. SQL privilege checks showed no superuser, no event deletion, user insertion permitted. TestClient GET /ready returned 200 on development.
 - PARTIALLY VERIFIED independent agent code review flagged open enrollment, bootstrap, timestamps, Argon2 load and refresh races. First three corrected. See security.md for residual risks. No human security audit.
+
+## UI after df7e391 · 2026-12-23
+- VERIFIED backend remote df7e391 by ls-remote after staged Gitleaks reported zero detections.
+- VERIFIED npm run lint and npm run build in frontend. Biome clean, strict TypeScript and Vite bundle succeeded. Initial npm install audit reported zero findings.
+- VERIFIED bash scripts/browser.sh. Two Chromium tests passed in 3.8s after correcting ambiguous status selector. Short-password validity, registration, administrator bootstrap and approval, operator login, create, investigate and timeline after reload used real FastAPI and temporary PostgreSQL.
+- NOT TESTED cross-tab expiry, other browsers, visual accessibility audit.

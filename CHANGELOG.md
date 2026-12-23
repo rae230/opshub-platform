@@ -3,3 +3,5 @@
 Bind PostgreSQL to loopback, protect configuration, pin Linux Node and bootstrap npm reproducibly.
 ## API
 Forward migration, pending enrollment, role enforcement, cookie sessions, incident timeline, telemetry and isolated tests.
+## Browser
+React workspace with session refresh, incident forms, timeline, administration and Playwright tests.
