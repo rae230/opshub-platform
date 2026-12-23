@@ -50,3 +50,5 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 
 ## GitOps after 8d6a45a · 2026-12-23
 - VERIFIED remote 8d6a45a and Argo CD v3.6.7 on kind. Seven controller and supporting pods Ready. Application reported Synced Healthy 8d6a45a Succeeded. Patching the web release annotation produced OutOfSync Progressing then Synced Healthy with initial restored. Helm lint and render produced gitops-v1 on both Deployments.
+
+- VERIFIED GitOps commit 3e29f63 produced gitops-v1 on both deployments, Progressing followed by Synced Healthy Succeeded at exactly that revision. Returning the value to initial via a new commit to exercise Git rollback.
