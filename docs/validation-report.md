@@ -1,0 +1,12 @@
+# Evidence · 2026-12-23
+Phase 0, baseline 688ba7c plus environment commit introducing this file.
+
+|Check|Procedure and observation|Status|
+|---|---|---|
+|Resources|df -h /mnt/c 282G free, docker info 16 CPUs and 16701575168 bytes|VERIFIED|
+|Database|docker inspect before and after compose up -d --wait db showed backend_postgres_data retained, healthy, compose port db 5432 returned 127.0.0.1:5432|VERIFIED|
+|Schema|SQLAlchemy read of alembic_version and users on PostgreSQL 17.12 returned 0560b34ef33b and zero users. No pre-start row snapshot. Configured role has superuser.|PARTIALLY VERIFIED|
+|Baseline|.venv/bin/python -m pytest -q produced 3 passed, one Starlette HTTPX deprecation warning|VERIFIED|
+|Linux tools|nvm checksum matched, node -v 24.24.0 and npm -v 11.21.3 in same Linux bin|VERIFIED|
+|History|Gitleaks 8.30.1 git --redact scanned 9 commits, zero detections|VERIFIED|
+|Deployment and CI|No runs yet|NOT TESTED|
