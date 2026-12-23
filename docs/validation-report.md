@@ -29,3 +29,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED docs/docker.md up and ps returned healthy web, api and db. HTTP GET / 200 and /api/v1/me without cookies 401. Both application image users 10001:10001. Docker stats sample API 66.45 MiB, web 4.602 MiB, DB 53.2 MiB.
 - VERIFIED bash scripts/stack-test.sh built isolated stack, both Playwright tests passed in 2.3s and SQL confirmed one investigating incident after API restart. No development data used.
 - NOT TESTED isolated database restart, digest reproducibility or image CVEs.
+
+## CI and image remediation after 0b3a5e4 · 2026-12-23
+- VERIFIED remote 0b3a5e4, staged Gitleaks zero detections. actionlint 1.7.12 returned zero. Ruff checked 17 formatted files and security rules passed. mypy checked 14 app files with no issues using the Pydantic plugin.
+- VERIFIED Trivy 0.77.0 image --scanners vuln --severity HIGH,CRITICAL originally returned 53 API and 9 web package findings. Python Alpine and apk upgrades reduced both to zero on smoke images. CycloneDX generated under ignored .tools. Trivy fs on backend/requirements.txt returned zero high/critical. This threshold excludes lower severities.
+- VERIFIED repeat stack-test.sh on Alpine, 2 passed in 2.9s and incident retained after API restart.
+- NOT TESTED hosted workflow at authoring time.

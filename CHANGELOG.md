@@ -7,3 +7,5 @@ Forward migration, pending enrollment, role enforcement, cookie sessions, incide
 React workspace with session refresh, incident forms, timeline, administration and Playwright tests.
 ## Packaging
 Non-root application builds, loopback Compose overlay, reverse proxy and isolated stack smoke test.
+## CI
+Replaced vulnerable base packages and added read-only verification workflow, mypy and security gates.

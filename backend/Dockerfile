@@ -1,8 +1,9 @@
-FROM python:3.12-slim AS wheels
+FROM python:3.12-alpine AS wheels
 COPY requirements.txt .
 RUN pip wheel --no-cache-dir -r requirements.txt -w /wheels
-FROM python:3.12-slim
+FROM python:3.12-alpine
 WORKDIR /srv
+RUN apk upgrade --no-cache
 COPY requirements.txt .
 RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt && pip check
 COPY app app

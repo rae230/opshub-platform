@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eo pipefail
-. scripts/node.sh
+if [[ $(node -v) != "v$(cat .nvmrc)" ]]; then . scripts/node.sh; fi
 export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 cd backend
 . .venv/bin/activate

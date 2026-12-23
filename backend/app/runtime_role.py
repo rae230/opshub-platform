@@ -2,8 +2,9 @@
 
 import secrets
 from pathlib import Path
+from typing import cast
 
-from psycopg import sql
+from psycopg import Connection, sql
 from sqlalchemy import create_engine
 
 from app.db.database import DATABASE_URL
@@ -16,7 +17,7 @@ def provision():
         raise SystemExit("Need private .env without prior runtime credentials")
     with (
         create_engine(DATABASE_URL).begin() as conn,
-        conn.connection.driver_connection.cursor() as cur,
+        cast(Connection, conn.connection.driver_connection).cursor() as cur,
     ):
         cur.execute(
             sql.SQL("CREATE ROLE opshub_runtime LOGIN PASSWORD {}").format(

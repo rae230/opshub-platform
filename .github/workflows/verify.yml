@@ -1,0 +1,67 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [feature/opshub-full-platform]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - name: Verify tools and scan history
+        run: |
+          mkdir -p .tools
+          cd .tools
+          curl -fsSLo secrets.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  secrets.tgz' | sha256sum -c -
+          tar xzf secrets.tgz gitleaks
+          curl -fsSLo scan.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  scan.tgz' | sha256sum -c -
+          tar xzf scan.tgz trivy
+          cd ..
+          .tools/gitleaks git --redact .
+      - name: Python quality and database integration
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements-dev.txt
+          pip check
+          ruff format --check app tests
+          ruff check app tests
+          ruff check --select S app
+          mypy app
+          . ../scripts/test-db.sh
+          alembic upgrade head
+          alembic check
+          pytest -q --cov=app
+      - name: Browser build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npx playwright install --with-deps chromium --only-shell
+      - name: Compose and Chromium
+        run: bash scripts/stack-test.sh
+      - name: Dependency and image gates
+        run: |
+          npm audit --prefix frontend --audit-level=high
+          .tools/trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 backend/requirements.txt
+          for part in backend frontend; do
+            docker build -t "opshub-$part:ci" "$part"
+            .tools/trivy image --format cyclonedx -o "$part.cdx.json" "opshub-$part:ci"
+            .tools/trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "opshub-$part:ci"
+          done

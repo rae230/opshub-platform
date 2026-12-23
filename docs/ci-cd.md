@@ -1,0 +1,4 @@
+# Verification workflow
+.github/workflows/verify.yml checks the feature branch and pull requests. GitHub-hosted Ubuntu uses read-only contents access and no persisted checkout credentials. Action refs resolve to v6 commit IDs. Gitleaks and Trivy release archives are checksum pinned. The runner creates disposable test credentials. No environment secrets, deployment token or registry writes are required.
+
+Run actionlint at the root. From backend run ruff format --check app tests, ruff check app tests, ruff check --select S app and mypy app in the development environment. Then reproduce the integration and browser commands in local-development.md and docker.md. Inspect each run in GitHub Actions by SHA. A local pass cannot establish hosted success. SBOMs are generated on the runner without artifact upload. Publishing and infrastructure checks remain pending.
