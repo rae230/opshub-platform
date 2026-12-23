@@ -41,3 +41,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED Terraform 1.17.3 fmt -recursive -check, init -backend=false (signed AWS 6.75.0), validate returned configuration valid after allowing local provider socket.
 - PARTIALLY VERIFIED Trivy config infra found AWS-0178 medium and AWS-0133 low. Retained as documented gaps in this undeployed reference. No high or critical findings.
 - NOT TESTED AWS plan, deployment and recovery.
+
+## Kubernetes after 8dc070e · 2026-12-23
+- VERIFIED hosted [0874880](https://github.com/rae230/opshub-platform/actions/runs/51426145890) and [8dc070e](https://github.com/rae230/opshub-platform/actions/runs/51426656161) completed success via public GitHub API. Remote 8dc070e verified.
+- VERIFIED kind v0.33.0 node v1.37.0 Ready, Helm v4.3.3 lint and render passed. Single-platform import recovered from missing multi-arch digest. DB PVC 1 GiB Bound, migration completed, api and web ready. Port-forward GET / 200, anonymous /api/v1/me 401.
+- VERIFIED kindnet web to db initially connected then denied after policy propagation. scripts/lab-policy.sh passed, API to db and web to API allowed. Service account cannot get secrets. Two API pods Ready after manual scale. Helm revision 2 upgrade, revision 3 rollback to 1, revision 4 HPA. Pinned kubelet DNS and certificate fixed missing IP SAN. kubectl top nodes 341m CPU, 1066 MiB, HPA read 3% / 70%. Automatic scale-out under load NOT TESTED.
+- VERIFIED scripts/lab-browser.sh both tests passed in 3.0s. StatefulSet rollout restart followed by SQL count 1 incident on retained PVC.

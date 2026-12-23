@@ -11,3 +11,5 @@ Non-root application builds, loopback Compose overlay, reverse proxy and isolate
 Replaced vulnerable base packages and added read-only verification workflow, mypy and security gates.
 ## AWS reference
 Static Terraform validation, private EKS, RDS, ECR and VPC baseline.
+## Kubernetes
+Single-node Helm workload, dedicated database, policy probe, verified metrics, HPA and rollback.

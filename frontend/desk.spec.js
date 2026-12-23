@@ -11,7 +11,12 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	const fill = (name, value) => page.getByLabel(name).fill(value);
 	const credentials = async (email) => {
 		await fill("Email", email);
-		await fill("Password", process.env.TEST_LOGIN);
+		await fill(
+			"Password",
+			email.startsWith("lead@")
+				? process.env.TEST_LOGIN
+				: process.env.TEST_MEMBER || process.env.TEST_LOGIN,
+		);
 	};
 	await page.goto("/");
 	await click("Request access");

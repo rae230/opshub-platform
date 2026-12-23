@@ -1,0 +1,4 @@
+releaseLabel: initial
+images:
+  api: opshub-api:0874880
+  web: opshub-web:0874880

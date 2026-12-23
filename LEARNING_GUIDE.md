@@ -28,3 +28,6 @@ Start from 0b3a5e4 and learn exit codes and workflow permissions. Follow docs/ci
 
 ## 5 · Infrastructure
 From 0874880 study CIDR allocation and IAM trust. Rebuild infra/modules/network before infra/services.tf. Compare public internet routes with private NAT egress. Why is validation insufficient? Only a real provider plan would resolve availability zones and permissions. Run docs/terraform.md static checks, inspect the two scan findings and calculate the cost change for a second NAT. Never use apply for this exercise.
+
+## 6 · Scheduling
+From 8dc070e follow docs/kubernetes.md. Compare deploy/db.yaml stable identity with the replaceable API pods in deploy/chart/templates/services.yaml. Why keep storage outside the Helm rollout? Rolling back stateless code should preserve data. Trace scripts/lab-metrics.sh for the certificate name mismatch solution. Compare the negative web-to-db test with the successful API connection. Exercise reading kubectl describe hpa and predicting the desired replica count under 140% CPU utilization at a 70% target.

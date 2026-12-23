@@ -1,0 +1,51 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-16b8fa6f65ae
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 10001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: opshub-api:0874880
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          envFrom:
+            - secretRef: {name: owner}
+          env:
+            - {name: POSTGRES_HOST, value: db}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: runtime, key: JWT_SECRET}
+            - name: RUNTIME_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: runtime, key: POSTGRES_PASSWORD}
+          command:
+            - sh
+            - -ec
+            - |
+              alembic upgrade head
+              python - <<'PY'
+              import os
+              from psycopg import sql
+              from sqlalchemy import create_engine
+              from app.db.database import DATABASE_URL
+              with create_engine(DATABASE_URL).begin() as conn:
+                  with conn.connection.driver_connection.cursor() as cur:
+                      cur.execute(sql.SQL("CREATE ROLE opshub_runtime LOGIN PASSWORD {}").format(sql.Literal(os.environ["RUNTIME_PASSWORD"])))
+                      cur.execute("GRANT SELECT,INSERT,UPDATE ON users,incidents TO opshub_runtime")
+                      cur.execute("GRANT SELECT,INSERT ON events TO opshub_runtime")
+                      cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON logins TO opshub_runtime")
+                      cur.execute("GRANT USAGE ON SEQUENCE users_id_seq, incidents_id_seq, events_id_seq TO opshub_runtime")
+              PY
