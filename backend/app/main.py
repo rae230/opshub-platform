@@ -1,11 +1,10 @@
-
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.db.database import get_db
-
+from app.auth import DB
+from app.incidents import router
+from app.telemetry import install
 
 app = FastAPI(
     title="OpsHub API",
@@ -23,6 +22,7 @@ async def root():
     }
 
 
+@app.get("/live")
 @app.get("/health")
 async def health_check():
     return {
@@ -32,7 +32,7 @@ async def health_check():
 
 
 @app.get("/health/database")
-def database_health_check(db: Session = Depends(get_db)):
+def database_health_check(db: DB):
     try:
         db.execute(text("SELECT 1"))
 
@@ -50,3 +50,17 @@ def database_health_check(db: Session = Depends(get_db)):
                 "database": "disconnected",
             },
         )
+
+
+install(app)
+app.include_router(router)
+
+
+@app.get("/ready")
+def ready(db: DB):
+    db.execute(
+        text(
+            "SELECT users.role, incidents.id, logins.id, events.id FROM users, incidents, logins, events LIMIT 0"
+        )
+    )
+    return {"status": "ready"}

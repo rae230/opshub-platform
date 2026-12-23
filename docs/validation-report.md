@@ -10,3 +10,10 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 |Linux tools|nvm checksum matched, node -v 24.24.0 and npm -v 11.21.3 in same Linux bin|VERIFIED|
 |History|Gitleaks 8.30.1 git --redact scanned 9 commits, zero detections|VERIFIED|
 |Deployment and CI|No runs yet|NOT TESTED|
+
+## API milestone after 71c8628 · 2026-12-23
+- VERIFIED Git push and ls-remote agreed on 71c8628. Staged Gitleaks found zero leaks.
+- VERIFIED isolated procedure in local-development.md. Six passed in 4.17s, 84% statement coverage including unexercised CLI code, auth and incidents each 94%. Ruff check app tests passed.
+- VERIFIED alembic upgrade head and alembic check on isolated and development PostgreSQL. No new operations detected. Development advanced to 16b8fa6f65ae and users remained at zero.
+- VERIFIED app.runtime_role on temporary and explicitly approved development databases. SQL privilege checks showed no superuser, no event deletion, user insertion permitted. TestClient GET /ready returned 200 on development.
+- PARTIALLY VERIFIED independent agent code review flagged open enrollment, bootstrap, timestamps, Argon2 load and refresh races. First three corrected. See security.md for residual risks. No human security audit.

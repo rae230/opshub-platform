@@ -10,18 +10,29 @@ nvm install
 npm ci --prefix frontend
 cd backend
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-dev.txt
 (umask 077; test -e .env || cp .env.example .env)
 ```
 
-Only on first setup fill the blank password in .env with a unique random value before starting PostgreSQL. Keep existing credentials for initialized volumes. Run from backend
+Only on first setup fill JWT_SECRET with 48 random bytes encoded as hex and fill the blank password in .env with a unique random value before starting PostgreSQL. Keep existing credentials for initialized volumes. Run from backend
 
 ```bash
 chmod 600 .env
 docker compose up -d --wait db
 .venv/bin/alembic upgrade head
-.venv/bin/python -m pytest -q
+# Once per new local database with permission to create a login
+.venv/bin/python -m app.runtime_role
+# Once to create the first administrator interactively
+.venv/bin/python -m app.bootstrap
 .venv/bin/uvicorn app.main:app
 ```
 
 Open http://127.0.0.1:8000/docs. Stop with Ctrl+C and docker compose stop db. Never remove the volume. Source scripts/node.sh again in each new root shell.
+
+For isolated testing run this subshell from backend
+
+```bash
+(set -e; . .venv/bin/activate; . ../scripts/test-db.sh; alembic upgrade head; alembic check; pytest --cov=app -q)
+```
+
+The script starts a separate memory-backed PostgreSQL container and stops it at shell exit. Never source it in a long-lived interactive shell.

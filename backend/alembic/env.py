@@ -4,9 +4,12 @@ from logging.config import fileConfig
 from alembic import context
 
 from app.db.base import Base
-from app.db.database import engine
+from app.db.database import DATABASE_URL
+from sqlalchemy import create_engine
+engine = create_engine(DATABASE_URL, connect_args={"connect_timeout": 5})
 
 from app.models import User
+from app.models import operations
 
 config = context.config
 

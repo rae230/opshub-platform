@@ -5,3 +5,10 @@ Start with Git branches, shell PATH and Docker mount basics. Inspect 688ba7c and
 The failed database test used SELECT 1. Inspect docker compose ps -a before changing credentials. A stopped service explained the refusal. Compare docker compose port db 5432 with the loopback mapping in backend/docker-compose.yml. Exercise stopping and starting a disposable instance and check /health versus /health/database. Why can liveness pass while readiness fails? The process can answer HTTP while a dependency is unavailable.
 
 Run type -a node npm before and after sourcing scripts/node.sh. Both first matches should share the Linux prefix. Why avoid system upgrades? Project activation fixes mixed executable resolution without disturbing other applications. See docs/architecture-decisions/001-local.md.
+
+## 1 · Transactions and identity
+Begin with HTTP cookies, primary keys and SQL transactions. Compare 71c8628 to the commit introducing backend/app/auth.py. Rebuild backend/app/models/operations.py first, import the models in backend/alembic/env.py and inspect the forward revision 16b8fa6f65ae. The old users migration stays intact. Removing a redundant index retains the primary key. Compare alembic check with the model after upgrading a disposable database using docs/local-development.md.
+
+Trace backend/tests/test_operations.py through backend/app/auth.py and backend/app/incidents.py. Why store session state with signed tokens? A valid signature alone cannot tell whether an administrator revoked access. The login nonce permits immediate invalidation at the cost of a database lookup. Why lock on edit? Competing writers must validate transitions against the latest committed status. Exercise adding an invalid transition test and check for 409 and an unchanged timeline. Follow the request ID through backend/app/telemetry.py. Metrics can later become deployment smoke signals and SLO inputs.
+
+Review revealed immediate enrollment exposed incidents. Reproduce pending login rejection before testing operator writes. Use the isolated command in docs/local-development.md and expect six passes. Inspect docs/security.md before connecting a browser.
