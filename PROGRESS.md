@@ -3,3 +3,4 @@ Phase 0 pushed 71c8628. Phase 1 API tested locally. Development volume migrated 
 Browser milestone validated against isolated backend df7e391. Next package API and UI for Compose. Preserve backend_postgres_data. Authentication load limits outstanding.
 Compose live on loopback 8080. Smoke suite passed. Next CI, then reference infrastructure. No development admin initialized.
 CI introduced after 0b3a5e4. Check hosted run by SHA. Infrastructure work begins at phase 5. Remaining scope in ROADMAP.md.
+Terraform validated without AWS execution. Next verify kind opshub-lab with ignored .tools/kubeconfig. Check GitHub Actions run 51426145890.

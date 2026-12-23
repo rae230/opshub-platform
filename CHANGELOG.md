@@ -9,3 +9,5 @@ React workspace with session refresh, incident forms, timeline, administration a
 Non-root application builds, loopback Compose overlay, reverse proxy and isolated stack smoke test.
 ## CI
 Replaced vulnerable base packages and added read-only verification workflow, mypy and security gates.
+## AWS reference
+Static Terraform validation, private EKS, RDS, ECR and VPC baseline.

@@ -25,3 +25,6 @@ Use docs/docker.md and bash scripts/stack-test.sh. Expect two passes and a retai
 
 ## 4 · Quality gates
 Start from 0b3a5e4 and learn exit codes and workflow permissions. Follow docs/ci-cd.md. Resolve the Python environment using backend/requirements-dev.txt. The Pydantic plugin in backend/mypy.ini models environment-loaded fields. Compare the Trivy findings in docs/validation-report.md before and after changing base distributions. Why retest the browser? Alpine changes the C library and binary wheel selection. A clean scan gives no functional assurance. Exercise comparing both CycloneDX component inventories. Check GitHub Actions for each SHA before trusting a release.
+
+## 5 · Infrastructure
+From 0874880 study CIDR allocation and IAM trust. Rebuild infra/modules/network before infra/services.tf. Compare public internet routes with private NAT egress. Why is validation insufficient? Only a real provider plan would resolve availability zones and permissions. Run docs/terraform.md static checks, inspect the two scan findings and calculate the cost change for a second NAT. Never use apply for this exercise.

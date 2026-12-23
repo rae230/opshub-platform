@@ -35,3 +35,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED Trivy 0.77.0 image --scanners vuln --severity HIGH,CRITICAL originally returned 53 API and 9 web package findings. Python Alpine and apk upgrades reduced both to zero on smoke images. CycloneDX generated under ignored .tools. Trivy fs on backend/requirements.txt returned zero high/critical. This threshold excludes lower severities.
 - VERIFIED repeat stack-test.sh on Alpine, 2 passed in 2.9s and incident retained after API restart.
 - NOT TESTED hosted workflow at authoring time.
+
+## AWS reference after 0874880 · 2026-12-23
+- VERIFIED both deployed Compose application scans zero high/critical. Remote 0874880 verified. GitHub run 51426145890 passed Python, history and browser build steps at last check.
+- VERIFIED Terraform 1.17.3 fmt -recursive -check, init -backend=false (signed AWS 6.75.0), validate returned configuration valid after allowing local provider socket.
+- PARTIALLY VERIFIED Trivy config infra found AWS-0178 medium and AWS-0133 low. Retained as documented gaps in this undeployed reference. No high or critical findings.
+- NOT TESTED AWS plan, deployment and recovery.
