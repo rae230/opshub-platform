@@ -21,3 +21,5 @@ Restore the initial template annotation after verifying the promotion.
 Add ClusterIP Traefik, Prometheus rules, Grafana dashboard, Loki and Alloy, scoped failure and recovery exercises.
 ## Review
 Bound password memory use, restrict API ingress, pin images, harden read-only workloads and fix first-visit session handling.
+## Workspace
+Add portable WSL tasks and debug profiles. Promote reviewed b857e62 application builds to kind.

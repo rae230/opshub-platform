@@ -36,3 +36,6 @@ For isolated testing run this subshell from backend
 ```
 
 The script starts a separate memory-backed PostgreSQL container and stops it at shell exit. Never source it in a long-lived interactive shell.
+
+## VS Code
+Open opshub.code-workspace in WSL. This preserves personal .vscode settings. Install recommended extensions as needed. The workspace selects backend/.venv/bin/python. Run the isolated test task, then the frontend build. To debug locally start Debug OpsHub API, run OpsHub Vite, then Debug incident desk. Place a breakpoint inside backend/app/incidents.py. Use a different browser profile from Compose since cookies share hosts across ports. The debugger launch UI is unverified.

@@ -15,7 +15,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: probe
-          image: opshub-api:0874880
+          image: opshub-api:b857e62
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}

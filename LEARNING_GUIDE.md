@@ -40,3 +40,6 @@ Start at 335d975. Understand counters, rates, histogram buckets and the distinct
 
 ## 9 · Threat modelling
 From ec827dd read docs/security.md. Review backend/app/core/security.py before running the saturation test in backend/tests/test_operations.py. Two slots reserve room for the server under a 512 MiB cap. Why combine ingress throttling with a semaphore? Requests per minute cannot bound simultaneous expensive work. Compare the history and staged Gitleaks scans. Inspect a Trivy report and distinguish vulnerable packages from unique CVEs. Rebuild and run the same browser suite after every image change.
+
+## 10 · Reproducible editing
+From b857e62 compare shell commands in docs/local-development.md with opshub.code-workspace. Why keep a relative interpreter path? WSL homes differ. Rebuild one task using the terminal command, run it and compare outputs. Exercise debugging a forbidden viewer write and tracing the error back to require in backend/app/auth.py.

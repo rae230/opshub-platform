@@ -1,0 +1,71 @@
+{
+  "folders": [{"path": "."}],
+  "settings": {
+    "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
+    "python.analysis.extraPaths": ["${workspaceFolder}/backend"],
+    "files.watcherExclude": {"**/.tools/**": true, "**/.terraform/**": true},
+    "files.exclude": {"**/.tools": true},
+    "[python]": {"editor.defaultFormatter": "charliermarsh.ruff", "editor.formatOnSave": true},
+    "[typescriptreact]": {"editor.defaultFormatter": "biomejs.biome", "editor.formatOnSave": true}
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-python.python", "ms-python.debugpy", "charliermarsh.ruff",
+      "biomejs.biome", "hashicorp.terraform", "ms-kubernetes-tools.vscode-kubernetes-tools",
+      "redhat.vscode-yaml"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "OpsHub isolated tests",
+        "type": "shell",
+        "command": "set -e; cd backend; . .venv/bin/activate; . ../scripts/test-db.sh; alembic upgrade head; alembic check; pytest --cov=app -q",
+        "group": "test",
+        "problemMatcher": []
+      },
+      {
+        "label": "OpsHub frontend build",
+        "type": "shell",
+        "command": ". scripts/node.sh && cd frontend && npm run lint && npm run build",
+        "group": "build",
+        "problemMatcher": []
+      },
+      {
+        "label": "OpsHub Vite",
+        "type": "shell",
+        "command": ". scripts/node.sh && npm run dev --prefix frontend",
+        "problemMatcher": []
+      },
+      {
+        "label": "OpsHub Compose health",
+        "type": "shell",
+        "command": "cd backend && docker compose -f docker-compose.yml -f stack.yaml ps",
+        "problemMatcher": []
+      }
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Debug OpsHub API",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "uvicorn",
+        "cwd": "${workspaceFolder}/backend",
+        "args": ["app.main:app","--port","8011","--no-access-log"],
+        "env": {"COOKIE_SECURE":"false"},
+        "justMyCode": true
+      },
+      {
+        "name": "Debug incident desk",
+        "type": "msedge",
+        "request": "launch",
+        "url": "http://localhost:5173",
+        "webRoot": "${workspaceFolder}/frontend"
+      }
+    ]
+  }
+}

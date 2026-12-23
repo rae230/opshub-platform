@@ -65,3 +65,7 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED pytest --cov=app 7 passed, 84% statements, security helper 100%. Ruff, mypy, npm lint and build passed. NetworkPolicy and six dashboard queries rechecked. Trivy config --severity HIGH,CRITICAL found two KSV-0014 and one DS-0011 initially. Read-only mounts and explicit COPY destination corrected them. Repeated deploy, rendered chart and both Dockerfiles returned zero high/critical.
 - FAILED one isolated persistence run after changing the Compose DB digest during the run caused a new port. Added no-recreate after API restart.
 - VERIFIED clean rerun of scripts/stack-test.sh, pinned images, two passed in 2.5s and incident retained after API restart.
+
+## Workspace and image promotion after b857e62 · 2026-12-23
+- VERIFIED Git remote b857e62. Docker rebuilt API and web without replacing development PostgreSQL. Both healthy, Trivy high/critical exit code zero, CycloneDX regenerated and single-platform import successful. Helm lint and render selected b857e62.
+- PARTIALLY VERIFIED VS Code CLI 1.151.1. Parsed opshub.code-workspace JSON, bash -n validated all four task commands and executed frontend build task successfully. Interactive debugger and extensions NOT TESTED.
