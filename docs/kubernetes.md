@@ -30,6 +30,9 @@ export KUBECONFIG="$PWD/.tools/kubeconfig"
 kubectl -n opshub get pods,pvc
 kubectl -n opshub port-forward svc/web 18081:8080
 ```
-Open http://127.0.0.1:18081. The approved single-use scripts/lab-browser.sh creates two accounts only in an empty lab. It refuses to overwrite the password files. Port forwarding is the current access method. A dedicated ingress controller is outstanding.
+Open http://127.0.0.1:18081. The approved single-use scripts/lab-browser.sh creates two accounts only in an empty lab. It refuses to overwrite the password files. Port forwarding is the current access method. See Local ingress below for the alternative.
 
 Before GitOps adoption, exercise helm upgrade opshub deploy/chart -n opshub --set releaseLabel=canary --wait and helm rollback opshub 1 -n opshub --wait on the initial release. After GitOps adoption roll back through Git. Never delete the namespace, PVC or cluster to restart services.
+
+## Local ingress
+Install Traefik with helm upgrade --install edge traefik --repo https://traefik.github.io/charts --version 43.3.1 --create-namespace -n edge -f deploy/edge-values.yaml --wait then kubectl apply -f deploy/edge.yaml. Run kubectl -n edge port-forward svc/edge-traefik 18082:80 and open http://opshub.localhost:18082. The controller watches opshub and uses a ClusterIP. No public ingress or TLS is configured.

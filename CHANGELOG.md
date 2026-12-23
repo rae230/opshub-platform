@@ -17,3 +17,5 @@ Single-node Helm workload, dedicated database, policy probe, verified metrics, H
 Restricted AppProject and self-healing Helm application. Promote release annotation to gitops-v1.
 ### Git rollback
 Restore the initial template annotation after verifying the promotion.
+## SRE
+Add ClusterIP Traefik, Prometheus rules, Grafana dashboard, Loki and Alloy, scoped failure and recovery exercises.

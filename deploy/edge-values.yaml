@@ -1,0 +1,11 @@
+service:
+  spec: {type: ClusterIP}
+providers:
+  kubernetesCRD:
+    enabled: false
+  kubernetesIngress:
+    enabled: true
+    namespaces: [opshub]
+resources:
+  requests: {cpu: 50m, memory: 48Mi}
+  limits: {cpu: 500m, memory: 192Mi}

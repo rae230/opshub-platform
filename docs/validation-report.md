@@ -52,3 +52,10 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED remote 8d6a45a and Argo CD v3.6.7 on kind. Seven controller and supporting pods Ready. Application reported Synced Healthy 8d6a45a Succeeded. Patching the web release annotation produced OutOfSync Progressing then Synced Healthy with initial restored. Helm lint and render produced gitops-v1 on both Deployments.
 
 - VERIFIED GitOps commit 3e29f63 produced gitops-v1 on both deployments, Progressing followed by Synced Healthy Succeeded at exactly that revision. Returning the value to initial via a new commit to exercise Git rollback.
+
+## Operations · 2026-12-23 after 335d975
+- VERIFIED Git rollback at 335d975 Synced Healthy and initial on both deployments. Hosted workflows 51427914141, 51428119114 and 51428366137 completed success. Latest branch reference checked with ls-remote.
+- VERIFIED Traefik chart 43.3.1 ClusterIP, corrected ingress class edge-traefik. Loopback Host opshub.localhost returned 200 for root, 401 for anonymous /api/v1/me.
+- VERIFIED kube-prometheus-stack 96.9.4. Prometheus API returned up=1 for three API replicas. Grafana 13.4.1 monitor-check.py returned nonempty data for all six panels and a Loki stream after warm-up. Loki 3.7.11, Alloy 1.23.0. Node sample 827m CPU and 4444 MiB.
+- VERIFIED fixed chart default null receiver conflict. scripts/drill.sh observed Alertmanager active count 0 to 1 to 0. Job failure-probe-j2v6l restarted once and reached /live 200. db-drill.sh yielded five 200, five 503, five 200.
+- NOT TESTED external notifications, long-window SLO and backup restoration.

@@ -7,3 +7,4 @@ Terraform validated without AWS execution. Next verify kind opshub-lab with igno
 Lab deployed. See docs/kubernetes.md for access. Argo CD v3.6.7 installed in argocd. Next connect application and demonstrate Git sync. Dedicated ingress pending.
 Argo adopted chart and recovered drift. Next verify gitops-v1 revision and demonstrate rollback, then monitoring.
 Git promotion verified 3e29f63. Rollback to initial pending reconciliation. Monitoring installation in progress.
+Git rollback and monitoring verified, including alert resolution. Next security review and development workspace tasks, documentation and fresh clone.

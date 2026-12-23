@@ -1,0 +1,53 @@
+# Only collect reachable lab targets.
+kubeControllerManager: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+nodeExporter: {enabled: false}
+kubelet:
+  serviceMonitor:
+    tlsConfig:
+      insecureSkipVerify: false
+      serverName: opshub-lab-control-plane
+      ca:
+        configMap: {name: lab-kubelet, key: cert.pem}
+grafana:
+  additionalDataSources:
+    - {name: OpsHub Logs, uid: opshub-logs, type: loki, url: "http://logs:3100", access: proxy}
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  sidecar:
+    dashboards:
+      searchNamespace: monitoring
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    retentionSize: 512MB
+    scrapeInterval: 20s
+    evaluationInterval: 10s
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: "2", memory: 1Gi}
+    additionalScrapeConfigs:
+      - job_name: opshub
+        scrape_interval: 5s
+        static_configs:
+          - targets: [api.opshub.svc:8000]
+      - job_name: opshub-drill
+        scrape_interval: 5s
+        static_configs:
+          - targets: [drill.opshub.svc:8000]
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 1m
+    route:
+      receiver: lab
+      routes: []
+      group_by: [alertname]
+      group_wait: 5s
+      group_interval: 10s
+      repeat_interval: 1h
+    receivers:
+      - name: lab

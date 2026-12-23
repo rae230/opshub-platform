@@ -34,3 +34,6 @@ From 8dc070e follow docs/kubernetes.md. Compare deploy/db.yaml stable identity w
 
 ## 7 · Reconciliation
 Starting at 8d6a45a, inspect deploy/gitops.yaml and follow docs/gitops.md. Compare an ephemeral kubectl patch with a change to chart values committed to Git. Why exempt API replicas? HPA and GitOps would otherwise compete. Exercise tracing a release label from Git through Application revision to Pod template. Look for Synced plus Healthy, since a correct spec can still have failing probes.
+
+## 8 · Reliability
+Start at 335d975. Understand counters, rates, histogram buckets and the distinction between process and dependency health. Follow docs/observability.md and docs/runbooks/incidents.md. Compare deploy/sre/drill.yaml with values.yaml. Why scrape pods separately? Load balancing mixes unrelated cumulative counters. Why monitor the service too? Healthy pods alone cannot establish working routing. The initial Alertmanager receiver conflicted with inherited routing. Inspect the rendered config and explicit routes list. Reproduce the three drills, match request IDs in Loki, and calculate remaining budget after 450 failures in one million requests.
