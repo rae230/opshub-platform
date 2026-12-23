@@ -1,0 +1,8 @@
+services:
+  db:
+    container_name: ${COMPOSE_PROJECT_NAME}-db
+    ports: !override ["127.0.0.1::5432"]
+    volumes: !override []
+    tmpfs: [/var/lib/postgresql/data]
+  web:
+    ports: !override ["127.0.0.1:18080:8080"]

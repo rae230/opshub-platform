@@ -23,3 +23,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED npm run lint and npm run build in frontend. Biome clean, strict TypeScript and Vite bundle succeeded. Initial npm install audit reported zero findings.
 - VERIFIED bash scripts/browser.sh. Two Chromium tests passed in 3.8s after correcting ambiguous status selector. Short-password validity, registration, administrator bootstrap and approval, operator login, create, investigate and timeline after reload used real FastAPI and temporary PostgreSQL.
 - NOT TESTED cross-tab expiry, other browsers, visual accessibility audit.
+
+## Compose after 6b426bf · 2026-12-23
+- VERIFIED UI remote 6b426bf by ls-remote, staged Gitleaks zero detections.
+- VERIFIED docs/docker.md up and ps returned healthy web, api and db. HTTP GET / 200 and /api/v1/me without cookies 401. Both application image users 10001:10001. Docker stats sample API 66.45 MiB, web 4.602 MiB, DB 53.2 MiB.
+- VERIFIED bash scripts/stack-test.sh built isolated stack, both Playwright tests passed in 2.3s and SQL confirmed one investigating incident after API restart. No development data used.
+- NOT TESTED isolated database restart, digest reproducibility or image CVEs.

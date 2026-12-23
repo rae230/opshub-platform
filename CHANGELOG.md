@@ -5,3 +5,5 @@ Bind PostgreSQL to loopback, protect configuration, pin Linux Node and bootstrap
 Forward migration, pending enrollment, role enforcement, cookie sessions, incident timeline, telemetry and isolated tests.
 ## Browser
 React workspace with session refresh, incident forms, timeline, administration and Playwright tests.
+## Packaging
+Non-root application builds, loopback Compose overlay, reverse proxy and isolated stack smoke test.

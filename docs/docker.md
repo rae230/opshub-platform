@@ -1,0 +1,14 @@
+# Local deployment
+Complete docs/local-development.md through the database migration and runtime login. The stack requires RUNTIME_PASSWORD and never injects the owner password into the API container. Initialize an administrator once from backend with .venv/bin/python -m app.bootstrap. From backend run
+
+```bash
+docker compose -f docker-compose.yml -f stack.yaml up -d --build --wait
+docker compose -f docker-compose.yml -f stack.yaml ps
+curl -I http://127.0.0.1:8080/
+```
+
+Expect healthy db, api and web and HTTP 200. Visit http://127.0.0.1:8080. Use docker compose -f docker-compose.yml -f stack.yaml stop to stop services. Keep the backend project name and volume. No TLS is configured. Use only on loopback. API cookies use local HTTP mode here. Nginx limits registration and login requests by peer address. API metrics are internal.
+
+From repository root bash scripts/stack-test.sh uses a unique project and temporary PostgreSQL on tmpfs. Port 18080 must be free. The script stops only its disposable project. The test checks an API restart, not database restart.
+
+The two Dockerfiles install locked application packages and copy only selected files. Python slim, Nginx stable, PostgreSQL 17 and Node Alpine base tags can change. Review new digests, scan, and rebuild in isolation before promotion. Digest locking remains pending.

@@ -17,3 +17,8 @@ Review revealed immediate enrollment exposed incidents. Reproduce pending login 
 From df7e391 study JSX, React state and browser cookies. Recreate frontend/package.json and install the locked dependencies with npm ci. Follow docs/frontend.md and trace frontend/src/main.tsx through frontend/vite.config.js to the API. Using one origin avoids credentialed cross-origin configuration. The session lives in HTTP-only cookies instead of localStorage. Compare the viewer controls with the server-side permission check. Why check both? A hidden button cannot prevent direct requests.
 
 Run npm run lint and npm run build from frontend and bash scripts/browser.sh from root. Expect two browser passes. A partial label matched the dashboard filter before the editor loaded. Inspect frontend/desk.spec.js for the exact combobox role and name. Exercise extending the test to assign an operator and archive the incident after resolution.
+
+## 3 · Packaging
+Start from 6b426bf. Understand build context, layers, namespaces and mounts. Compare backend/Dockerfile and frontend/Dockerfile. Build dependencies stay in earlier stages. The runtime needs only Python wheels or static assets. Inspect backend/stack.yaml and frontend/nginx.conf to trace /api from port 8080 to api:8000. Why preserve the Compose project name? Named storage is project scoped.
+
+Use docs/docker.md and bash scripts/stack-test.sh. Expect two passes and a retained incident. Inspect backend/smoke.yaml for mount overrides before testing. Exercise restarting only the proxy in a disposable stack. If a 502 appears, inspect API health and proxy DNS resolution first. A successful image build alone cannot prove networking or persistence.
