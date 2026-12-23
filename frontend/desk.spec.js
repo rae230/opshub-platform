@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 test("access form validates short passwords", async ({ page }) => {
 	await page.goto("/");
 	await page.getByLabel("Password").fill("short");
+	await expect(page.getByRole("alert")).toHaveCount(0);
 	expect(
 		await page.getByLabel("Password").evaluate((e) => e.validity.tooShort),
 	).toBe(true);

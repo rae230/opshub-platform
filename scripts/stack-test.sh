@@ -28,7 +28,7 @@ PY
 compose up --build --wait -d
 (cd ../frontend; STACK_URL=http://127.0.0.1:18080 npm test)
 compose restart api
-compose up --wait -d
+compose up --no-recreate --wait -d
 python - <<'PY'
 from app.db.database import engine
 with engine.connect() as conn:

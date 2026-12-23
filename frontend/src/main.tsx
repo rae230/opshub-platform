@@ -19,6 +19,7 @@ type Ticket = {
 };
 type Entry = { id: number; action: string; created_at: string; actor: number };
 const states = ["open", "investigating", "resolved", "archived"];
+class Expired extends Error {}
 let renewal: Promise<Response> | undefined;
 async function api<T>(
 	path: string,
@@ -43,7 +44,10 @@ async function api<T>(
 			renewal = undefined;
 		});
 		if ((await renewal).ok) response = await send();
-		if (response.status === 401) window.dispatchEvent(new Event("expired"));
+		if (response.status === 401) {
+			window.dispatchEvent(new Event("expired"));
+			throw new Expired("Session expired. Please sign in again.");
+		}
 	}
 	if (!response.ok)
 		throw Error((await response.json()).detail || "Request failed");
@@ -96,7 +100,13 @@ function App() {
 		await list("", 0);
 	}
 	const initialize = useEffectEvent(() =>
-		run(async () => enter(await api<User>("me"))),
+		run(async () => {
+			try {
+				await enter(await api<User>("me"));
+			} catch (e) {
+				if (!(e instanceof Expired)) throw e;
+			}
+		}),
 	);
 	const expire = useEffectEvent(() => clear());
 	useEffect(() => {

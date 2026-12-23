@@ -26,11 +26,15 @@ spec:
         runAsGroup: 70
         runAsNonRoot: true
         seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - {name: socket, emptyDir: {sizeLimit: 8Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
       containers:
         - name: postgres
           image: postgres:17-alpine
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: ["ALL"]}
           envFrom:
             - secretRef: {name: owner}
@@ -44,6 +48,8 @@ spec:
               command: [pg_isready, -U, owner, -d, opshub, -h, 127.0.0.1]
             periodSeconds: 3
           volumeMounts:
+            - {name: socket, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
             - {name: data, mountPath: /var/lib/postgresql/data}
   volumeClaimTemplates:
     - metadata:

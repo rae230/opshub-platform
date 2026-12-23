@@ -60,6 +60,9 @@ jobs:
         run: |
           npm audit --prefix frontend --audit-level=high
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 infra
+          .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 deploy
+          .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 backend/Dockerfile
+          .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 frontend/Dockerfile
           .tools/trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 backend/requirements.txt
           for part in backend frontend; do
             docker build -t "opshub-$part:ci" "$part"

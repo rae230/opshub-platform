@@ -19,3 +19,5 @@ Restricted AppProject and self-healing Helm application. Promote release annotat
 Restore the initial template annotation after verifying the promotion.
 ## SRE
 Add ClusterIP Traefik, Prometheus rules, Grafana dashboard, Loki and Alloy, scoped failure and recovery exercises.
+## Review
+Bound password memory use, restrict API ingress, pin images, harden read-only workloads and fix first-visit session handling.

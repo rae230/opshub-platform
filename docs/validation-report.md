@@ -59,3 +59,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED kube-prometheus-stack 96.9.4. Prometheus API returned up=1 for three API replicas. Grafana 13.4.1 monitor-check.py returned nonempty data for all six panels and a Loki stream after warm-up. Loki 3.7.11, Alloy 1.23.0. Node sample 827m CPU and 4444 MiB.
 - VERIFIED fixed chart default null receiver conflict. scripts/drill.sh observed Alertmanager active count 0 to 1 to 0. Job failure-probe-j2v6l restarted once and reached /live 200. db-drill.sh yielded five 200, five 503, five 200.
 - NOT TESTED external notifications, long-window SLO and backup restoration.
+
+## Hardening after ec827dd · 2026-12-23
+- VERIFIED Gitleaks git --redact 18 commits before operations commit, zero leaks. Remote ec827dd matched. Independent agent source review identified Argon2 concurrency, first-visit errors, cookie scope, probe ambiguity and DB health shell quoting. The review did not include a stress test or human security audit.
+- VERIFIED pytest --cov=app 7 passed, 84% statements, security helper 100%. Ruff, mypy, npm lint and build passed. NetworkPolicy and six dashboard queries rechecked. Trivy config --severity HIGH,CRITICAL found two KSV-0014 and one DS-0011 initially. Read-only mounts and explicit COPY destination corrected them. Repeated deploy, rendered chart and both Dockerfiles returned zero high/critical.
+- FAILED one isolated persistence run after changing the Compose DB digest during the run caused a new port. Added no-recreate after API restart.
+- VERIFIED clean rerun of scripts/stack-test.sh, pinned images, two passed in 2.5s and incident retained after API restart.

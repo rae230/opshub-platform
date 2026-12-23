@@ -107,3 +107,21 @@ def test_admin():
     assert admin.get("audit").json()[0]["actor"] != uid
     assert admin.get("users").status_code == 200
     assert "opshub_http_seconds" in admin.get("https://testserver/metrics").text
+
+
+def test_auth_backpressure():
+    assert engine.url.database == "opshub_test" and engine.url.username == "runner"
+    from app.core.security import hashing_slot
+
+    with hashing_slot(), hashing_slot():
+        response = TestClient(app).post(
+            "/api/v1/register",
+            headers={"x-opshub": "1"},
+            json={
+                "email": "busy@example.org",
+                "full_name": "Busy",
+                "password": secrets.token_hex(),
+            },
+        )
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "2"

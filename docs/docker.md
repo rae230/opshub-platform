@@ -11,4 +11,4 @@ Expect healthy db, api and web and HTTP 200. Visit http://127.0.0.1:8080. Use do
 
 From repository root bash scripts/stack-test.sh uses a unique project and temporary PostgreSQL on tmpfs. Port 18080 must be free. The script stops only its disposable project. The test checks an API restart, not database restart.
 
-The two Dockerfiles install locked application packages and copy only selected files. Python Alpine, Nginx stable, PostgreSQL 17 and Node Alpine base tags can change. Review new digests, scan, and rebuild in isolation before promotion. Digest locking remains pending.
+The two Dockerfiles install locked application packages and copy only selected files. The application Dockerfiles and Compose database pin registry digests. Review new digests, scan, and rebuild in isolation before promotion. Refresh tags and digests together. Re-run the isolated stack before updating a database image.

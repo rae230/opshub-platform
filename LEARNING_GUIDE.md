@@ -37,3 +37,6 @@ Starting at 8d6a45a, inspect deploy/gitops.yaml and follow docs/gitops.md. Compa
 
 ## 8 · Reliability
 Start at 335d975. Understand counters, rates, histogram buckets and the distinction between process and dependency health. Follow docs/observability.md and docs/runbooks/incidents.md. Compare deploy/sre/drill.yaml with values.yaml. Why scrape pods separately? Load balancing mixes unrelated cumulative counters. Why monitor the service too? Healthy pods alone cannot establish working routing. The initial Alertmanager receiver conflicted with inherited routing. Inspect the rendered config and explicit routes list. Reproduce the three drills, match request IDs in Loki, and calculate remaining budget after 450 failures in one million requests.
+
+## 9 · Threat modelling
+From ec827dd read docs/security.md. Review backend/app/core/security.py before running the saturation test in backend/tests/test_operations.py. Two slots reserve room for the server under a 512 MiB cap. Why combine ingress throttling with a semaphore? Requests per minute cannot bound simultaneous expensive work. Compare the history and staged Gitleaks scans. Inspect a Trivy report and distinguish vulnerable packages from unique CVEs. Rebuild and run the same browser suite after every image change.
