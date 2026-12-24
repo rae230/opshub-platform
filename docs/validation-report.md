@@ -148,3 +148,7 @@ These results supersede the earlier pending staging and monitoring checks.
 
 ### 2026-12-24 • Prometheus rule regression from 4812ee8
 - VERIFIED Prometheus 3.17.0 reported the live rule group healthy. The in-pod test could not create temporary storage on its read-only filesystem. Kept that protection intact. Used an isolated container with the same image digest and a temporary writable /tmp. Both the live generated rules and bash scripts/budget-test.sh against the repository spec passed promtool evaluation. No firing alert at 1 minute, one matching warning at 4 minutes and none at 11 minutes. Live delivery of OpsHubBudgetBurn remains NOT TESTED.
+
+### 2026-12-24 · V2.9 registry release from 59fb5df
+- VERIFIED [main run 51632811136, attempt 2](https://github.com/rae230/opshub-platform/actions/runs/51632811136/attempts/2) completed verify, infrastructure and publish successfully. Anonymous GHCR requests for the full commit tag and each digest returned matching SHA-256 manifest bytes and Docker-Content-Digest headers. Exact digests are in deploy/chart/values-staging.yaml. Both manifests are publicly readable. No visibility changes made.
+- VERIFIED initial staging smoke on ab60e9d, Helm lint and render of the actual published pair, registry selection refusal on the old empty pair, Kubernetes server dry run and Trivy deploy HIGH/CRITICAL gate. Neither GHCR image was present in the node image list before promotion.

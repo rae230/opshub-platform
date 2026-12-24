@@ -14,12 +14,10 @@ reject() {
   fi
   grep -Eq 'staging requires|invalid environment' <<< "$output"
 }
-# Allow only the initial empty pair or an independently valid real promotion.
-if grep -qx '  api: ""' "$chart/values-staging.yaml" && grep -qx '  web: ""' "$chart/values-staging.yaml"; then
-  reject "${stage[@]}"
-else
-  "$helm" template opshub "$chart" "${stage[@]}" >/dev/null
-fi
+# Both published digests must render without test overrides.
+published=$("$helm" template opshub "$chart" "${stage[@]}")
+test "$(grep -c 'image: "ghcr.io/rae230/opshub-' <<< "$published")" = 2
+reject "${stage[@]}" --set-string images.api=
 dev=$("$helm" template opshub "$chart" -n opshub)
 grep -Fq 'COOKIE_SECURE: "false"' <<< "$dev"
 "$helm" lint "$chart" "${stage[@]}" "${pair[@]}"
