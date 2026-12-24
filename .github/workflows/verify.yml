@@ -55,7 +55,7 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium --only-shell
       - name: Compose and Chromium
-        run: bash scripts/stack-test.sh
+        run: EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh
       - name: Dependency and image gates
         run: |
           npm audit --prefix frontend --audit-level=high
@@ -64,11 +64,26 @@ jobs:
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 backend/Dockerfile
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 frontend/Dockerfile
           .tools/trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 backend/requirements.txt
-          for part in backend frontend; do
-            docker build -t "opshub-$part:ci" "$part"
+          for part in api web; do
             .tools/trivy image --format cyclonedx -o "$part.cdx.json" "opshub-$part:ci"
             .tools/trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "opshub-$part:ci"
           done
+      - name: Package tested images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'rae230/opshub-platform' && vars.OPSHUB_PUBLISH == 'true'
+        run: |
+          docker save -o images.tar opshub-api:ci opshub-web:ci
+          sha256sum images.tar > images.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'rae230/opshub-platform' && vars.OPSHUB_PUBLISH == 'true'
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            images.tar
+            images.sha256
+            api.cdx.json
+            web.cdx.json
+          retention-days: 1
+          if-no-files-found: error
   infrastructure:
     runs-on: ubuntu-24.04
     permissions:
@@ -92,3 +107,44 @@ jobs:
           tar xzf helm.tar.gz linux-amd64/helm
           linux-amd64/helm lint deploy/chart
           linux-amd64/helm template opshub deploy/chart > rendered.yaml
+  publish:
+    needs: [verify, infrastructure]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'rae230/opshub-platform' && vars.OPSHUB_PUBLISH == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Load verified images
+        run: |
+          sha256sum -c images.sha256
+          docker load -i images.tar
+      - name: Publish release pair
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          echo 'images:' > promotion.yaml
+          for part in api web; do
+            repo="ghcr.io/rae230/opshub-$part"
+            tag="$repo:$GITHUB_SHA"
+            docker tag "opshub-$part:ci" "$tag"
+            docker push "$tag" | tee push.log
+            digest=$(awk '/: digest: sha256:/ {print $3}' push.log)
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            docker buildx imagetools inspect "$repo@$digest" >/dev/null
+            echo "  $part: $repo@$digest" >> promotion.yaml
+          done
+          {
+            echo '### Helm image values'
+            echo '```yaml'
+            cat promotion.yaml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

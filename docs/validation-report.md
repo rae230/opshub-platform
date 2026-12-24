@@ -97,3 +97,9 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED isolated PostgreSQL suite 9 passed in 4.53s. Coverage 86% overall, 100% statements in app/sla.py. Ruff security, mypy, Biome lint and TypeScript/Vite build passed.
 - VERIFIED browser demo 2 passed in 5.6s after narrowing a selector that matched a hidden filter option. Packaged smoke run 2 passed in 2.6s, incident retained after API restart. Helm lint and Compose configuration passed.
 - VERIFIED final API 3c968314c3b2 and web 0aa25ccfe40c images passed Trivy high/critical vulnerability gates, imported into kind. Helm server dry run passed. Live rollout and hosted CI pending PR.
+
+### 2026-12-24 • V2.4 delivery (base be866d9, commit subject “Publish tested Compose images through an opt-in GHCR job”)
+
+- VERIFIED locally — `. scripts/node.sh` then `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` passed 2 Chromium tests and retained the incident after API restart in isolated Compose.
+- VERIFIED locally — `docker save -o images.tar opshub-api:ci opshub-web:ci`, SHA-256 creation and verification, then `docker load -i images.tar` restored both tags. Trivy image scans with `--scanners vuln --severity HIGH,CRITICAL --exit-code 1` passed for both.
+- PARTIALLY VERIFIED — `.tools/actionlint` passed. Hosted artifact transfer, registry permissions, GHCR pushes and cluster pulls NOT TESTED. No promotion performed.

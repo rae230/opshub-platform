@@ -27,6 +27,11 @@ with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app
 PY
 compose up --build --wait -d
 (cd ../frontend; STACK_URL=http://127.0.0.1:18080 npm test)
+if [[ ${EXPORT_CI_IMAGES:-} == 1 ]]; then
+  for part in api web; do
+    docker tag "$(compose images -q "$part")" "opshub-$part:ci"
+  done
+fi
 compose restart api
 compose up --no-recreate --wait -d
 python - <<'PY'
