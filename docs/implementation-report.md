@@ -54,4 +54,4 @@ The smoke starts and closes its own TLS listener, creates a login audit event an
 
 ## Handoff
 
-Review [the branch comparison and create a PR](https://github.com/rae230/opshub-platform/compare/main...feature/opshub-full-platform?expand=1). The owner retains merge authority. The workflow has no automatic Git write-back. The V3.0 PR promotes the verified application pair to development via the chart on main. See [evidence register](validation-report.md) for commands, individual results and historical failures.
+Review [the branch comparison and create a PR](https://github.com/rae230/opshub-platform/compare/main...feature/opshub-full-platform?expand=1). The owner retains merge authority. The workflow has no automatic Git write-back. PR #7 promoted the tested image pair. The [main workflow](https://github.com/rae230/opshub-platform/actions/runs/51652769813) subsequently published a885737. Publication alone does not change the selected digests. See [evidence register](validation-report.md) for commands, individual results and historical failures.

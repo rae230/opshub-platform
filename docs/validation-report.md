@@ -168,3 +168,10 @@ These results supersede the earlier pending staging and monitoring checks.
 ### 2026-12-24 · Compose follow-up
 - FAILED hosted runs 51650843634 and 51651037453. First failure was in Compose and Chromium after three seconds. GitHub returned 403 for detailed job logs. Local source image smoke passed five cases and restart persistence. Removed duplicate security declarations in the disposable image override and added phase annotations to identify future failures without printing environment values.
 - VERIFIED both resolved Compose modes still dropped all capabilities, used no-new-privileges, selected the hardened test image and omitted persistent mounts. EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh passed five tests in 3.8s and retained the incident after API restart.
+
+### 2026-12-24 · V3.1 portfolio review from a885737
+
+- VERIFIED PR #7 is in main. [Main workflow 51652769813](https://github.com/rae230/opshub-platform/actions/runs/51652769813) succeeded. Both obsolete branch tips ab63724 and be866d9 were ancestors of main before removal. Local main fast-forwarded to a885737.
+- VERIFIED `OPSHUB_DEMO=1 bash scripts/browser.sh` ran five passing Chromium tests in 8.9s with disposable PostgreSQL and synthetic incidents. The dashboard capture remained identical and the timeline was refreshed.
+- VERIFIED Argo CD showed both applications Synced and Healthy at a885737 and 5e62348. The read-only checks in docs/demo.md confirmed matching running GHCR digests in both namespaces and distinct bound volumes.
+- VERIFIED 32 anonymous staging profile requests returned 401. After warm-up, scripts/monitor-check.py returned all ten Grafana panel queries and one Loki stream. The initial idle budget query had no data. An authenticated Chromium capture confirmed ten visible charts with no empty panels. Reviewed the application and operational screenshots before inclusion.

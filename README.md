@@ -2,7 +2,11 @@
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 
-OpsHub is an incident desk for a single operations team. An administrator approves access, operators triage incidents, and viewers follow each status change. The same application runs in Docker Compose and a local Kubernetes lab. The Terraform AWS design has passed static validation only.
+OpsHub is a self-hosted incident desk for one operations team. Operators can assign incidents, track resolution deadlines and leave a timeline for the next shift. Administrators approve access. Viewers can follow an incident without changing it.
+
+**[Five-minute walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Run locally](#run-locally)
+
+The platform runs on Docker Compose and in two namespaces on a single-node kind cluster. GitHub Actions tests and publishes the application images. Argo CD deploys the exact image digests selected in Git. The AWS design has been validated statically only.
 
 ![Incident dashboard showing five synthetic incidents across four statuses](docs/images/desk.png)
 
@@ -12,36 +16,43 @@ OpsHub is an incident desk for a single operations team. An administrator approv
 
 | Question | Demonstration | Evidence |
 |---|---|---|
-| How does a change reach the cluster? | GitHub Actions tests the PR. Argo CD reconciles the chart from main after merge. Lab images are loaded separately. | [Main workflow run](https://github.com/rae230/opshub-platform/actions/runs/51578360925) · [GitOps procedure](docs/gitops.md) |
+| How does a change reach the cluster? | GitHub Actions tests the PR. Argo CD reconciles the chart from main after merge. A reviewed chart change selects the published GHCR digests. | [Main workflow run](https://github.com/rae230/opshub-platform/actions/runs/51652769813) · [GitOps procedure](docs/gitops.md) |
 | What happens under load? | A bounded workload increased API replicas from one to three. | [Kubernetes lab](docs/kubernetes.md) · [Validation report](docs/validation-report.md) |
 | How does the team detect an outage? | A dedicated drill endpoint triggered and resolved an Alertmanager alert. | [Runbook](docs/runbooks/incidents.md) |
 | Can the team recover data? | An isolated restore recovered a synthetic incident and the schema revision. | [Recovery test](scripts/restore-test.sh) |
 
-## Architecture
-
-[Learning guide](LEARNING_GUIDE.md) · [Evidence register](docs/validation-report.md) · [Architecture](docs/architecture.md) · [Actions](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
+## From pull request to running pods
 
 ```mermaid
-flowchart LR
-  Browser --> Web[Nginx and React]
-  Web --> API[FastAPI]
-  API --> DB[(PostgreSQL)]
-  Repo[GitHub main] --> CI[Checks and smoke tests]
-  Repo --> Argo[Argo CD]
-  Argo --> Helm[Helm workloads]
-  Helm --> Web
-  Helm --> API
-  Prom[Prometheus] --> API
-  Prom --> Alerts[Alertmanager]
-  Dash[Grafana] --> Prom
-  Dash --> Loki
-  Alloy --> Loki
+flowchart TD
+  PR[Pull request] --> Checks[Tests, security scans and infrastructure checks]
+  Checks --> Review[Owner review and merge]
+  Review --> Main[main]
+  Main --> Build[Verify merged revision]
+  Build -->|Publish tested images| Registry[GitHub Container Registry]
+  Registry -->|Select manifest digests| Change[Reviewed Helm values change]
+  Change -->|Manual sync at pinned revision| Stage[Staging]
+  Change -->|After merge to main| Dev[Development]
+  Registry -->|Pull by digest| Stage
+  Registry -->|Pull by digest| Dev
 ```
+
+Publishing an image does not deploy it. The [release walkthrough](docs/demo.md#2-trace-the-release) shows why the application source commit, chart commit and running image digest can all differ.
+
+## Inside the lab
+
+Development tracks main. Staging stays at a reviewed revision until a manual sync.
+
+![Argo CD showing the development and staging applications synced and healthy](docs/images/argocd.png)
+
+[View all ten Grafana panels](docs/images/grafana.png) · [Read the traffic and error budget signals](docs/demo.md#3-read-the-signals)
+
+[Inspect network boundaries](docs/architecture.md#network-boundaries) · [Rehearse a rollback](docs/gitops.md) · [Follow an alert](docs/observability.md) · [Rebuild the platform](LEARNING_GUIDE.md)
 
 ## Run locally
 Use Ubuntu WSL2, Docker with Compose supporting !override, Python 3.12 with venv, Git, curl and OpenSSL. The preconfigured workspace already has a migrated database and restricted application login. For a **fresh clone**, follow [local setup](docs/local-development.md) through the one-time role and administrator steps first.
 
-From this workspace run
+From the repository root on an initialized workspace run
 
 ```bash
 cd backend
