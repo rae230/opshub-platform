@@ -15,3 +15,5 @@ docker compose exec -T db pg_restore --list < "$BACKUP" > /dev/null
 ```
 
 Restore with pg_restore --no-owner --no-acl --exit-on-error against a newly created isolated database. Reapply restricted grants, check revision and counts, validate login and timeline in isolation before cutover. This procedure has not been rehearsed against development data. Never overwrite the active database. Test a daily backup and quarterly restore before relying on a 24-hour recovery point.
+
+For a repeatable synthetic rehearsal use bash scripts/restore-test.sh from root. It migrates an isolated PostgreSQL container, inserts a fixture, dumps it, restores into a second database and asserts the incident count and revision. It does not measure recovery of a full-sized dataset.

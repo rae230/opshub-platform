@@ -5,8 +5,8 @@ Use Docker, kind 0.33.0, kubectl 1.36.1, Helm 4.3.3, and the application images 
 export KUBECONFIG="$PWD/.tools/kubeconfig" PATH="$PWD/.tools/linux-amd64:$PATH"
 .tools/kind-linux-amd64 create cluster --name opshub-lab --kubeconfig "$KUBECONFIG" --wait 120s
 docker tag backend-api:latest opshub-api:b857e62
-docker tag backend-web:latest opshub-web:b857e62
-for image in opshub-api:b857e62 opshub-web:b857e62 postgres:17-alpine; do
+docker tag backend-web:latest opshub-web:ui-cb24d68804
+for image in opshub-api:b857e62 opshub-web:ui-cb24d68804 postgres:17-alpine; do
  docker image save --platform linux/amd64 "$image" | docker exec -i opshub-lab-control-plane ctr -n k8s.io images import --platform linux/amd64 -
 done
 bash scripts/lab-db.sh

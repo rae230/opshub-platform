@@ -48,4 +48,11 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await page.reload();
 	await click(/API latency/);
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
+	await expect(page).toHaveURL(/#incidents\/\d+$/);
+	await page.reload();
+	await expect(page.getByText(/open -> investigating/)).toBeVisible();
+	await click("Sign out");
+	await page.goto("/#people");
+	await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+	await expect(page.getByText("Member · member@example.org")).toHaveCount(0);
 });

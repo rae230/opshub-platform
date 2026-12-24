@@ -63,9 +63,11 @@ function App() {
 	const [tickets, setTickets] = useState<Ticket[]>([]);
 	const [ticket, edit] = useState<Ticket>();
 	const [events, history] = useState<Entry[]>([]);
+	const [more, setMore] = useState(false);
 	const [offset, page] = useState(0);
 	const [filter, search] = useState("");
 	function clear() {
+		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
 		edit(undefined);
 		setTickets([]);
@@ -88,16 +90,47 @@ function App() {
 	}
 	async function list(query = filter, start = offset) {
 		const data = await api<Ticket[]>(
-			`incidents?limit=10&offset=${start}&${query}`,
+			`incidents?limit=11&offset=${start}&${query}`,
 		);
-		setTickets(data);
+		setTickets(data.slice(0, 10));
+		setMore(data.length > 10);
 		page(start);
 		search(query);
 	}
+	async function route(user: User) {
+		const hash = location.hash;
+		edit(undefined);
+		setUsers(hash === "#people" && user.role === "admin");
+		if (hash === "#new" && user.role !== "viewer") {
+			edit({
+				id: 0,
+				title: "",
+				description: "",
+				severity: 2,
+				priority: 2,
+				assignee: null,
+				status: "open",
+			});
+		}
+		const id = /^#incidents\/(\d+)$/.exec(hash)?.[1];
+		if (id) {
+			const d = await api<{ incident: Ticket; timeline: Entry[] }>(
+				`incidents/${id}`,
+			);
+			if (location.hash === hash) {
+				history(d.timeline);
+				edit(d.incident);
+			}
+		}
+	}
+	const navigate = useEffectEvent(() => {
+		if (me) run(() => route(me));
+	});
 	async function enter(user: User) {
 		setMe(user);
 		if (user.role !== "viewer") setPeople(await api<User[]>("users"));
 		await list("", 0);
+		await route(user);
 	}
 	const initialize = useEffectEvent(() =>
 		run(async () => {
@@ -111,9 +144,14 @@ function App() {
 	const expire = useEffectEvent(() => clear());
 	useEffect(() => {
 		const expired = () => expire();
+		const change = () => navigate();
+		window.addEventListener("hashchange", change);
 		window.addEventListener("expired", expired);
 		initialize();
-		return () => window.removeEventListener("expired", expired);
+		return () => {
+			window.removeEventListener("expired", expired);
+			window.removeEventListener("hashchange", change);
+		};
 	}, []);
 	function form(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -130,8 +168,7 @@ function App() {
 						<button
 							type="button"
 							onClick={() => {
-								setUsers(false);
-								edit(undefined);
+								location.hash = "#incidents";
 							}}
 						>
 							Incidents
@@ -140,8 +177,7 @@ function App() {
 							<button
 								type="button"
 								onClick={() => {
-									setUsers(true);
-									edit(undefined);
+									location.hash = "#people";
 								}}
 							>
 								People
@@ -260,7 +296,9 @@ function App() {
 						<button
 							type="button"
 							className="quiet"
-							onClick={() => edit(undefined)}
+							onClick={() => {
+								location.hash = "#incidents";
+							}}
 						>
 							← All incidents
 						</button>
@@ -280,6 +318,7 @@ function App() {
 										},
 										ticket.id ? "PUT" : "POST",
 									);
+									window.history.replaceState(null, "", "#incidents");
 									edit(undefined);
 									await list("", 0);
 								});
@@ -371,17 +410,9 @@ function App() {
 							{write && (
 								<button
 									type="button"
-									onClick={() =>
-										edit({
-											id: 0,
-											title: "",
-											description: "",
-											severity: 2,
-											priority: 2,
-											assignee: null,
-											status: "open",
-										})
-									}
+									onClick={() => {
+										location.hash = "#new";
+									}}
 								>
 									New incident
 								</button>
@@ -395,7 +426,10 @@ function App() {
 								</div>
 							))}
 						</div>
-						<p>Current page · {tickets.length} incidents</p>
+						<p>
+							Current page · {tickets.length}{" "}
+							{tickets.length === 1 ? "incident" : "incidents"}
+						</p>
 						<form
 							className="row"
 							onSubmit={(e) => {
@@ -436,16 +470,9 @@ function App() {
 								type="button"
 								className="card row item"
 								key={t.id}
-								onClick={() =>
-									run(async () => {
-										const d = await api<{
-											incident: Ticket;
-											timeline: Entry[];
-										}>(`incidents/${t.id}`);
-										history(d.timeline);
-										edit(d.incident);
-									})
-								}
+								onClick={() => {
+									location.hash = `#incidents/${t.id}`;
+								}}
 							>
 								<small>INC-{t.id}</small>
 								<b>{t.title}</b>
@@ -463,7 +490,7 @@ function App() {
 							</button>
 							<button
 								type="button"
-								disabled={tickets.length < 10 || busy}
+								disabled={!more || busy}
 								onClick={() => run(() => list(filter, offset + 10))}
 							>
 								Next

@@ -43,3 +43,57 @@ From ec827dd read docs/security.md. Review backend/app/core/security.py before r
 
 ## 10 · Reproducible editing
 From b857e62 compare shell commands in docs/local-development.md with opshub.code-workspace. Why keep a relative interpreter path? WSL homes differ. Rebuild one task using the terminal command, run it and compare outputs. Exercise debugging a forbidden viewer write and tracing the error back to require in backend/app/auth.py.
+
+## 11 · Rebuild and defend the project
+
+### Practical syllabus
+Study the history in a separate clone. Use git show on a commit before reading the implementation. Rebuild the behavior in a scratch repository, without changing the shared branch. Use the current setup instructions for the integrated platform. Early snapshots may have older dependencies. Never run an older migration tree against a newer persistent database.
+
+|Lab and reference|Starting point and files|Rebuild and verify|Question to answer|
+|---|---|---|---|
+|0 · 71c8628|688ba7c, backend/docker-compose.yml, .nvmrc|Compare git diff 688ba7c 71c8628. Use the WSL setup and inspect the bind address.|What survives container replacement?|
+|1 · df7e391|backend/app/auth.py, incidents.py and alembic/versions|Use the isolated database subshell. Trace 401, 403 and 409 examples through tests.|Which writes belong to one transaction?|
+|2 · 6b426bf|frontend/src/main.tsx, frontend/desk.spec.js|Run bash scripts/browser.sh. Follow login and incident edits in DevTools without copying cookies.|Why does a browser success still require negative API tests?|
+|3 · 0b3a5e4|Both Dockerfiles, backend/stack.yaml and smoke.yaml|Use bash scripts/stack-test.sh. Compare volume mounts and port bindings.|Which environment owns each record?|
+|4 · 0874880|.github/workflows/verify.yml|Run actionlint and reproduce each step. Match the SHA to a hosted run.|Why pin actions and withhold write permissions?|
+|5 · 8dc070e|infra/main.tf, services.tf and modules/network|Run terraform fmt -recursive -check, init -backend=false and validate from infra. Trace a private route.|What remains unproven without a plan?|
+|6 · 8d6a45a|deploy/db.yaml, deploy/chart and scripts/lab-policy.sh|Follow docs/kubernetes.md, inspect kubectl get hpa -n opshub and verify both sides of the policy.|What would fail on a different CNI?|
+|7 · 3e29f63 and 335d975|deploy/gitops.yaml and deploy/chart/values.yaml|Compare both commits. Predict the template hash change, then inspect Argo history.|When is sync successful but health still progressing?|
+|8 · ec827dd|deploy/sre and scripts/drill.sh|Follow the runbook, observe firing and recovery and correlate a request with a log.|How does service availability differ from replica health?|
+|9 · b857e62|backend/app/core/security.py and deploy/policies.yaml|Compare measured Argon2 memory with resource limits. Run the saturation and policy tests.|Where does throttling occur?|
+|10 · 435e8a7|opshub.code-workspace|Repeat build and test commands from the editor. Check the working directory.|Which settings should stay machine-local?|
+|11 · delivery|docs/validation-report.md and scripts/restore-test.sh|Repeat the fresh-clone procedure below. Rehearse the backup and identify unverified gates.|What evidence would a second engineer need?|
+
+### Fresh-clone capstone
+Prerequisites include the Linux Node version in .nvmrc, Docker, Python 3.12 with venv, and a Playwright Chromium runtime with Linux libraries. Work in a new temporary directory on the same machine. Ports 18080 and dynamic PostgreSQL ports must be available. This path never needs the developer's .env.
+
+```bash
+work=$(mktemp -d)
+git clone --single-branch -b feature/opshub-full-platform https://github.com/rae230/opshub-platform.git "$work/repo"
+cd "$work/repo"
+python3 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
+(
+  set -e
+  cd backend
+  . .venv/bin/activate
+  pip check
+  ruff check app tests
+  ruff check --select S app
+  ruff format --check app tests
+  mypy app
+  . ../scripts/test-db.sh
+  alembic upgrade head
+  alembic check
+  pytest -q --cov=app
+)
+(cd frontend && npm ci && npm run lint && npm run build && npx playwright install chromium --only-shell)
+bash scripts/stack-test.sh
+bash scripts/restore-test.sh
+git status --short
+```
+
+Expect seven backend tests, two browser tests, a retained incident and one restored fixture. A missing Linux library is a browser runtime issue. Use ldd against the shell executable before changing tests. If the application fails at startup, inspect the migration and role creation order before editing the model. Database revision, runtime privileges and image selection must agree.
+
+### Practice interview
+Explain the same request at three levels. First describe the HTTP and database transaction. Then trace container networking, probes, policy and deployment ownership. Finally describe what the dashboard would show if the database became unavailable. Use docs/interview-preparation.md to compare your answer. For further study, provide ChatGPT a single public commit diff and its redacted test summary, then ask it to challenge the assumptions behind each check. Never include local credentials or cluster configuration.
