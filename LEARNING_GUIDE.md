@@ -100,3 +100,6 @@ Explain the same request at three levels. First describe the HTTP and database t
 
 ## V2 · Incident desk and collaboration
 Compare the branch with e8aadf9. In backend/app/incidents.py trace the SQL grouping separately from the paginated queue. Why separate them? Counting ten visible tickets can hide critical workload on other pages. In frontend/src/main.tsx combine assignment and severity filters, then reload an incident after posting a note. Follow the row lock that prevents posting after archival. Exercise the negative tests in backend/tests/test_operations.py and run OPSHUB_DEMO=1 bash scripts/browser.sh from root to recreate the screenshots.
+
+## V2 · SLA and analytics
+From ed7ff27 follow backend/app/sla.py through backend/app/incidents.py into frontend/src/main.tsx. Compare an open SEV 1 at 48 minutes and 61 minutes. The first is at risk, the second overdue. Use backend/tests/test_sla.py to inspect exact deadline behavior and a comment that imitates a transition. Why exclude unresolved tickets from compliance? They have no final elapsed time. Show the active backlog separately to avoid hiding exposure. Run the isolated backend suite and OPSHUB_DEMO=1 bash scripts/browser.sh. Compare the selected queue with team-wide analytics.

@@ -46,6 +46,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 		.selectOption("investigating");
 	await click("Save incident");
 	await expect(page.getByText("API latency")).toBeVisible();
+	await expect(page.locator(".item .deadline")).toHaveText("On track");
 	await page.reload();
 	await click(/API latency/);
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();

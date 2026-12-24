@@ -92,3 +92,8 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED feature/v2-incident-desk from e8aadf9 with the portfolio work at ab63724. Temporary PostgreSQL upgraded to head. Seven pytest tests passed in 2.93s including roles, trimmed comments, archive restrictions, summary and assignment filtering. Ruff and mypy clean.
 - VERIFIED isolated demo Chromium run passed two tests in 5.5s including comment persistence after reload. Vite initially rejected another dev process. Separate test cache and ports fixed it. Reviewed dashboard screenshot. The development API returned ready and the anonymous summary request returned 401.
 - VERIFIED npm run lint and npm run build passed. bash scripts/stack-test.sh passed both Chromium tests in 3.2s and retained the incident after API restart. Hosted PR checks pending.
+
+## Resolution analytics after ed7ff27 · 2026-12-24
+- VERIFIED isolated PostgreSQL suite 9 passed in 4.53s. Coverage 86% overall, 100% statements in app/sla.py. Ruff security, mypy, Biome lint and TypeScript/Vite build passed.
+- VERIFIED browser demo 2 passed in 5.6s after narrowing a selector that matched a hidden filter option. Packaged smoke run 2 passed in 2.6s, incident retained after API restart. Helm lint and Compose configuration passed.
+- VERIFIED final API 3c968314c3b2 and web 0aa25ccfe40c images passed Trivy high/critical vulnerability gates, imported into kind. Helm server dry run passed. Live rollout and hosted CI pending PR.

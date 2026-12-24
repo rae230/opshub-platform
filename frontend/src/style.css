@@ -192,6 +192,10 @@ progress {
 	border-left: 5px solid var(--tone);
 	padding: 18px 22px;
 }
+.report small {
+	color: #94e7de;
+	font-size: 11px;
+}
 .stats .card small {
 	color: var(--tone);
 }
@@ -264,5 +268,51 @@ progress {
 	}
 	.item b {
 		min-width: 100%;
+	}
+}
+.report {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	background: #102641;
+	color: white;
+	border-radius: 14px;
+	gap: 18px;
+	padding: 24px;
+	margin: 12px 0 18px;
+}
+.report h2 {
+	font-size: 22px;
+	margin: 6px 0;
+}
+.report span {
+	font-size: 13px;
+	color: #dbe8f7;
+}
+.targets {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	margin-top: 10px;
+}
+.deadline {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	margin-top: 4px;
+}
+.deadline[data-sla="overdue"],
+.deadline[data-sla="missed"] {
+	color: #b22239;
+}
+.deadline[data-sla="at_risk"] {
+	color: #905000;
+}
+@media (max-width: 920px) {
+	.report {
+		grid-template-columns: 1fr 1fr;
+		padding: 14px;
+	}
+	.targets {
+		grid-template-columns: 1fr;
 	}
 }

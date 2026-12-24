@@ -40,6 +40,10 @@ export async function capturePortfolio(page) {
 	await page.goto("/#incidents");
 	await page.reload();
 	await expect(page.locator(".item")).toHaveCount(5);
+	await expect(page.getByText("100% met")).toBeVisible();
+	await expect(
+		page.locator(".item").getByText("Target met", { exact: true }).first(),
+	).toBeVisible();
 	await expect(page.getByText("Checkout service returning 503")).toBeVisible();
 	await page.screenshot({ path: "../docs/images/desk.png", fullPage: true });
 	await page.getByText("Worker queue backlog").click();

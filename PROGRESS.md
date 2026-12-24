@@ -12,3 +12,4 @@ Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUI
 
 ## V2 · 24 December 2026
 The incident desk branch includes the previous portfolio walkthrough. Development uses ports 5173 and 8011. Review and merge through a PR, then promote matched API and web images together. Existing Compose and kind releases are unchanged.
+V2.3 images are loaded on kind-opshub-lab. Argo follows main and will reconcile the chart after merge. SLA values are provisional. Test on localhost:5173 before review.

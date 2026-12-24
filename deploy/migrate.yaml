@@ -16,7 +16,7 @@ spec:
         - {name: tmp, emptyDir: {sizeLimit: 16Mi}}
       containers:
         - name: migrate
-          image: opshub-api:b857e62
+          image: opshub-api:3c968314c3b2
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -4,6 +4,7 @@ from fastapi import HTTPException, Query
 from pydantic import Field
 from sqlalchemy import func, select
 
+from app import sla
 from app.auth import DB, Actor, Form, require, router
 from app.models import User
 from app.models.operations import Event, Incident
@@ -67,11 +68,15 @@ def listing(
     q: str = Query("", max_length=100),
     status: State | None = None,
     severity: int | None = Query(None, ge=1, le=4),
+    service_level: Literal["on_track", "at_risk", "overdue", "met", "missed", "unknown"]
+    | None = None,
     assignment: Literal["mine", "unassigned"] | None = None,
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
 ):
-    stmt = select(Incident).where(Incident.title.icontains(q, autoescape=True))
+    stmt = sla.records.where(Incident.title.icontains(q, autoescape=True))
+    if service_level:
+        stmt = stmt.where(sla.state == service_level)
     if assignment == "mine":
         stmt = stmt.where(Incident.assignee == actor.id)
     elif assignment == "unassigned":
@@ -80,9 +85,17 @@ def listing(
         stmt = stmt.where(Incident.status == status)
     if severity is not None:
         stmt = stmt.where(Incident.severity == severity)
-    return db.scalars(
-        stmt.order_by(Incident.id.desc()).offset(offset).limit(limit)
-    ).all()
+    return [
+        sla.present(item, level)
+        for item, level in db.execute(
+            stmt.order_by(Incident.id.desc()).offset(offset).limit(limit)
+        )
+    ]
+
+
+@router.get("/incidents/analytics")
+def analytics(actor: Actor, db: DB):
+    return sla.report(db)
 
 
 @router.get("/incidents/summary")
@@ -110,8 +123,11 @@ def comment(i: int, data: Comment, actor: Actor, db: DB):
 
 @router.get("/incidents/{i}")
 def detail(i: int, actor: Actor, db: DB):
+    row = db.execute(sla.records.where(Incident.id == i)).one_or_none()
+    if not row:
+        raise HTTPException(404)
     return {
-        "incident": get(db, i),
+        "incident": sla.present(*row),
         "timeline": db.scalars(
             select(Event).where(Event.incident_id == i).order_by(Event.id)
         ).all(),

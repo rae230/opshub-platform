@@ -65,6 +65,8 @@ def test_workflow():
     i = c.post("incidents", json=t).json()["id"]
     path = f"incidents/{i}"
     assert c.get("incidents/summary").json()["open"] >= 1
+    assert c.get("incidents?service_level=on_track").json()[0]["id"] == i
+    assert c.get("incidents/analytics").json()["counts"]["on_track"] >= 1
     assert c.get("incidents?assignment=mine&severity=1").json()[0]["id"] == i
     assert all(x["id"] != i for x in c.get("incidents?assignment=unassigned").json())
     assert c.post(path + "/comments", json={"text": "  "}).status_code == 422

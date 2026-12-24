@@ -15,3 +15,6 @@ OPSHUB_DEMO=1 bash scripts/browser.sh
 ```
 
 The optional Playwright step uses the approved test operator to create four additional synthetic incidents through the API. It checks the five-row dashboard, verifies a resolved incident's timeline and checks horizontal overflow at 375 pixels. It replaces docs/images/desk.png and docs/images/timeline.png. Timestamps reflect the run. The harness uses temporary PostgreSQL and ignores STACK_URL in demo mode. Normal test runs do not generate screenshots.
+
+## Resolution analytics
+The dark summary strip covers the entire team across all pages. Compliance counts only measured completed incidents. The dashboard displays No results when there are none. Use Refresh to recalculate against the server clock. Select a resolution state and press Filter to narrow the queue. Incident details show the deadline in browser local time. The deadline reflects saved severity.

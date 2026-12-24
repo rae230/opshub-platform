@@ -11,6 +11,7 @@ services:
       POSTGRES_HOST: db
       JWT_SECRET: ${JWT_SECRET:?}
       COOKIE_SECURE: "false"
+      SLA_HOURS: ${SLA_HOURS:-[1,4,24,72]}
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/ready',timeout=3)"]
       interval: 5s

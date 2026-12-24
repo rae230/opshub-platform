@@ -1,4 +1,5 @@
 releaseLabel: initial
 images:
-  api: opshub-api:b857e62
-  web: opshub-web:ui-cb24d68804
+  api: opshub-api:3c968314c3b2
+  web: opshub-web:0aa25ccfe40c
+slaHours: [1, 4, 24, 72]

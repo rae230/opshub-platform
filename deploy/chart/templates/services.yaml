@@ -13,6 +13,7 @@ data:
   POSTGRES_DB: opshub
   POSTGRES_USER: opshub_runtime
   COOKIE_SECURE: "false"
+  SLA_HOURS: {{ .Values.slaHours | toJson | quote }}
 ---
 {{- range $name, $image := .Values.images }}
 {{- $api := eq $name "api" }}

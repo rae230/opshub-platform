@@ -8,7 +8,65 @@ type User = {
 	email: string;
 	is_active: boolean;
 };
+const levels = {
+	on_track: "On track",
+	at_risk: "At risk",
+	overdue: "Overdue",
+	met: "Target met",
+	missed: "Target missed",
+	unknown: "Unknown",
+};
+type Level = keyof typeof levels;
+type Analytics = {
+	counts: Partial<Record<Level, number>>;
+	targets: Record<string, number>;
+	completed: number;
+	compliance: number | null;
+	mean_seconds: number | null;
+};
+function ServiceReport({ report }: { report: Analytics }) {
+	const { counts, completed, mean_seconds, compliance } = report;
+	return (
+		<section className="report" aria-label="Resolution analytics">
+			<div>
+				<small>Resolution SLA</small>
+				<h2>{compliance === null ? "No results" : `${compliance}% met`}</h2>
+				<span>{completed} completed · all time</span>
+			</div>
+			<div>
+				<small>Mean resolution</small>
+				<h2>
+					{mean_seconds === null
+						? "—"
+						: mean_seconds < 60
+							? "< 1 min"
+							: `${Math.floor(mean_seconds / 3600)}h ${Math.floor(mean_seconds / 60) % 60}m`}
+				</h2>
+				<span>From incident creation</span>
+			</div>
+			<div>
+				<small>Active deadlines</small>
+				<h2>{counts.overdue ?? 0} overdue</h2>
+				<span>
+					{counts.at_risk ?? 0} at risk · {counts.on_track ?? 0} on track
+				</span>
+			</div>
+			<div>
+				<small>Targets by severity</small>
+				<div className="targets">
+					{Object.entries(report.targets).map(([level, h]) => (
+						<span key={level}>
+							S{level} · {h}h
+						</span>
+					))}
+				</div>
+			</div>
+		</section>
+	);
+}
 type Ticket = {
+	sla?: Level;
+	due_at?: string;
 	id: number;
 	title: string;
 	description: string;
@@ -60,6 +118,7 @@ function App() {
 	const [register, setRegister] = useState(false);
 	const [people, setPeople] = useState<User[]>([]);
 	const [users, setUsers] = useState(false);
+	const [report, setReport] = useState<Analytics>();
 	const [counts, setCounts] = useState<Record<string, number>>({});
 	const [tickets, setTickets] = useState<Ticket[]>([]);
 	const [ticket, edit] = useState<Ticket>();
@@ -71,6 +130,7 @@ function App() {
 		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
 		edit(undefined);
+		setReport(undefined);
 		setCounts({});
 		setTickets([]);
 		setPeople([]);
@@ -95,6 +155,7 @@ function App() {
 			`incidents?limit=11&offset=${start}&${query}`,
 		);
 		setCounts(await api<Record<string, number>>("incidents/summary"));
+		setReport(await api<Analytics>("incidents/analytics"));
 		setTickets(data.slice(0, 10));
 		setMore(data.length > 10);
 		page(start);
@@ -306,6 +367,12 @@ function App() {
 							← All incidents
 						</button>
 						<h1>{ticket.id ? `INC-${ticket.id}` : "New incident"}</h1>
+						{ticket.sla && ticket.due_at && (
+							<p className="deadline" data-sla={ticket.sla}>
+								Resolution SLA · {levels[ticket.sla]} · Target{" "}
+								{new Date(ticket.due_at).toLocaleString()}
+							</p>
+						)}
 						<form
 							className="card"
 							onSubmit={(e) => {
@@ -461,8 +528,17 @@ function App() {
 								</div>
 							))}
 						</div>
+						{report && <ServiceReport report={report} />}
 						<div className="queue">
 							<h2>Incident queue</h2>
+							<button
+								type="button"
+								className="quiet"
+								disabled={busy}
+								onClick={() => run(() => list())}
+							>
+								Refresh
+							</button>
 							<span>
 								Page {offset / 10 + 1} · {tickets.length} shown
 							</span>
@@ -517,6 +593,20 @@ function App() {
 									</option>
 								))}
 							</select>
+							<select
+								aria-label="Resolution SLA"
+								name="service_level"
+								defaultValue={
+									new URLSearchParams(filter).get("service_level") || ""
+								}
+							>
+								<option value="">All SLA states</option>
+								{Object.entries(levels).map(([key, text]) => (
+									<option key={key} value={key}>
+										{text}
+									</option>
+								))}
+							</select>
 							<button type="submit">Filter</button>
 						</form>
 						{!tickets.length && !busy && (
@@ -532,7 +622,14 @@ function App() {
 								}}
 							>
 								<small>INC-{t.id}</small>
-								<b>{t.title}</b>
+								<b>
+									{t.title}
+									{t.sla && (
+										<span className="deadline" data-sla={t.sla}>
+											{levels[t.sla]}
+										</span>
+									)}
+								</b>
 								<span data-level={t.severity}>SEV {t.severity}</span>
 								<span className="owner">
 									{people.find((u) => u.id === t.assignee)?.full_name ??

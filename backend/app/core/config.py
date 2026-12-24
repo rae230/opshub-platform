@@ -1,4 +1,4 @@
-from pydantic import Field, SecretStr
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,6 +8,12 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr = Field(min_length=48)
     RUNTIME_PASSWORD: SecretStr | None = None
     COOKIE_SECURE: bool = True
+    SLA_HOURS: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (
+        1,
+        4,
+        24,
+        72,
+    )
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = Field(5432, ge=1, le=65535)
