@@ -109,3 +109,9 @@ From ed7ff27 follow backend/app/sla.py through backend/app/incidents.py into fro
 Start with Docker image tags and GitHub job permissions. From root run `. scripts/node.sh` and `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` with the local test prerequisites installed. Inspect `docker image inspect opshub-api:ci --format '{{.Id}}'`. Trace the tag from scripts/stack-test.sh through .github/workflows/verify.yml. Rebuild this stage by tagging both Compose images, scanning them and transferring a single Docker archive to a separate publishing job. Compare the checksum before loading. Exercise the disabled path first and expect publish to be skipped on PRs.
 
 Why avoid rebuilding after tests? A rebuild can resolve different dependencies. Why promote a digest? A tag can move. The registry manifest digest identifies the published content and differs from the local image ID. See docs/ci-cd.md for recovery and promotion.
+
+## V2.5 • Separate promotion from deployment
+
+Start at 6409bac with the Helm and Argo CD exercises. Compare deploy/gitops.yaml with deploy/gitops-staging.yaml. Rebuild staging by limiting the project destination, selecting values-staging.yaml and removing automated sync. In deploy/chart/templates/validate.yaml enforce the namespace and both repository-specific digests. In services.yaml compare secure cookies and the configuration checksum. A changed ConfigMap alone leaves existing process environments stale. A changed pod annotation triggers a rollout.
+
+Run `HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh`. Expect two renders and five rejected variants. Read the reject function and try a web reference in the API slot locally. Why require manual sync? It gives an operator time to check image access and database compatibility. It also requires monitoring for drift. Follow docs/gitops.md for promotion and rollback.

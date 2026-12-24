@@ -1,0 +1,6 @@
+# Replace both empty references with the published pair before activation.
+environment: staging
+releaseLabel: staging
+images:
+  api: ""
+  web: ""

@@ -36,3 +36,4 @@ Add a reproducible Chromium walkthrough with synthetic incident data and links t
 Responsive navigation, team status totals, assignment and severity filters, attributed timeline comments and separate development and browser test ports.
 ## V2 resolution analytics
 Configurable continuous-hour resolution targets, queue indicators and SLA filters, team compliance and mean resolution time. Existing event data supplies completion timestamps without migrations.
+V2.5 — Added a staging Argo CD project, Helm promotion guards and configuration-driven API rollouts.

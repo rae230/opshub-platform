@@ -103,3 +103,10 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED locally — `. scripts/node.sh` then `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` passed 2 Chromium tests and retained the incident after API restart in isolated Compose.
 - VERIFIED locally — `docker save -o images.tar opshub-api:ci opshub-web:ci`, SHA-256 creation and verification, then `docker load -i images.tar` restored both tags. Trivy image scans with `--scanners vuln --severity HIGH,CRITICAL --exit-code 1` passed for both.
 - PARTIALLY VERIFIED — `.tools/actionlint` passed. Hosted artifact transfer, registry permissions, GHCR pushes and cluster pulls NOT TESTED. No promotion performed.
+
+### 2026-12-24 • Separate staging promotion, based on 6409bac
+
+- VERIFIED PR #3 merged d100f48 into 6409bac. GitHub runs 51575130819 and 51575540938 passed verify and infrastructure, publish skipped. kubectl -n argocd get applications showed Synced and Healthy at 6409bac. kubectl top nodes reported 593m CPU and 3347Mi memory at one sample.
+- VERIFIED development Alembic current 16b8fa6f65ae at head, backend/.env mode 600. Isolated scripts/test-db.sh, alembic upgrade head, alembic check and pytest -q --cov=app passed 9 tests with 86% coverage. Node 24.24.0 and npm 11.21.3 lint/build passed. bash scripts/stack-test.sh exited 0. Compose web root and internal API /ready returned HTTP 200. Web /ready returned 404 because nginx proxies only /api/.
+- VERIFIED local actionlint, Terraform recursive fmt check and validate, Trivy config HIGH/CRITICAL gate on deploy, Helm lint and scripts/check-environments.sh. Both environment renders passed with synthetic staging digests. Empty staging and five unsafe variants rejected.
+- PARTIALLY VERIFIED kubectl apply --dry-run=server accepted rendered development resources and deploy/gitops-staging.yaml. No live staging sync, HTTPS login, registry publication or staging rollback tested. Hosted checks for this branch update pending.

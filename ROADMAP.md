@@ -12,3 +12,4 @@
 10. VS Code tasks and debugging.
 11. Fresh clone, documentation and independent review.
 See PROGRESS.md for actual completion.
+V2.5 adds manual staging promotion with digest checks. Live staging validation remains pending.

@@ -15,3 +15,5 @@ The incident desk branch includes the previous portfolio walkthrough. Developmen
 V2.3 images are loaded on kind-opshub-lab. Argo follows main and will reconcile the chart after merge. SLA values are provisional. Test on localhost:5173 before review.
 
 V2.4 adds opt-in publication on the branch containing V2.3. Pending owner review, hosted verification, registry authorisation and a separate digest promotion. The lab still uses preloaded images.
+
+PR #3 merged at 6409bac. CI passed and Argo synced. V2.5 staging configuration tested locally, awaiting PR. Registry publication remains disabled. Resume with docs/gitops.md staging prerequisites before activation. Development will roll the API once on adoption of the configuration checksum.

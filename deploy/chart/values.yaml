@@ -3,3 +3,4 @@ images:
   api: opshub-api:3c968314c3b2
   web: opshub-web:0aa25ccfe40c
 slaHours: [1, 4, 24, 72]
+environment: development
