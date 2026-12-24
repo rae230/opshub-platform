@@ -1,6 +1,9 @@
 services:
   db:
-    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    image: opshub-postgres:17.12-runtime
+    pull_policy: never
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     container_name: opshub-postgres
     restart: unless-stopped
     environment:

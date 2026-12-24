@@ -31,7 +31,8 @@ spec:
         - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
       containers:
         - name: postgres
-          image: postgres:17-alpine
+          image: localhost/opshub-postgres@sha256:21cd58bf5ea61aa3279b5e876681bc5482bbbd74ba1b5d98ba88f4368e5a661e
+          imagePullPolicy: Never
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

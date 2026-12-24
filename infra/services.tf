@@ -78,27 +78,31 @@ resource "aws_db_subnet_group" "db" {
   subnet_ids = module.network.private
 }
 resource "aws_db_instance" "postgres" {
-  identifier                          = local.name
-  db_name                             = "opshub"
-  engine                              = "postgres"
-  engine_version                      = "17"
-  instance_class                      = "db.t4g.micro"
-  allocated_storage                   = 20
-  storage_type                        = "gp3"
-  storage_encrypted                   = true
-  kms_key_id                          = aws_kms_key.platform.arn
-  username                            = "opshub_owner"
-  manage_master_user_password         = true
-  iam_database_authentication_enabled = true
-  publicly_accessible                 = false
-  multi_az                            = var.environment == "prod"
-  backup_retention_period             = 14
-  deletion_protection                 = true
-  skip_final_snapshot                 = false
-  final_snapshot_identifier           = "${local.name}-final"
-  copy_tags_to_snapshot               = true
-  db_subnet_group_name                = aws_db_subnet_group.db.name
-  vpc_security_group_ids              = [aws_security_group.database.id]
+  identifier                            = local.name
+  db_name                               = "opshub"
+  engine                                = "postgres"
+  engine_version                        = "17"
+  database_insights_mode                = "standard"
+  performance_insights_enabled          = true
+  performance_insights_retention_period = 7
+  performance_insights_kms_key_id       = aws_kms_key.platform.arn
+  instance_class                        = "db.t4g.micro"
+  allocated_storage                     = 20
+  storage_type                          = "gp3"
+  storage_encrypted                     = true
+  kms_key_id                            = aws_kms_key.platform.arn
+  username                              = "opshub_owner"
+  manage_master_user_password           = true
+  iam_database_authentication_enabled   = true
+  publicly_accessible                   = false
+  multi_az                              = var.environment == "prod"
+  backup_retention_period               = 14
+  deletion_protection                   = true
+  skip_final_snapshot                   = false
+  final_snapshot_identifier             = "${local.name}-final"
+  copy_tags_to_snapshot                 = true
+  db_subnet_group_name                  = aws_db_subnet_group.db.name
+  vpc_security_group_ids                = [aws_security_group.database.id]
 }
 resource "aws_ecr_repository" "apps" {
   for_each             = toset(["api", "web"])

@@ -8,7 +8,16 @@ export COMPOSE_PROJECT_NAME=opshubsmoke$(openssl rand -hex 5)
 export POSTGRES_USER=runner POSTGRES_DB=opshub_test POSTGRES_HOST=127.0.0.1
 export POSTGRES_PASSWORD=$(openssl rand -hex 32) JWT_SECRET=$(openssl rand -hex 48) TEST_LOGIN=$(openssl rand -hex 24)
 export RUNTIME_PASSWORD=pending
-compose(){ docker compose -f docker-compose.yml -f stack.yaml -f hardened-db.yaml -f smoke.yaml "$@"; }
+overrides=()
+mode=--build
+if [[ ${1:-} == --release ]]; then
+  test "${EXPORT_CI_IMAGES:-0}" != 1
+  overrides=(-f release.yaml)
+  mode=--no-build
+elif [[ $# != 0 ]]; then
+  exit 2
+fi
+compose(){ docker compose -f docker-compose.yml -f stack.yaml -f hardened-db.yaml -f smoke.yaml "${overrides[@]}" "$@"; }
 trap 'compose down' EXIT
 docker build -q -t opshub-postgres:hardened ../database
 compose up -d --wait db
@@ -27,7 +36,7 @@ from app.bootstrap import bootstrap
 with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app.bootstrap.getpass',return_value=os.environ['TEST_LOGIN']):
  bootstrap()
 PY
-compose up --build --wait -d
+compose up "$mode" --wait -d
 (cd ../frontend; STACK_URL=http://127.0.0.1:18080 npm test)
 if [[ ${EXPORT_CI_IMAGES:-} == 1 ]]; then
   for part in api web; do

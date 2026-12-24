@@ -1,6 +1,6 @@
-releaseLabel: initial
+releaseLabel: ghcr-b988179
 images:
-  api: opshub-api:3c968314c3b2
-  web: opshub-web:0aa25ccfe40c
+  api: ghcr.io/rae230/opshub-api@sha256:1b3cfcea03668ee7d22fa8e6b34c8810850ada43a4489e91a2656e40e7a89b31
+  web: ghcr.io/rae230/opshub-web@sha256:8847278f66510e70e69d812d6902af73ec981e916a783476d7902faf87d396f4
 slaHours: [1, 4, 24, 72]
 environment: development
