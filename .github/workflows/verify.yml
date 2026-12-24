@@ -2,7 +2,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [feature/opshub-full-platform]
+    branches: [main]
 permissions:
   contents: read
 jobs:

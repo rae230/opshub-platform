@@ -9,7 +9,7 @@ flowchart LR
   Browser --> Web[Nginx and React]
   Web --> API[FastAPI]
   API --> DB[(PostgreSQL)]
-  Repo[GitHub] --> CI[Checks and smoke tests]
+  Repo[GitHub main] --> CI[Checks and smoke tests]
   Repo --> Argo[Argo CD]
   Argo --> Helm[Helm workloads]
   Helm --> Web

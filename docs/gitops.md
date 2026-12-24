@@ -8,6 +8,13 @@ kubectl apply -f deploy/gitops.yaml
 kubectl -n argocd get application opshub
 ```
 
-Expect Synced and Healthy once the controllers and application pods are ready. The public Git HTTPS URL needs no credentials. The AppProject allows only listed resource kinds in opshub. The chart uses the local images in values.yaml. Anyone who can push the tracked branch can change application code and indirectly access runtime credentials. Use a protected, reviewed promotion branch and immutable registry digests before broader use. The lab auto-syncs changes without waiting for Actions. CI never commits or pushes. Argo owns the chart after adoption. Avoid direct Helm updates thereafter.
+Expect Synced and Healthy once the controllers and application pods are ready. The public Git HTTPS URL needs no credentials. The AppProject allows only listed resource kinds in opshub. The chart uses the local images in values.yaml. Anyone who can push main can change application code and indirectly access runtime credentials. Use a protected, reviewed promotion branch and immutable registry digests before broader use. The lab auto-syncs changes without waiting for Actions. CI never commits or pushes. Argo owns the chart after adoption. Avoid direct Helm updates thereafter.
 
-Change releaseLabel in deploy/chart/values.yaml, lint and render, review, scan and push a commit. Refresh with kubectl -n argocd annotate application opshub argocd.argoproj.io/refresh=hard --overwrite and inspect the Application revision and deployment annotations. To roll back restore the previous value or image in a new reviewed commit. Never reset Git history. HPA owns API replicas. Self-heal corrects drift. Automatic prune is off to protect against accidental removals. Database migrations need separate review.
+Change releaseLabel in deploy/chart/values.yaml, lint and render, review, scan and open a pull request into main. Wait for checks and the owner to merge. Refresh with kubectl -n argocd annotate application opshub argocd.argoproj.io/refresh=hard --overwrite and inspect the Application revision and deployment annotations. To roll back restore the previous value or image in a new reviewed pull request into main. Never reset Git history. HPA owns API replicas. Self-heal corrects drift. Automatic prune is off to protect against accidental removals. Database migrations need separate review.
+
+The Application follows main at deploy/chart. Its own manifest is outside that directory. For an existing installation, apply changes to deploy/gitops.yaml separately in the verified kind-opshub-lab context. Check the live target and revision against GitHub.
+
+```bash
+kubectl -n argocd get application opshub -o jsonpath='{.spec.source.targetRevision} {.status.sync.status} {.status.health.status} {.status.sync.revision}{"\n"}'
+git ls-remote origin refs/heads/main
+```

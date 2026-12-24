@@ -24,7 +24,7 @@ spec:
   project: opshub
   source:
     repoURL: https://github.com/rae230/opshub-platform.git
-    targetRevision: feature/opshub-full-platform
+    targetRevision: main
     path: deploy/chart
     helm:
       releaseName: opshub

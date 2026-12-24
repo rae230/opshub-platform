@@ -25,3 +25,6 @@ Bound password memory use, restrict API ingress, pin images, harden read-only wo
 Add portable WSL tasks and debug profiles. Promote reviewed b857e62 application builds to kind.
 ## Delivery
 Add authenticated incident deep links, pagination boundary handling, isolated backup rehearsal, architecture, troubleshooting and rebuild guide.
+
+## Main migration
+Verify pull requests and main pushes. Reconcile the local Argo CD application from main. Keep topic branches isolated until merge.
