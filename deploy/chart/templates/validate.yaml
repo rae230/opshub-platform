@@ -1,0 +1,16 @@
+{{- if eq .Values.environment "staging" -}}
+  {{- if ne .Release.Namespace "opshub-staging" -}}
+    {{- fail "staging requires the opshub-staging namespace" -}}
+  {{- end -}}
+  {{- if ne (len .Values.images) 2 -}}
+    {{- fail "staging requires exactly two images" -}}
+  {{- end -}}
+  {{- range $name := list "api" "web" -}}
+    {{- $pattern := printf "^ghcr[.]io/rae230/opshub-%s@sha256:[a-f0-9]{64}$" $name -}}
+    {{- if not (regexMatch $pattern (index $.Values.images $name | default "")) -}}
+      {{- fail (printf "staging requires a pinned %s digest" $name) -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if or (ne .Values.environment "development") (eq .Release.Namespace "opshub-staging") -}}
+  {{- fail "invalid environment or namespace" -}}
+{{- end -}}

@@ -107,6 +107,7 @@ jobs:
           tar xzf helm.tar.gz linux-amd64/helm
           linux-amd64/helm lint deploy/chart
           linux-amd64/helm template opshub deploy/chart > rendered.yaml
+          HELM=linux-amd64/helm bash scripts/check-environments.sh
   publish:
     needs: [verify, infrastructure]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'rae230/opshub-platform' && vars.OPSHUB_PUBLISH == 'true'
