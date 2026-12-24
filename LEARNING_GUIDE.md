@@ -69,7 +69,7 @@ Prerequisites include the Linux Node version in .nvmrc, Docker, Python 3.12 with
 
 ```bash
 work=$(mktemp -d)
-git clone --single-branch -b feature/opshub-full-platform https://github.com/rae230/opshub-platform.git "$work/repo"
+git clone --single-branch -b v3.2.0 https://github.com/rae230/opshub-platform.git "$work/repo"
 cd "$work/repo"
 git clone --depth 1 -b v0.40.3 https://github.com/nvm-sh/nvm.git .tools/nvm
 export NVM_DIR="$PWD/.tools/nvm"
@@ -171,4 +171,10 @@ Inspect infra/modules/network/flow_logs.tf and infra/services.tf. Follow the rol
 
 ## V3.1 · Demonstrate the system
 
-Rehearse [the five-minute walkthrough](docs/demo.md). Start at a885737, then trace the selected images to b988179 and staging configuration to 5e62348. Explain why a successful publish does not change an already pinned release. Compare a denied request with a server error in the availability calculation. Finish by explaining which steps of the recovery exercise protect data and which steps test service availability.
+Rehearse [the five-minute walkthrough](docs/demo.md). Start at v3.2.0 (8636334), then trace the selected images to b988179 and staging configuration to 5e62348. Explain why a successful publish does not change an already pinned release. Compare a denied request with a server error in the availability calculation. Finish by explaining which steps of the recovery exercise protect data and which steps test service availability.
+
+### Release exercise · v3.2.0
+
+Compare `git rev-parse HEAD` in the tag clone with 8636334 and the digests in deploy/chart/values.yaml with the release notes. The tag identifies portfolio source. The chart selects images built at b988179. API and chart version 0.1.0 follow independent versioning.
+
+On the follow-up branch run `git diff 8636334 HEAD -- deploy/sre/values.yaml`. In an isolated lab follow [the drill procedure](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green) with the updated values. Explain why removing endpoints may leave a scrape green. New connections lose their route, but an established connection can survive. Observe the target, then the alert, then recovery. Expect 0 → 1 → 0 active drill alerts. Keep the alert rule unchanged so the exercise tests the original detection criteria.

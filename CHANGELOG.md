@@ -1,4 +1,6 @@
 # Changes
+## Portfolio v3.2.0 and follow-up
+Published 8636334. The subsequent monitoring correction increases only the drill scrape interval to ten seconds. Live alert firing and recovery passed.
 ## Local environment
 Bind PostgreSQL to loopback, protect configuration, pin Linux Node and bootstrap npm reproducibly.
 ## API

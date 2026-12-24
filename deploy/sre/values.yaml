@@ -35,7 +35,8 @@ prometheus:
         static_configs:
           - targets: [api.opshub.svc:8000]
       - job_name: opshub-drill
-        scrape_interval: 5s
+        # Allow the API idle connection to expire before testing Service routing.
+        scrape_interval: 10s
         static_configs:
           - targets: [drill.opshub.svc:8000]
 alertmanager:

@@ -1,5 +1,7 @@
 # OpsHub Platform
 
+[Portfolio release v3.2.0](https://github.com/rae230/opshub-platform/releases/tag/v3.2.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
+
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 
 OpsHub is a self-hosted incident desk for one operations team. Operators can assign incidents, track resolution deadlines and leave a timeline for the next shift. Administrators approve access. Viewers can follow an incident without changing it.

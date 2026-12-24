@@ -23,3 +23,4 @@ See PROGRESS.md for actual completion.
 - V3.0 development storage preserved, database replacements verified, registry pair deployed to Compose and staging, AWS static findings resolved.
 - V3.0 follow-up — PR #7 merged. Both Kubernetes environments use the reviewed b988179 application pair.
 - V3.1 — Review the [portfolio walkthrough](docs/demo.md) and operational screenshots before release preparation.
+- V3.2 — Published 8636334. Follow-up corrects drill timing and records the live retest.
