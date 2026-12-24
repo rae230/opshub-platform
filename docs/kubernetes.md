@@ -1,14 +1,11 @@
 # Single-node lab
-Use Docker, kind 0.33.0, kubectl 1.36.1, Helm 4.3.3, and the application images built by Compose. The installed local tools are under .tools. These commands target a fresh lab only. The existing lab needs only the access commands below.
+Use Docker, kind 0.33.0, kubectl 1.36.1, Helm 4.3.3, and access to the published GHCR images. The installed local tools are under .tools. These commands target a fresh lab only. The existing lab needs only the access commands below.
 
 ```bash
 export KUBECONFIG="$PWD/.tools/kubeconfig" PATH="$PWD/.tools/linux-amd64:$PATH"
 .tools/kind-linux-amd64 create cluster --name opshub-lab --kubeconfig "$KUBECONFIG" --wait 120s
-docker tag backend-api:latest opshub-api:3c968314c3b2
-docker tag backend-web:latest opshub-web:0aa25ccfe40c
-for image in opshub-api:3c968314c3b2 opshub-web:0aa25ccfe40c postgres:17-alpine; do
- docker image save --platform linux/amd64 "$image" | docker exec -i opshub-lab-control-plane ctr -n k8s.io images import --platform linux/amd64 -
-done
+docker build -t opshub-postgres:17.12-runtime database
+# lab-db.sh uses .tools/trivy to verify the imported node manifest before bootstrap.
 bash scripts/lab-db.sh
 kubectl -n opshub apply -f deploy/migrate.yaml
 kubectl -n opshub wait --for=condition=complete job/migrate-16b8fa6f65ae --timeout=90s

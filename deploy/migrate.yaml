@@ -16,7 +16,7 @@ spec:
         - {name: tmp, emptyDir: {sizeLimit: 16Mi}}
       containers:
         - name: migrate
-          image: opshub-api:3c968314c3b2
+          image: ghcr.io/rae230/opshub-api@sha256:1b3cfcea03668ee7d22fa8e6b34c8810850ada43a4489e91a2656e40e7a89b31
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

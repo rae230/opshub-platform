@@ -48,3 +48,9 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 ## 2026-12-24 · V2.9
 
 - Promoted the GHCR API and web manifests for 59fb5df through pinned staging GitOps. Retained the previous offline release for controlled rollback.
+
+## 2026-12-24 · V3.0
+
+- Rehearsed both development database restores and upgraded their images in place on existing storage.
+- Pinned the b988179 application release for Compose and Helm. Added an isolated registry-pair browser test.
+- Added encrypted VPC flow logging and RDS Database Insights to the static AWS reference.

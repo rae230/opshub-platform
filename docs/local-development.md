@@ -18,6 +18,7 @@ Only on first setup fill JWT_SECRET with 48 random bytes encoded as hex and fill
 
 ```bash
 chmod 600 .env
+docker build -t opshub-postgres:17.12-runtime ../database
 docker compose up -d --wait db
 .venv/bin/alembic upgrade head
 # Once per new local database with permission to create a login

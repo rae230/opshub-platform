@@ -13,8 +13,8 @@ React and TypeScript run behind Nginx. The same-origin FastAPI API uses SQLAlche
 | Containers | Docker 29.10.2, Compose 5.8.1, staging PostgreSQL 17.12 |
 | Kubernetes | kind 0.33.0, Kubernetes 1.37.0, kubectl 1.36.1, Helm 4.3.3 |
 | Infrastructure | Terraform 1.17.3, provider lock in infra/.terraform.lock.hcl |
-| Development | Argo CD follows main at 59fb5df. Existing Compose and development lab images retained |
-| Staging | Argo CD pinned to be829b0, images published from 59fb5df, exact GHCR digests in deploy/chart/values-staging.yaml |
+| Development | Compose runs the b988179 registry pair. Kubernetes development follows main at b988179 and retains the previous application images until the V3.0 PR merges |
+| Staging | Argo CD pinned to 5e62348, images published from b988179, exact GHCR digests in deploy/chart/values-staging.yaml |
 
 ## Validation summary
 
@@ -27,13 +27,13 @@ React and TypeScript run behind Nginx. The same-origin FastAPI API uses SQLAlche
 | Monitoring | PARTIALLY VERIFIED | Ten Grafana panels rendered. Prometheus, Loki and Alertmanager returned real data. Drill counts were 0 → 1 → 0. Isolated DB interruption produced 200 → 503 → 200. Synthetic burn firing and recovery passed. Live burn notification and 30-day attainment remain untested. |
 | CI | VERIFIED | [Feature verification](https://github.com/rae230/opshub-platform/actions/runs/51580580619) passed on ab60e9d. [Main verification](https://github.com/rae230/opshub-platform/actions/runs/51578360925) passed on e9e4724. |
 | Registry | VERIFIED | [Attempt 2](https://github.com/rae230/opshub-platform/actions/runs/51632811136/attempts/2) published both images. Anonymous manifest verification and Kubernetes pulls passed. Private pulls remain untested. Follow [owner setup](ci-cd.md#owner-actions-for-ghcr). |
-| Security | PARTIALLY VERIFIED | No high or critical findings on the tested application pair or hardened staging database image. npm audit reported zero. Gitleaks history and staged gates passed. Development database images still require remediation. |
-| AWS | PARTIALLY VERIFIED | Formatting, backend-disabled initialization and validation passed. Flow logs and performance monitoring remain open. No plan, apply, paid resources or deployment claim. |
+| Security | PARTIALLY VERIFIED | No high or critical findings on the tested application pair or hardened staging database image. npm audit reported zero. Gitleaks history and staged gates passed. Both development database images passed the HIGH,CRITICAL gate after replacement. |
+| AWS | PARTIALLY VERIFIED | Formatting, backend-disabled initialization and validation passed. Flow logs and performance monitoring pass static checks. Runtime delivery is unverified. No plan, apply, paid resources or deployment claim. |
 | Editor and review | PARTIALLY VERIFIED | Portable workspace and tasks reviewed. Interactive debugging not tested. Separate self-review and clean clone, no independent human security assessment. |
 
 ## Risks and decisions
 
-The original PostgreSQL image scans returned 51 high and one critical finding. The critical package finding was in gosu. Staging now runs as the PostgreSQL user with updated Alpine packages and no gosu. The original development deployments remain isolated and unchanged. Schedule a separately reviewed upgrade with a tested recovery copy. Never delete existing volumes. A scan does not establish exploitability or production safety.
+The original PostgreSQL image scans returned 51 high and one critical finding. The critical package finding was in gosu. Staging now runs as the PostgreSQL user with updated Alpine packages and no gosu. Both development database images were replaced after isolated restore rehearsals. Original volumes and row counts were preserved. See [maintenance procedure](runbooks/development-maintenance.md). Never delete existing volumes. A scan does not establish exploitability or production safety.
 
 Keep the lab private. Single-node availability, ephemeral metrics and logs, manual account verification, concurrent refresh races across browser tabs and stale full-form edits are documented limitations. Distributed tracing was deferred because the application has one service and no downstream RPC chain. Use correlation IDs and structured logs. External paging and long-term monitoring are absent. The local node sampled 773m CPU and 4019 MiB memory. These point samples are not capacity guarantees.
 
@@ -54,4 +54,4 @@ The smoke starts and closes its own TLS listener, creates a login audit event an
 
 ## Handoff
 
-Review [the branch comparison and create a PR](https://github.com/rae230/opshub-platform/compare/main...feature/opshub-full-platform?expand=1). The owner retains merge authority. The workflow has no automatic Git write-back. Development image promotion remains a separate reviewed change. See [evidence register](validation-report.md) for commands, individual results and historical failures.
+Review [the branch comparison and create a PR](https://github.com/rae230/opshub-platform/compare/main...feature/opshub-full-platform?expand=1). The owner retains merge authority. The workflow has no automatic Git write-back. The V3.0 PR promotes the verified application pair to development via the chart on main. See [evidence register](validation-report.md) for commands, individual results and historical failures.
