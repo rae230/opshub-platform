@@ -5,11 +5,11 @@ Use the dedicated kubeconfig from kubernetes.md and Helm v4.3.3. Install after t
 kubectl create ns monitoring
 docker exec opshub-lab-control-plane openssl x509 -in /var/lib/kubelet/pki/kubelet.crt | kubectl -n monitoring create configmap lab-kubelet --from-file=cert.pem=/dev/stdin
 helm upgrade --install monitor kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 96.9.4 -n monitoring -f deploy/sre/values.yaml --wait --timeout 7m
-kubectl apply -f deploy/sre/logs.yaml -f deploy/sre/dashboard.yaml -f deploy/sre/rules.yaml -f deploy/sre/drill.yaml
+kubectl apply -f deploy/sre/logs.yaml -f deploy/sre/dashboard.yaml -f deploy/sre/rules.yaml -f deploy/sre/drill.yaml -f deploy/sre/staging.yaml
 kubectl -n monitoring port-forward svc/monitor-grafana 3000:80
 ```
 
-From another shell with the same KUBECONFIG run python3 scripts/monitor-check.py. It uses the monitoring namespace Grafana Secret in memory. Expect six panels with non-empty series and log streams once scrapes settle. The dashboard UID is opshub. The Prometheus PodMonitor separates counters by API replica. The extra service target measures service reachability. Grafana reads namespace-filtered logs via Alloy and Loki. EmptyDir logs are capped at 512 MiB, with no durability guarantee. Prometheus retention is six hours or 512 MB. Inspect memory and free disk periodically.
+From another shell with the same KUBECONFIG run python3 scripts/monitor-check.py. It uses the monitoring namespace Grafana Secret in memory. Expect ten panels once staging is installed. Business metrics require recent API requests and two scrapes. A missing staging target or idle window can leave gaps. The dashboard UID is opshub. The Prometheus PodMonitor separates counters by API replica. The extra service target measures service reachability. Grafana reads namespace-filtered logs via Alloy and Loki. EmptyDir logs are capped at 512 MiB, with no durability guarantee. Prometheus retention is six hours or 512 MB. Inspect memory and free disk periodically.
 
 ## Objectives
 Proposed API availability target is 99.9% of completed business requests over 30 days. Include 4xx as served requests. Count 5xx as failures. Calculate the failure ratio with the following expression, treating no requests as undefined. Separately monitor up to catch total service loss.
@@ -20,3 +20,11 @@ Proposed API availability target is 99.9% of completed business requests over 30
 ```
 
 At a million requests the budget is 1,000 failures. Consuming 250 leaves 75%. The lab does not retain 30 days. Substitute 5m for exercises. Aim for p95 under 500 ms using histogram_quantile on the bucket rates. No long-window attainment is claimed.
+
+## Budget alert runbook
+
+The staging PodMonitor uses a distinct job. Grafana panels 7–10 show request rate, burn multiple, reachable staging replicas and staging latency. The first six panels and Loki stream cover the development lab. A burn multiple of 1 consumes the allowed error fraction exactly. At 14.4 times that rate for two minutes with over 0.1 requests/s, OpsHubBudgetBurn warns. Idle windows have no ratio. The alert uses a short observation window and does not prove monthly compliance.
+
+1. Check job, target health and readiness before diagnosing latency. Compare 5xx rates against recent deployments. Search Loki for a matching request ID without copying tokens.
+2. Freeze promotion. If errors started with rollout, check migration compatibility before restoring the last reviewed revision. Check both deployments and database reachability.
+3. Confirm the burn drops after the five-minute lookback and check Alertmanager resolution. Record duration, affected requests and remaining budget. Exercise the separate drill endpoint with bash scripts/drill.sh. Never interrupt the persistent database. Use bash scripts/db-drill.sh for an isolated readiness exercise.

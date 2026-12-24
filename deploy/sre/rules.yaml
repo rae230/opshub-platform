@@ -24,3 +24,15 @@ spec:
           for: 10s
           labels: {severity: warning}
           annotations: {summary: Isolated exercise endpoint unavailable}
+        - record: opshub:business_requests:rate5m
+          expr: sum by(job) (rate(opshub_http_seconds_count{job=~"opshub(-staging)?-api",route=~"/api/v1/.*"}[5m]))
+        - record: opshub:failure_ratio:5m
+          expr: |
+            (sum by(job) (rate(opshub_http_seconds_count{job=~"opshub(-staging)?-api",route=~"/api/v1/.*",status=~"5.."}[5m]))
+              or 0 * opshub:business_requests:rate5m)
+            / (opshub:business_requests:rate5m > 0)
+        - alert: OpsHubBudgetBurn
+          expr: opshub:failure_ratio:5m > 0.0144 and opshub:business_requests:rate5m > 0.1
+          for: 2m
+          labels: {severity: warning}
+          annotations: {summary: "Five-minute failure ratio exceeds 14.4 times the 0.1% allowance"}

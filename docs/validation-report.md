@@ -117,3 +117,7 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 
 - VERIFIED c1a8896 staging synced through Argo CD. scripts/staging-browser.sh passed two Chromium tests in 4.5s over loopback HTTPS including Secure, HttpOnly, Strict and path checks on both cookies. Staging API connected to its own database while TCP to db.opshub.svc was denied. Distinct bound PVs verified.
 - VERIFIED scripts/staging-sync.sh c1a8896 lab-v2 then lab-v1 completed both rollouts, each Synced Healthy Succeeded and each with one incident retained. Release annotation rollback only. GHCR image rollback NOT TESTED.
+
+### 2026-12-24 • Monitoring after 0fd1c89
+- VERIFIED applied deploy/sre/staging.yaml, dashboard.yaml and rules.yaml. Grafana API via python3 scripts/monitor-check.py returned data for 10/10 panel queries and one Loki log stream after warm-up and synthetic staging requests. Prometheus targets included both jobs. Dashboard pixels NOT TESTED.
+- VERIFIED bash scripts/drill.sh observed 0 → 1 → 0 matching Alertmanager alerts on the separate drill service. The new burn alert itself is NOT TESTED. Six-hour monitoring retention cannot establish monthly compliance. Distributed tracing deferred for the single API.
