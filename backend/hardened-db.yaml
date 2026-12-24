@@ -1,6 +1,4 @@
 services:
   db:
+    # Inherit the runtime security controls. Only the disposable image tag differs.
     image: opshub-postgres:hardened
-    pull_policy: never
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]

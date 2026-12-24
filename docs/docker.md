@@ -15,7 +15,7 @@ The two application Dockerfiles install locked application packages and copy onl
 
 ## Hardened database for isolated verification
 
-Run `docker build -t opshub-postgres:hardened database` at root. The tests build it automatically. backend/hardened-db.yaml adds a local-only image and drops capabilities. backend/smoke.yaml mounts UID 70 tmpfs for a new isolated database. Use `bash scripts/stack-test.sh` from root for the disposable exercise. Do not apply the overlay to existing storage without testing ownership, extension and collation compatibility against a restored copy. The persistent stack uses the distinct local tag opshub-postgres:17.12-runtime. Build that tag before first start as described in local-development.md. Maintenance requires the [development runbook](runbooks/development-maintenance.md).
+Run `docker build -t opshub-postgres:hardened database` at root. The tests build it automatically. backend/hardened-db.yaml selects the disposable image tag and inherits the base capability restrictions. backend/smoke.yaml mounts UID 70 tmpfs for a new isolated database. Use `bash scripts/stack-test.sh` from root for the disposable exercise. Do not apply the overlay to existing storage without testing ownership, extension and collation compatibility against a restored copy. The persistent stack uses the distinct local tag opshub-postgres:17.12-runtime. Build that tag before first start as described in local-development.md. Maintenance requires the [development runbook](runbooks/development-maintenance.md).
 
 ## Run the tested registry pair
 

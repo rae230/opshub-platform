@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -eo pipefail
+set -Eeo pipefail
+phase=setup
+trap 'echo "::error::Compose smoke failed during $phase at line $LINENO" >&2' ERR
 if [[ $(node -v) != "v$(cat .nvmrc)" ]]; then . scripts/node.sh; fi
 export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 cd backend
@@ -18,9 +20,16 @@ elif [[ $# != 0 ]]; then
   exit 2
 fi
 compose(){ docker compose -f docker-compose.yml -f stack.yaml -f hardened-db.yaml -f smoke.yaml "${overrides[@]}" "$@"; }
+phase=configuration
+docker compose version
+compose config --quiet
+compose config --images | grep -Fx opshub-postgres:hardened
+phase=database-build
 trap 'compose down' EXIT
 docker build -q -t opshub-postgres:hardened ../database
+phase=database-start
 compose up -d --wait db
+phase=migration
 export POSTGRES_PORT=$(compose port db 5432 | cut -d: -f2)
 export RUNTIME_PASSWORD=""
 alembic upgrade head
@@ -36,13 +45,17 @@ from app.bootstrap import bootstrap
 with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app.bootstrap.getpass',return_value=os.environ['TEST_LOGIN']):
  bootstrap()
 PY
+phase=application-start
 compose up "$mode" --wait -d
+phase=browser
 (cd ../frontend; STACK_URL=http://127.0.0.1:18080 npm test)
+phase=image-export
 if [[ ${EXPORT_CI_IMAGES:-} == 1 ]]; then
   for part in api web; do
     docker tag "$(compose images -q "$part")" "opshub-$part:ci"
   done
 fi
+phase=persistence
 compose restart api
 compose up --no-recreate --wait -d
 python - <<'PY'
