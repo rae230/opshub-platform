@@ -53,7 +53,7 @@ spec:
       containers:
         - name: {{ $name }}
           image: {{ $image | quote }}
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: {{ ternary "Never" "IfNotPresent" ($.Values.localOnly | default false) }}
           ports:
             - containerPort: {{ $port }}
           securityContext:

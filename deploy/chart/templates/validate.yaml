@@ -6,7 +6,8 @@
     {{- fail "staging requires exactly two images" -}}
   {{- end -}}
   {{- range $name := list "api" "web" -}}
-    {{- $pattern := printf "^ghcr[.]io/rae230/opshub-%s@sha256:[a-f0-9]{64}$" $name -}}
+    {{- $prefix := ternary "localhost" "ghcr[.]io/rae230" ($.Values.localOnly | default false) -}}
+    {{- $pattern := printf "^%s/opshub-%s@sha256:[a-f0-9]{64}$" $prefix $name -}}
     {{- if not (regexMatch $pattern (index $.Values.images $name | default "")) -}}
       {{- fail (printf "staging requires a pinned %s digest" $name) -}}
     {{- end -}}

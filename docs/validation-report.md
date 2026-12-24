@@ -110,3 +110,7 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED development Alembic current 16b8fa6f65ae at head, backend/.env mode 600. Isolated scripts/test-db.sh, alembic upgrade head, alembic check and pytest -q --cov=app passed 9 tests with 86% coverage. Node 24.24.0 and npm 11.21.3 lint/build passed. bash scripts/stack-test.sh exited 0. Compose web root and internal API /ready returned HTTP 200. Web /ready returned 404 because nginx proxies only /api/.
 - VERIFIED local actionlint, Terraform recursive fmt check and validate, Trivy config HIGH/CRITICAL gate on deploy, Helm lint and scripts/check-environments.sh. Both environment renders passed with synthetic staging digests. Empty staging and five unsafe variants rejected.
 - PARTIALLY VERIFIED kubectl apply --dry-run=server accepted rendered development resources and deploy/gitops-staging.yaml. No live staging sync, HTTPS login, registry publication or staging rollback tested. Hosted checks for this branch update pending.
+
+### 2026-12-24 • Local staging from e9e4724
+- VERIFIED GitHub REST runs 51577851441 and 51578360925 succeeded for 6ae2825 and e9e4724 respectively, both publish jobs skipped. GHCR publication BLOCKED without repository API access.
+- VERIFIED scripts/staging-db.sh created a restricted namespace, separate Bound PVC and secrets. Migration completed. scripts/staging-images.sh matched containerd manifests to local digest references. scripts/check-environments.sh and Kubernetes staging server dry run passed. Live sync pending.
