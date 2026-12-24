@@ -46,7 +46,7 @@ From this workspace run
 ```bash
 cd backend
 docker compose -f docker-compose.yml -f stack.yaml ps
-docker compose -f docker-compose.yml -f stack.yaml up -d --build --wait
+docker compose -f docker-compose.yml -f stack.yaml -f release.yaml up -d --no-build --wait
 ```
 
 Open [the incident desk](http://127.0.0.1:8080). On an initialized database with no administrator run `.venv/bin/python -m app.bootstrap` once in backend. This creates a new identity interactively. Keep an existing administrator if already configured. Never reuse lab credentials. Public registrations await an administrator's approval under People.
@@ -57,7 +57,7 @@ Open [the incident desk](http://127.0.0.1:8080). On an initialized database with
 3. Compare a viewer session and an operator session. Review the authorization tests under backend/tests.
 4. Follow [Kubernetes access](docs/kubernetes.md), [GitOps reconciliation](docs/gitops.md), [observability](docs/observability.md) and the [failure exercises](docs/runbooks/incidents.md). Compose, kind development and kind staging have independent data.
 
-See the [implementation report](docs/implementation-report.md) for the verified staging revision, unresolved development database findings and release boundaries.
+See the [implementation report](docs/implementation-report.md) for the verified staging revision, development database recovery evidence and release boundaries.
 
 ## Engineering references
 - [Backend](docs/backend.md), [frontend](docs/frontend.md), [containers](docs/docker.md) and [CI](docs/ci-cd.md)

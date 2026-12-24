@@ -17,6 +17,7 @@ See PROGRESS.md for actual completion.
 
 - V2.5 local staging, digest promotion and rollback verified. GHCR delivery followed in V2.9. Private pulls remain untested.
 - V2.6 Grafana, Loki, metrics, SLO rules and separate failure drill verified locally. Synthetic burn evaluation passed. Long-window compliance and live burn delivery remain unproven.
-- V2.7 session hardening, isolated migration tests and staging database upgrade verified. Plan development database remediation separately.
-- V2.8 fresh-clone and hosted verification passed on the revisions in docs/validation-report.md. Owner review and merge pending.
+- V2.7 session hardening, isolated migration tests and staging database upgrade verified. Development remediation followed in V3.0.
+- V2.8 fresh-clone and hosted verification passed on the revisions in docs/validation-report.md. Merged by the owner.
 - V2.9 verified registry publication, digest promotion and local fallback. Keep development promotion and package visibility changes separate.
+- V3.0 development storage preserved, database replacements verified, registry pair deployed to Compose and staging, AWS static findings resolved. Development application sync awaits owner merge.

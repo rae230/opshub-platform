@@ -160,3 +160,11 @@ HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh
 Compare each manifest digest with the values file, then compare both with the running image IDs in docs/gitops.md. A rerun may move a commit tag. Stop if the digests differ until you can identify the release. Why check Kubernetes events as well? A cached image can run without a successful registry request. Look for a successful pull and distinguish that event from an image already present on the machine.
 
 Practice the controlled rollback only in staging with both image pairs available. Confirm HTTPS login and denial of administrator-only audit access to the operator after each switch. If pulls fail, inspect the selected digest and registry read permissions before changing the application. Never print registry credentials or substitute an unreviewed tag.
+
+## V3.0 · Rehearse recovery before replacing a database image · 5e62348
+
+Start with Docker volumes, Kubernetes PVCs and PostgreSQL ownership. Read scripts/development-recovery.sh and docs/runbooks/development-maintenance.md. Why is a dump file alone insufficient? Restoring to disposable storage catches broken archives and schema incompatibilities before maintenance. Compare the revision and four table counts. A matching count cannot prove every value, grant or role is identical. Rehearse the synthetic exercise with `bash scripts/restore-test.sh`. Keep real backups private.
+
+Trace the pinned base in database/Dockerfile through scripts/prepare-lab-db.sh. UID 70 must own the data. Compare a local Docker image ID to a node manifest digest and explain why those identifiers differ. From the root activate `. scripts/node.sh` and run `bash scripts/stack-test.sh --release`. Expect five browser passes and a retained incident across API restart. Compare backend/release.yaml and deploy/chart/values.yaml. Explain why the staging sync can advance before the owner merges the development chart.
+
+Inspect infra/modules/network/flow_logs.tf and infra/services.tf. Follow the role trust, log destination and KMS policy. Run the static checks in docs/terraform.md. Find AWS-0178 and AWS-0133 using Trivy's --include-non-failures option. Passing a static rule cannot establish that IAM permits real delivery. Do not provision AWS infrastructure for this exercise.
