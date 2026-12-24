@@ -69,7 +69,7 @@ Prerequisites include the Linux Node version in .nvmrc, Docker, Python 3.12 with
 
 ```bash
 work=$(mktemp -d)
-git clone --single-branch -b feature/opshub-full-platform https://github.com/rae230/opshub-platform.git "$work/repo"
+git clone --single-branch -b main https://github.com/rae230/opshub-platform.git "$work/repo"
 cd "$work/repo"
 python3 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt

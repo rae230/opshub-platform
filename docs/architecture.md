@@ -3,8 +3,10 @@ The local platform has one business API and one relational store per environment
 
 ```mermaid
 flowchart LR
-    Dev[Feature branch] --> CI[GitHub Actions]
-    Dev --> Argo[Argo CD]
+    Dev[Pull request] --> CI[GitHub Actions]
+    Dev -->|Owner merges| Main[main]
+    Main --> CI
+    Main --> Argo[Argo CD]
     Argo --> Chart[Helm workloads]
     Chart --> Web
     Chart --> API

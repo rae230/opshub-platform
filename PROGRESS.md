@@ -3,9 +3,9 @@
 Local application, Kubernetes, GitOps, monitoring and static AWS reference implemented. Overall status is partial. See docs/validation-report.md for tests and limitations. The learning guide maps milestones to commits.
 
 ## Current environment
-- Use the feature branch only. Preserve backend_postgres_data and kind PVC data-db-0. The migrated development database has a restricted role. Initialize the first Compose administrator interactively only if needed.
+- Use topic branches from main and submit changes through pull requests. Preserve backend_postgres_data and kind PVC data-db-0. The migrated development database has a restricted role. Initialize the first Compose administrator interactively only if needed.
 - The lab has independent accounts. From the root set KUBECONFIG to "$PWD/.tools/kubeconfig" and verify kind-opshub-lab before changing anything. Follow docs/kubernetes.md for access. Never rerun first-time setup against the existing lab.
-- Monitoring has no durable long-term storage or external notification destination. No cloud apply, GHCR publishing, PR or main merge.
+- Monitoring has no durable long-term storage or external notification destination. PR #1 merged at 7c38747. No cloud apply or GHCR publishing.
 
 ## Continuation
-Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUIDE.md after code changes. Verify IDE launches interactively. Review the two remaining Terraform findings before any future deployment. Obtain explicit registry publishing authorization and API access before publishing. Use the compare link in docs/ci-cd.md to open a PR after review. Leave merging to the owner.
+Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUIDE.md after code changes. Verify IDE launches interactively. Review the two remaining Terraform findings before any future deployment. Obtain explicit registry publishing authorization and API access before publishing. The migration PR targets main. After owner merge, verify the main push workflow and Argo revision.

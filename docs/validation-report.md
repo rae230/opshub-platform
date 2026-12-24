@@ -77,3 +77,8 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED 2026-12-24 existing Compose containers restarted on retained backend_postgres_data. All healthy. scripts/browser.sh passed 2 tests in 4.1s with the navigation changes.
 - BLOCKED authenticated pull request creation. GitHub CLI and API authentication unavailable. GHCR publishing NOT TESTED. No AWS deployment authorized.
 - VERIFIED 2026-12-24 delivery revision after 435e8a7. Ruff and mypy clean, Alembic no drift, pytest 7 passed in 4.79s with 84% coverage. Biome and tsc/Vite passed. Packaged Playwright 2 passed in 2.9s including authenticated deep link reload and signed-out protection. SQL confirmed retained incident. Web ui-cb24d68804 built, scanned zero high/critical and imported. Helm lint, rendered Trivy, actionlint, Terraform validate and policy tests passed. Gitleaks full history 21 commits zero detections before commit.
+
+## Main migration · 2026-12-24
+- VERIFIED on chore/post-merge-main-migration based on 7c38747. actionlint and Helm lint passed. Kubernetes server dry run accepted deploy/gitops.yaml. Git diff showed identical chart contents at 77f3a0e and 7c38747.
+- VERIFIED live kind-opshub-lab Application target changed to main. Hard refresh reported Synced Healthy at 7c387479a6c1d7c0322b93c55e4a0fd64549d440. Pod and PVC UIDs matched before and after. API, web and DB each Ready 1/1. Loopback web root returned 200 and anonymous /api/v1/me returned 401.
+- NOT TESTED hosted pull request and post-merge push runs for this change. Check both jobs on the PR and compare the merged main SHA with Argo after owner approval.
