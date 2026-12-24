@@ -121,3 +121,8 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 ### 2026-12-24 • Monitoring after 0fd1c89
 - VERIFIED applied deploy/sre/staging.yaml, dashboard.yaml and rules.yaml. Grafana API via python3 scripts/monitor-check.py returned data for 10/10 panel queries and one Loki log stream after warm-up and synthetic staging requests. Prometheus targets included both jobs. Dashboard pixels NOT TESTED.
 - VERIFIED bash scripts/drill.sh observed 0 → 1 → 0 matching Alertmanager alerts on the separate drill service. The new burn alert itself is NOT TESTED. Six-hour monitoring retention cannot establish monthly compliance. Distributed tracing deferred for the single API.
+
+### 2026-12-24 • Security after 828384c
+- VERIFIED isolated pytest --cov=app 15 passed in 6.62s, 87% statement coverage. Ruff lint, security selection, mypy, frontend lint and build passed. scripts/browser.sh passed five Chromium checks in 7.6s. scripts/migration-check.sh preserved the original disabled viewer through upgrade. Earlier scripts/stack-test.sh passed two browser tests and retained the incident after restart with hardened PostgreSQL.
+- FAILED local postgres:17-alpine (image f9cf3e1f0066) Trivy HIGH,CRITICAL gate, 51 high and one critical. VERIFIED database/Dockerfile review build zero at that threshold. The running databases were not upgraded. Existing image risk remains open.
+- VERIFIED npm audit reported zero. Trivy checks for backend requirements, lab API/web, Terraform, deployment manifests and application Dockerfiles passed at HIGH,CRITICAL. Gitleaks scanned 29 commits with no leaks. Actionlint passed. No AWS changes.

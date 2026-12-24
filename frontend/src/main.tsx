@@ -89,6 +89,10 @@ async function api<T>(
 			method,
 			headers: { "Content-Type": "application/json", "X-OpsHub": "1" },
 			body: JSON.stringify(body),
+		}).catch(() => {
+			throw Error(
+				"Cannot reach the OpsHub API. Check the connection and try again.",
+			);
 		});
 	let response = await send();
 	if (
@@ -107,8 +111,16 @@ async function api<T>(
 			throw new Expired("Session expired. Please sign in again.");
 		}
 	}
-	if (!response.ok)
-		throw Error((await response.json()).detail || "Request failed");
+	if (!response.ok) {
+		if (response.status === 429)
+			throw Error("Too many requests. Wait and try again.");
+		if (response.status >= 500)
+			throw Error("OpsHub is temporarily unavailable. Try again shortly.");
+		const data = await response.json().catch(() => null);
+		throw Error(
+			typeof data?.detail === "string" ? data.detail : "Request failed",
+		);
+	}
 	return response.json();
 }
 function App() {

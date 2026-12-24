@@ -8,14 +8,16 @@ export COMPOSE_PROJECT_NAME=opshubsmoke$(openssl rand -hex 5)
 export POSTGRES_USER=runner POSTGRES_DB=opshub_test POSTGRES_HOST=127.0.0.1
 export POSTGRES_PASSWORD=$(openssl rand -hex 32) JWT_SECRET=$(openssl rand -hex 48) TEST_LOGIN=$(openssl rand -hex 24)
 export RUNTIME_PASSWORD=pending
-compose(){ docker compose -f docker-compose.yml -f stack.yaml -f smoke.yaml "$@"; }
+compose(){ docker compose -f docker-compose.yml -f stack.yaml -f hardened-db.yaml -f smoke.yaml "$@"; }
 trap 'compose down' EXIT
+docker build -q -t opshub-postgres:hardened ../database
 compose up -d --wait db
 export POSTGRES_PORT=$(compose port db 5432 | cut -d: -f2)
 export RUNTIME_PASSWORD=""
 alembic upgrade head
 export PYTHONPATH=$PWD
 temp=$(mktemp -d)
+trap 'rm -f "$temp/.env"; rmdir "$temp"; compose down' EXIT
 (cd "$temp"; install -m 600 /dev/null .env; python -m app.runtime_role)
 export RUNTIME_PASSWORD=$(cut -d= -f2 "$temp/.env" | tail -1)
 python - <<'PY'

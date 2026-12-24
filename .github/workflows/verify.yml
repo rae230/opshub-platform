@@ -47,6 +47,8 @@ jobs:
           alembic upgrade head
           alembic check
           pytest -q --cov=app
+      - name: Upgrade with a legacy account
+        run: bash scripts/migration-check.sh
       - name: Browser build
         working-directory: frontend
         run: |
@@ -63,6 +65,8 @@ jobs:
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 deploy
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 backend/Dockerfile
           .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 frontend/Dockerfile
+          .tools/trivy config --severity HIGH,CRITICAL --exit-code 1 database/Dockerfile
+          .tools/trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 opshub-postgres:hardened
           .tools/trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 backend/requirements.txt
           for part in api web; do
             .tools/trivy image --format cyclonedx -o "$part.cdx.json" "opshub-$part:ci"
