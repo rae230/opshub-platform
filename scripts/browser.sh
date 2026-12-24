@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eo pipefail
+if [[ ${OPSHUB_DEMO:-} == 1 ]]; then unset STACK_URL; fi
 . scripts/node.sh
 export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 cd backend

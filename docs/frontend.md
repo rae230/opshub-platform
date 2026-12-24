@@ -6,3 +6,12 @@ The Vite proxy forwards /api to the local server. JavaScript only keeps profile 
 For browser testing install Playwright Chromium with npx playwright install chromium --only-shell from frontend. Supply Linux runtime libraries including NSS, NSPR and ALSA. From root run bash scripts/browser.sh with free ports 5173 and 8011. The test harness creates temporary credentials and isolated PostgreSQL. It intentionally exercises an administrator and a second approved operator.
 
 The incident desk uses hash navigation. #incidents/1 opens a record after authentication. #people is restricted to administrators and #new to operators and administrators. The server checks permissions independently. Pagination requests one extra record to decide whether Next should be available.
+
+## Portfolio demo
+Complete the browser prerequisites above, then run from the repository root with ports 8011 and 5173 free.
+
+```bash
+OPSHUB_DEMO=1 bash scripts/browser.sh
+```
+
+The optional Playwright step uses the approved test operator to create four additional synthetic incidents through the API. It checks the five-row dashboard, verifies a resolved incident's timeline and checks horizontal overflow at 375 pixels. It replaces docs/images/desk.png and docs/images/timeline.png. Timestamps reflect the run. The harness uses temporary PostgreSQL and ignores STACK_URL in demo mode. Normal test runs do not generate screenshots.

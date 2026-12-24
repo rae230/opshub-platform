@@ -82,3 +82,8 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED on chore/post-merge-main-migration based on 7c38747. actionlint and Helm lint passed. Kubernetes server dry run accepted deploy/gitops.yaml. Git diff showed identical chart contents at 77f3a0e and 7c38747.
 - VERIFIED live kind-opshub-lab Application target changed to main. Hard refresh reported Synced Healthy at 7c387479a6c1d7c0322b93c55e4a0fd64549d440. Pod and PVC UIDs matched before and after. API, web and DB each Ready 1/1. Loopback web root returned 200 and anonymous /api/v1/me returned 401.
 - NOT TESTED hosted pull request and post-merge push runs for this change. Check both jobs on the PR and compare the merged main SHA with Argo after owner approval.
+
+## Portfolio demonstration · 2026-12-24
+- VERIFIED main push [run 51570745125](https://github.com/rae230/opshub-platform/actions/runs/51570745125) succeeded for e8aadf9. Only main remained after the two previous branches were removed.
+- VERIFIED OPSHUB_DEMO=1 bash scripts/browser.sh on docs/portfolio-demonstration passed both tests in 4.7s. The first attempt showed a stale single row after the API inserted fixtures. Reloading the dashboard before assertions produced five rows. Reviewed both Chromium captures for synthetic content. The detail view fit at 375px.
+- NOT TESTED hosted checks for this branch until a pull request opens. GitHub reported main unprotected. No protection settings changed.

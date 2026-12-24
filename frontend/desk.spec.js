@@ -1,3 +1,4 @@
+import { capturePortfolio } from "./portfolio.js";
 import { test, expect } from "@playwright/test";
 test("access form validates short passwords", async ({ page }) => {
 	await page.goto("/");
@@ -51,6 +52,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await expect(page).toHaveURL(/#incidents\/\d+$/);
 	await page.reload();
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
+	if (process.env.OPSHUB_DEMO === "1") await capturePortfolio(page);
 	await click("Sign out");
 	await page.goto("/#people");
 	await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

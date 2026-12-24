@@ -28,3 +28,6 @@ Add authenticated incident deep links, pagination boundary handling, isolated ba
 
 ## Main migration
 Verify pull requests and main pushes. Reconcile the local Argo CD application from main. Keep topic branches isolated until merge.
+
+## Portfolio
+Add a reproducible Chromium walkthrough with synthetic incident data and links to deployment evidence.
