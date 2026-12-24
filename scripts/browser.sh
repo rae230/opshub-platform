@@ -15,8 +15,8 @@ from app.bootstrap import bootstrap
 with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app.bootstrap.getpass',return_value=os.environ['TEST_LOGIN']):
  bootstrap()
 PY
-uvicorn app.main:app --port 8011 --no-access-log &
+uvicorn app.main:app --port 18011 --no-access-log &
 api_pid=$!
 trap 'kill "$api_pid"; docker stop "$test_id" >/dev/null' EXIT
 cd ../frontend
-npm test
+OPSHUB_TEST_SERVER=1 npm test

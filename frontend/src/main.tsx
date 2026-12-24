@@ -60,6 +60,7 @@ function App() {
 	const [register, setRegister] = useState(false);
 	const [people, setPeople] = useState<User[]>([]);
 	const [users, setUsers] = useState(false);
+	const [counts, setCounts] = useState<Record<string, number>>({});
 	const [tickets, setTickets] = useState<Ticket[]>([]);
 	const [ticket, edit] = useState<Ticket>();
 	const [events, history] = useState<Entry[]>([]);
@@ -70,6 +71,7 @@ function App() {
 		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
 		edit(undefined);
+		setCounts({});
 		setTickets([]);
 		setPeople([]);
 		history([]);
@@ -92,6 +94,7 @@ function App() {
 		const data = await api<Ticket[]>(
 			`incidents?limit=11&offset=${start}&${query}`,
 		);
+		setCounts(await api<Record<string, number>>("incidents/summary"));
 		setTickets(data.slice(0, 10));
 		setMore(data.length > 10);
 		page(start);
@@ -393,8 +396,40 @@ function App() {
 						{!!ticket.id && (
 							<section>
 								<h2>Timeline</h2>
+								{!locked && (
+									<form
+										className="card note"
+										onSubmit={(e) => {
+											const node = e.currentTarget;
+											const data = form(e);
+											run(async () => {
+												const entry = await api<Entry>(
+													`incidents/${ticket.id}/comments`,
+													data,
+												);
+												if (node.isConnected) {
+													history((old) => [...old, entry]);
+													node.reset();
+												}
+											});
+										}}
+									>
+										<label>
+											Team comment
+											<textarea
+												name="text"
+												required
+												maxLength={2000}
+												placeholder="Add findings or handover notes"
+											/>
+										</label>
+										<button type="submit" disabled={busy}>
+											Post comment
+										</button>
+									</form>
+								)}
 								{events.map((x) => (
-									<p className="card" key={x.id}>
+									<p className="card event" key={x.id}>
 										{x.action} · User {x.actor} ·{" "}
 										{new Date(x.created_at).toLocaleString()}
 									</p>
@@ -404,7 +439,7 @@ function App() {
 					</>
 				) : (
 					<>
-						<small>OPERATIONS / RESPONSE</small>
+						<small>Operations / Team overview</small>
 						<div className="row">
 							<h1>Incident desk</h1>
 							{write && (
@@ -420,28 +455,27 @@ function App() {
 						</div>
 						<div className="stats">
 							{states.map((s) => (
-								<div className="card" key={s}>
+								<div className="card" data-status={s} key={s}>
 									<small>{s}</small>
-									<h2>{tickets.filter((t) => t.status === s).length}</h2>
+									<h2>{counts[s] ?? 0}</h2>
 								</div>
 							))}
 						</div>
-						<p>
-							Current page · {tickets.length}{" "}
-							{tickets.length === 1 ? "incident" : "incidents"}
-						</p>
+						<div className="queue">
+							<h2>Incident queue</h2>
+							<span>
+								Page {offset / 10 + 1} · {tickets.length} shown
+							</span>
+						</div>
 						<form
-							className="row"
+							className="filters"
+							key={filter}
 							onSubmit={(e) => {
 								const data = form(e);
-								run(() =>
-									list(
-										"q=" +
-											encodeURIComponent(String(data.q)) +
-											(data.status ? `&status=${data.status}` : ""),
-										0,
-									),
-								);
+								const params = new URLSearchParams();
+								for (const [key, value] of Object.entries(data))
+									if (value) params.set(key, String(value));
+								run(() => list(params.toString(), 0));
 							}}
 						>
 							<input
@@ -458,6 +492,29 @@ function App() {
 								<option value="">All statuses</option>
 								{states.map((s) => (
 									<option key={s}>{s}</option>
+								))}
+							</select>
+							<select
+								aria-label="Assignment"
+								name="assignment"
+								defaultValue={
+									new URLSearchParams(filter).get("assignment") || ""
+								}
+							>
+								<option value="">All assignments</option>
+								<option value="mine">Assigned to me</option>
+								<option value="unassigned">Unassigned</option>
+							</select>
+							<select
+								aria-label="Filter severity"
+								name="severity"
+								defaultValue={new URLSearchParams(filter).get("severity") || ""}
+							>
+								<option value="">All severities</option>
+								{[1, 2, 3, 4].map((n) => (
+									<option key={n} value={n}>
+										SEV {n}
+									</option>
 								))}
 							</select>
 							<button type="submit">Filter</button>
@@ -477,7 +534,13 @@ function App() {
 								<small>INC-{t.id}</small>
 								<b>{t.title}</b>
 								<span data-level={t.severity}>SEV {t.severity}</span>
-								<span>{t.status}</span>
+								<span className="owner">
+									{people.find((u) => u.id === t.assignee)?.full_name ??
+										(t.assignee ? `User ${t.assignee}` : "Unassigned")}
+								</span>
+								<span className="badge" data-status={t.status}>
+									{t.status}
+								</span>
 							</button>
 						))}
 						<div className="row">

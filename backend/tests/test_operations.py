@@ -50,6 +50,7 @@ def test_workflow():
     }
     assert c.post("incidents", json=t).status_code == 403
     assert c.get("audit").status_code == 403
+    assert c.post("incidents/1/comments", json={"text": "test"}).status_code == 403
     old = c.cookies["refresh"]
     assert c.post("refresh").status_code == 200
     assert c.cookies["refresh"] != old
@@ -63,10 +64,18 @@ def test_workflow():
     assert c.post("incidents", json=dict(t, severity=9)).status_code == 422
     i = c.post("incidents", json=t).json()["id"]
     path = f"incidents/{i}"
+    assert c.get("incidents/summary").json()["open"] >= 1
+    assert c.get("incidents?assignment=mine&severity=1").json()[0]["id"] == i
+    assert all(x["id"] != i for x in c.get("incidents?assignment=unassigned").json())
+    assert c.post(path + "/comments", json={"text": "  "}).status_code == 422
+    note = c.post(path + "/comments", json={"text": "Checking storage"})
+    assert note.status_code == 201 and note.json()["actor"] == user["id"]
     assert c.put(path, json=dict(t, status="archived")).status_code == 409
     for state in ["investigating", "resolved", "archived"]:
         assert c.put(path, json=dict(t, status=state)).status_code == 200
-    assert len(c.get(path).json()["timeline"]) == 4
+    assert c.post(path + "/comments", json={"text": "late"}).status_code == 409
+    timeline = c.get(path).json()["timeline"]
+    assert len(timeline) == 5 and timeline[1]["action"] == "Comment: Checking storage"
     assert c.get("incidents?q=disk&status=archived").json()[0]["id"] == i
     assert c.post("logout").status_code == 200
     assert c.get("me").status_code == 401

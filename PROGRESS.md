@@ -9,3 +9,6 @@ Local application, Kubernetes, GitOps, monitoring and static AWS reference imple
 
 ## Continuation
 Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUIDE.md after code changes. Verify IDE launches interactively. Review the two remaining Terraform findings before any future deployment. Obtain explicit registry publishing authorization and API access before publishing. The migration PR targets main. After owner merge, verify the main push workflow and Argo revision.
+
+## V2 · 24 December 2026
+The incident desk branch includes the previous portfolio walkthrough. Development uses ports 5173 and 8011. Review and merge through a PR, then promote matched API and web images together. Existing Compose and kind releases are unchanged.

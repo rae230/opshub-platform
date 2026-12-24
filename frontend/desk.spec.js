@@ -49,9 +49,13 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await page.reload();
 	await click(/API latency/);
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
+	await fill("Team comment", "Tracing the slow request");
+	await click("Post comment");
+	await expect(page.getByText(/Comment: Tracing/)).toBeVisible();
 	await expect(page).toHaveURL(/#incidents\/\d+$/);
 	await page.reload();
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
+	await expect(page.getByText(/Comment: Tracing/)).toBeVisible();
 	if (process.env.OPSHUB_DEMO === "1") await capturePortfolio(page);
 	await click("Sign out");
 	await page.goto("/#people");

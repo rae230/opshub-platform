@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 export async function capturePortfolio(page) {
 	if (
 		process.env.STACK_URL ||
-		new URL(page.url()).origin !== "http://localhost:5173"
+		new URL(page.url()).origin !== "http://localhost:15173"
 	)
 		throw Error("Requires the isolated Vite test server");
 	const request = page.context().request;

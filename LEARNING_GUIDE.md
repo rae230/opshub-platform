@@ -97,3 +97,6 @@ Expect seven backend tests, two browser tests, a retained incident and one resto
 
 ### Practice interview
 Explain the same request at three levels. First describe the HTTP and database transaction. Then trace container networking, probes, policy and deployment ownership. Finally describe what the dashboard would show if the database became unavailable. Use docs/interview-preparation.md to compare your answer. For further study, provide ChatGPT a single public commit diff and its redacted test summary, then ask it to challenge the assumptions behind each check. Never include local credentials or cluster configuration.
+
+## V2 · Incident desk and collaboration
+Compare the branch with e8aadf9. In backend/app/incidents.py trace the SQL grouping separately from the paginated queue. Why separate them? Counting ten visible tickets can hide critical workload on other pages. In frontend/src/main.tsx combine assignment and severity filters, then reload an incident after posting a note. Follow the row lock that prevents posting after archival. Exercise the negative tests in backend/tests/test_operations.py and run OPSHUB_DEMO=1 bash scripts/browser.sh from root to recreate the screenshots.

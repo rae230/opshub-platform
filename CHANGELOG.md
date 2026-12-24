@@ -31,3 +31,6 @@ Verify pull requests and main pushes. Reconcile the local Argo CD application fr
 
 ## Portfolio
 Add a reproducible Chromium walkthrough with synthetic incident data and links to deployment evidence.
+
+## V2 incident desk
+Responsive navigation, team status totals, assignment and severity filters, attributed timeline comments and separate development and browser test ports.

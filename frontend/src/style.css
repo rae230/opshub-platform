@@ -137,3 +137,132 @@ fieldset {
 progress {
 	width: 100%;
 }
+
+.queue,
+.filters {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.queue {
+	justify-content: space-between;
+}
+.queue span,
+.item .owner {
+	color: #52657c;
+	font-size: 14px;
+}
+.filters {
+	background: white;
+	padding: 14px;
+	border: 1px solid #dae3ec;
+	border-radius: 14px;
+	margin-bottom: 18px;
+}
+.filters select,
+.filters input:not([type="checkbox"]) {
+	margin: 0;
+	flex: 1;
+	min-width: 148px;
+	font-size: 14px;
+	padding: 12px;
+}
+.filters input:not([type="checkbox"]) {
+	flex: 1.5;
+}
+[data-status="open"] {
+	--tone: #b53747;
+	--tint: #fff0f2;
+}
+[data-status="investigating"] {
+	--tone: #905000;
+	--tint: #fff3d8;
+}
+[data-status="resolved"] {
+	--tone: #006b62;
+	--tint: #daf8ed;
+}
+[data-status="archived"] {
+	--tone: #43546e;
+	--tint: #ebeff5;
+}
+.stats .card[data-status] {
+	border-top: 0;
+	border-left: 5px solid var(--tone);
+	padding: 18px 22px;
+}
+.stats .card small {
+	color: var(--tone);
+}
+.item .badge {
+	background: var(--tint);
+	color: var(--tone);
+	text-align: center;
+	border-radius: 20px;
+	padding: 6px 10px;
+	text-transform: capitalize;
+	font-size: 13px;
+}
+.card.item {
+	margin: 8px 0;
+	border-radius: 10px;
+	padding: 17px 20px;
+}
+.card.event {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	border-left: 4px solid #248278;
+}
+.note textarea {
+	min-height: 80px;
+}
+@media (min-width: 1000px) {
+	body:has(nav) {
+		padding-left: 215px;
+	}
+	header:has(nav) {
+		position: fixed;
+		inset: 0 auto 0 0;
+		width: 215px;
+		align-content: start;
+		padding: 34px 18px;
+		gap: 42px;
+	}
+	nav {
+		flex-direction: column;
+		align-items: stretch;
+		width: 100%;
+	}
+	nav span {
+		overflow-wrap: anywhere;
+		font-size: 14px;
+		color: #c6d9f3;
+	}
+	nav button {
+		text-align: left;
+	}
+	main {
+		margin: 36px auto;
+	}
+}
+@media (max-width: 660px) {
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.stats .card[data-status] {
+		margin: 0;
+		padding: 12px;
+	}
+	.stats small {
+		font-size: 11px;
+	}
+	.filters > * {
+		width: 100%;
+	}
+	.item b {
+		min-width: 100%;
+	}
+}
