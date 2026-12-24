@@ -50,7 +50,7 @@ kubectl -n opshub-staging get pods,pvc
 bash scripts/staging-browser.sh --smoke
 ```
 
-The smoke starts and closes its own TLS listener, creates a login audit event and logs out. It requires the existing ignored staging operator credential. Do not rerun bootstrap. For an independent build use the [learning guide](../LEARNING_GUIDE.md) and [local staging procedure](gitops.md). Study identity and transactions first, then the browser, containers, CI, infrastructure, orchestration, promotion, observability and recovery.
+The smoke starts and closes its own TLS listener, creates a login audit event and logs out. It requires the existing ignored staging operator credential. Do not rerun bootstrap. For an independent build follow the [local setup](local-development.md) and [staging procedure](gitops.md).
 
 ## Handoff
 
