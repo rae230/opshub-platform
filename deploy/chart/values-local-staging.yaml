@@ -2,5 +2,5 @@ environment: staging
 localOnly: true
 releaseLabel: lab-v1
 images:
-  api: localhost/opshub-api@sha256:742a9dcbcebf6b1d995bfa3e0c7ffcd99486b4ff902e1e559c57136f7d4447b7
-  web: localhost/opshub-web@sha256:f449bf63b64915736cdcda5d83e2a77b2cc31d58c85792cba512879643510d4e
+  api: localhost/opshub-api@sha256:fd5e5771b0f413bad85f618240e48f4b0d996705283f589598c16a187d33359a
+  web: localhost/opshub-web@sha256:c75dc3c9b2a33afcfdfc8b1e1a124a16f6be35a68ce3490a792f9202d7d24352
