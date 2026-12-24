@@ -30,3 +30,17 @@ The staging PodMonitor uses a distinct job. Grafana panels 7–10 show request r
 3. Confirm the burn drops after the five-minute lookback and check Alertmanager resolution. Record duration, affected requests and remaining budget. Exercise the separate drill endpoint with bash scripts/drill.sh. Never interrupt the persistent database. Use bash scripts/db-drill.sh for an isolated readiness exercise.
 
 Run `bash scripts/budget-test.sh` from root for an offline rule evaluation after the pinned image is cached. The isolated promtool container reads the spec from deploy/sre/rules.yaml and uses scripts/budget-test.yaml. At minute one the alert must still be pending, at minute four it must fire, and at minute eleven it must have cleared. This is separate from the live Alertmanager drill and does not send a notification.
+
+## Troubleshoot an outage drill that stays green
+
+Run these checks from the repository root in a second terminal while the drill is offline.
+
+```bash
+export KUBECONFIG="$PWD/.tools/kubeconfig"
+kubectl -n opshub get service drill -o jsonpath='{.spec.selector.app}'
+kubectl -n opshub get endpointslices -l kubernetes.io/service-name=drill
+```
+
+Expect drill-offline and no endpoints. A persistent connection can still reach the old backend. In Prometheus check the opshub-drill target interval and query `up{job="opshub-drill"}`. The v3.2.0 tag scrapes every five seconds. Use the updated values here with the Helm upgrade command above to allow ten seconds between drill requests. Wait for the target interval to update before repeating the exercise. Business metrics retain their original cadence.
+
+After the exercise confirm the selector is api, endpoints have returned and the alert cleared. If a hard interruption prevented cleanup, restore only the exercise Service with `kubectl -n opshub patch service drill -p '{"spec":{"selector":{"app":"api"}}}'`.

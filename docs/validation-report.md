@@ -175,3 +175,20 @@ These results supersede the earlier pending staging and monitoring checks.
 - VERIFIED `OPSHUB_DEMO=1 bash scripts/browser.sh` ran five passing Chromium tests in 8.9s with disposable PostgreSQL and synthetic incidents. The dashboard capture remained identical and the timeline was refreshed.
 - VERIFIED Argo CD showed both applications Synced and Healthy at a885737 and 5e62348. The read-only checks in docs/demo.md confirmed matching running GHCR digests in both namespaces and distinct bound volumes.
 - VERIFIED 32 anonymous staging profile requests returned 401. After warm-up, scripts/monitor-check.py returned all ten Grafana panel queries and one Loki stream. The initial idle budget query had no data. An authenticated Chromium capture confirmed ten visible charts with no empty panels. Reviewed the application and operational screenshots before inclusion.
+
+## Portfolio release validation · 2026-12-24
+
+Source 86363340c4efc46248f5ce1ac753339116b5ea37 (PR #8). Fresh HTTPS checkout on the existing Linux host with a new virtual environment and npm ci. Node tooling and Chromium libraries reused. The API and web sources match the promoted b988179 pair.
+
+| Component | Procedure and result | Status |
+|---|---|---|
+| Delivery | [Main run 51679080269](https://github.com/rae230/opshub-platform/actions/runs/51679080269) passed verification, infrastructure and publication. Publication did not change the deployment pins. | VERIFIED |
+| Isolated application | pip check, Ruff, mypy and pytest passed, 15 tests with 87% statement coverage. Legacy migration check passed. npm lint, build and audit passed. Playwright passed 5 cases on Vite and the same 5 on registry Compose via bash scripts/stack-test.sh --release. Incident retained after API restart. | VERIFIED |
+| Recovery | bash scripts/restore-test.sh restored one incident and revision 16b8fa6f65ae in isolation. | VERIFIED |
+| Configuration | bash scripts/check-environments.sh linted the chart, rendered both environments and rejected five invalid cases. actionlint and bash scripts/budget-test.sh passed. Terraform fmt, backend-disabled init with read-only lock and validate passed. No AWS execution. | VERIFIED |
+| Local delivery | Argo CD applications Synced and Healthy at 8636334 and staging 5e62348. Separate bound database claims, both readiness checks HTTP 200, network policy check passed. Two staging HTTPS smoke passes including login, role checks, retained incident and logout. | VERIFIED |
+| Security | Gitleaks history scan clean over 42 commits. Trivy HIGH and CRITICAL gates passed for runtime dependencies, infrastructure, deployment definitions, Dockerfiles, local DB and both promoted and newly published API/web pairs. Limited to scanned inputs and available vulnerability data. | PARTIALLY VERIFIED |
+| Telemetry | scripts/monitor-check.py returned data for ten queries and one Loki stream. No long-term availability or external paging test. | PARTIALLY VERIFIED |
+| Tagged drill | bash scripts/drill.sh saw zero alerts throughout the outage. EndpointSlice empty but Prometheus still reported up at five-second cadence. Connection reuse is a possible cause. Cleanup restored the api selector. | FAILED |
+| Follow-up drill | Patched only the live drill scrape interval to 10s. Compared the additional scrape jobs from helm template monitor with chart 96.9.4 and deploy/sre/values.yaml against the live configuration. Matched. Prometheus reloaded and reported down during the exercise. bash scripts/drill.sh returned 0 → 1 → 0, selector restored. Helm release metadata awaits the next upgrade. | VERIFIED |
+| Public release | gh release view, git ls-remote and a fresh HTTPS tag clone confirmed [v3.2.0](https://github.com/rae230/opshub-platform/releases/tag/v3.2.0) published at 22:44 UTC on 8636334. The 10s correction follows this tag. | VERIFIED |

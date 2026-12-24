@@ -13,7 +13,7 @@ React and TypeScript run behind Nginx. The same-origin FastAPI API uses SQLAlche
 | Containers | Docker 29.10.2, Compose 5.8.1, staging PostgreSQL 17.12 |
 | Kubernetes | kind 0.33.0, Kubernetes 1.37.0, kubectl 1.36.1, Helm 4.3.3 |
 | Infrastructure | Terraform 1.17.3, provider lock in infra/.terraform.lock.hcl |
-| Development | Compose runs the b988179 registry pair. Kubernetes development follows main at b988179 and retains the previous application images until the V3.0 PR merges |
+| Development | Compose and Kubernetes run the b988179 registry pair. At release validation development followed main at 8636334. |
 | Staging | Argo CD pinned to 5e62348, images published from b988179, exact GHCR digests in deploy/chart/values-staging.yaml |
 
 ## Validation summary
@@ -25,7 +25,7 @@ React and TypeScript run behind Nginx. The same-origin FastAPI API uses SQLAlche
 | Local Kubernetes | VERIFIED | Separate namespaces, secrets and PVCs. API and web rollouts succeeded. Staging HPA scaled from one to three replicas. Policy checks confirmed permitted and denied connections. |
 | GitOps | VERIFIED | Argo synced both applications. A real staging image-pair rollback and re-promotion passed HTTPS checks after each sync. TLS was temporary and loopback-only. |
 | Monitoring | PARTIALLY VERIFIED | Ten Grafana panels rendered. Prometheus, Loki and Alertmanager returned real data. Drill counts were 0 → 1 → 0. Isolated DB interruption produced 200 → 503 → 200. Synthetic burn firing and recovery passed. Live burn notification and 30-day attainment remain untested. |
-| CI | VERIFIED | [Feature verification](https://github.com/rae230/opshub-platform/actions/runs/51580580619) passed on ab60e9d. [Main verification](https://github.com/rae230/opshub-platform/actions/runs/51578360925) passed on e9e4724. |
+| CI | VERIFIED | [Feature verification](https://github.com/rae230/opshub-platform/actions/runs/51580580619) passed on ab60e9d. [Main verification](https://github.com/rae230/opshub-platform/actions/runs/51679080269) verified infrastructure and published both application images on 8636334. |
 | Registry | VERIFIED | [Attempt 2](https://github.com/rae230/opshub-platform/actions/runs/51632811136/attempts/2) published both images. Anonymous manifest verification and Kubernetes pulls passed. Private pulls remain untested. Follow [owner setup](ci-cd.md#owner-actions-for-ghcr). |
 | Security | PARTIALLY VERIFIED | No high or critical findings on the tested application pair or hardened staging database image. npm audit reported zero. Gitleaks history and staged gates passed. Both development database images passed the HIGH,CRITICAL gate after replacement. |
 | AWS | PARTIALLY VERIFIED | Formatting, backend-disabled initialization and validation passed. Flow logs and performance monitoring pass static checks. Runtime delivery is unverified. No plan, apply, paid resources or deployment claim. |
