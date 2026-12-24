@@ -1,6 +1,23 @@
 # OpsHub Platform
 
-A single-team incident desk with approval-based access, auditable incident transitions and a reproducible operations lab. The application runs in Docker Compose and a local kind cluster. The AWS architecture is a static reference. This is a portfolio implementation with documented limitations.
+[![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
+
+OpsHub is an incident desk for a single operations team. An administrator approves access, operators triage incidents, and viewers follow each status change. The same application runs in Docker Compose and a local Kubernetes lab. The Terraform AWS design has passed static validation only.
+
+![Incident dashboard showing five synthetic incidents across four statuses](docs/images/desk.png)
+
+[View the incident timeline](docs/images/timeline.png) · [Reproduce these screenshots](docs/frontend.md#portfolio-demo)
+
+## Engineering walkthrough
+
+| Question | Demonstration | Evidence |
+|---|---|---|
+| How does a change reach the cluster? | GitHub Actions tests the PR. Argo CD reconciles the chart from main after merge. Lab images are loaded separately. | [Main workflow run](https://github.com/rae230/opshub-platform/actions/runs/51570745125) · [GitOps procedure](docs/gitops.md) |
+| What happens under load? | A bounded workload increased API replicas from one to three. | [Kubernetes lab](docs/kubernetes.md) · [Validation report](docs/validation-report.md) |
+| How does the team detect an outage? | A dedicated drill endpoint triggered and resolved an Alertmanager alert. | [Runbook](docs/runbooks/incidents.md) |
+| Can the team recover data? | An isolated restore recovered a synthetic incident and the schema revision. | [Recovery test](scripts/restore-test.sh) |
+
+## Architecture
 
 [Learning guide](LEARNING_GUIDE.md) · [Evidence register](docs/validation-report.md) · [Architecture](docs/architecture.md) · [Actions](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 

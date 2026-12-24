@@ -97,3 +97,15 @@ Expect seven backend tests, two browser tests, a retained incident and one resto
 
 ### Practice interview
 Explain the same request at three levels. First describe the HTTP and database transaction. Then trace container networking, probes, policy and deployment ownership. Finally describe what the dashboard would show if the database became unavailable. Use docs/interview-preparation.md to compare your answer. For further study, provide ChatGPT a single public commit diff and its redacted test summary, then ask it to challenge the assumptions behind each check. Never include local credentials or cluster configuration.
+
+## V2 · Incident desk and collaboration
+Compare the branch with e8aadf9. In backend/app/incidents.py trace the SQL grouping separately from the paginated queue. Why separate them? Counting ten visible tickets can hide critical workload on other pages. In frontend/src/main.tsx combine assignment and severity filters, then reload an incident after posting a note. Follow the row lock that prevents posting after archival. Exercise the negative tests in backend/tests/test_operations.py and run OPSHUB_DEMO=1 bash scripts/browser.sh from root to recreate the screenshots.
+
+## V2 · SLA and analytics
+From ed7ff27 follow backend/app/sla.py through backend/app/incidents.py into frontend/src/main.tsx. Compare an open SEV 1 at 48 minutes and 61 minutes. The first is at risk, the second overdue. Use backend/tests/test_sla.py to inspect exact deadline behavior and a comment that imitates a transition. Why exclude unresolved tickets from compliance? They have no final elapsed time. Show the active backlog separately to avoid hiding exposure. Run the isolated backend suite and OPSHUB_DEMO=1 bash scripts/browser.sh. Compare the selected queue with team-wide analytics.
+
+## V2.4 • Follow a tested image into delivery
+
+Start with Docker image tags and GitHub job permissions. From root run `. scripts/node.sh` and `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` with the local test prerequisites installed. Inspect `docker image inspect opshub-api:ci --format '{{.Id}}'`. Trace the tag from scripts/stack-test.sh through .github/workflows/verify.yml. Rebuild this stage by tagging both Compose images, scanning them and transferring a single Docker archive to a separate publishing job. Compare the checksum before loading. Exercise the disabled path first and expect publish to be skipped on PRs.
+
+Why avoid rebuilding after tests? A rebuild can resolve different dependencies. Why promote a digest? A tag can move. The registry manifest digest identifies the published content and differs from the local image ID. See docs/ci-cd.md for recovery and promotion.

@@ -2,8 +2,9 @@ from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from app import sla
 from app.auth import DB, Actor, Form, require, router
 from app.models import User
 from app.models.operations import Event, Incident
@@ -66,24 +67,67 @@ def listing(
     db: DB,
     q: str = Query("", max_length=100),
     status: State | None = None,
-    severity: int | None = None,
+    severity: int | None = Query(None, ge=1, le=4),
+    service_level: Literal["on_track", "at_risk", "overdue", "met", "missed", "unknown"]
+    | None = None,
+    assignment: Literal["mine", "unassigned"] | None = None,
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
 ):
-    stmt = select(Incident).where(Incident.title.icontains(q, autoescape=True))
+    stmt = sla.records.where(Incident.title.icontains(q, autoescape=True))
+    if service_level:
+        stmt = stmt.where(sla.state == service_level)
+    if assignment == "mine":
+        stmt = stmt.where(Incident.assignee == actor.id)
+    elif assignment == "unassigned":
+        stmt = stmt.where(Incident.assignee.is_(None))
     if status:
         stmt = stmt.where(Incident.status == status)
     if severity is not None:
         stmt = stmt.where(Incident.severity == severity)
-    return db.scalars(
-        stmt.order_by(Incident.id.desc()).offset(offset).limit(limit)
-    ).all()
+    return [
+        sla.present(item, level)
+        for item, level in db.execute(
+            stmt.order_by(Incident.id.desc()).offset(offset).limit(limit)
+        )
+    ]
+
+
+@router.get("/incidents/analytics")
+def analytics(actor: Actor, db: DB):
+    return sla.report(db)
+
+
+@router.get("/incidents/summary")
+def summary(actor: Actor, db: DB):
+    counts = db.execute(select(Incident.status, func.count()).group_by(Incident.status))
+    return {state: count for state, count in counts}
+
+
+class Comment(Form):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/incidents/{i}/comments", status_code=201)
+def comment(i: int, data: Comment, actor: Actor, db: DB):
+    require(actor, ("operator", "admin"))
+    item = get(db, i, True)
+    if item.status == "archived":
+        raise HTTPException(409, "Archived incidents are read-only")
+    entry = Event(incident_id=i, actor=actor.id, action="Comment: " + data.text)
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return entry
 
 
 @router.get("/incidents/{i}")
 def detail(i: int, actor: Actor, db: DB):
+    row = db.execute(sla.records.where(Incident.id == i)).one_or_none()
+    if not row:
+        raise HTTPException(404)
     return {
-        "incident": get(db, i),
+        "incident": sla.present(*row),
         "timeline": db.scalars(
             select(Event).where(Event.incident_id == i).order_by(Event.id)
         ).all(),

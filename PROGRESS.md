@@ -9,3 +9,9 @@ Local application, Kubernetes, GitOps, monitoring and static AWS reference imple
 
 ## Continuation
 Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUIDE.md after code changes. Verify IDE launches interactively. Review the two remaining Terraform findings before any future deployment. Obtain explicit registry publishing authorization and API access before publishing. The migration PR targets main. After owner merge, verify the main push workflow and Argo revision.
+
+## V2 · 24 December 2026
+The incident desk branch includes the previous portfolio walkthrough. Development uses ports 5173 and 8011. Review and merge through a PR, then promote matched API and web images together. Existing Compose and kind releases are unchanged.
+V2.3 images are loaded on kind-opshub-lab. Argo follows main and will reconcile the chart after merge. SLA values are provisional. Test on localhost:5173 before review.
+
+V2.4 adds opt-in publication on the branch containing V2.3. Pending owner review, hosted verification, registry authorisation and a separate digest promotion. The lab still uses preloaded images.

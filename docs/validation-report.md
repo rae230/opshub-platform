@@ -82,3 +82,24 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED on chore/post-merge-main-migration based on 7c38747. actionlint and Helm lint passed. Kubernetes server dry run accepted deploy/gitops.yaml. Git diff showed identical chart contents at 77f3a0e and 7c38747.
 - VERIFIED live kind-opshub-lab Application target changed to main. Hard refresh reported Synced Healthy at 7c387479a6c1d7c0322b93c55e4a0fd64549d440. Pod and PVC UIDs matched before and after. API, web and DB each Ready 1/1. Loopback web root returned 200 and anonymous /api/v1/me returned 401.
 - NOT TESTED hosted pull request and post-merge push runs for this change. Check both jobs on the PR and compare the merged main SHA with Argo after owner approval.
+
+## Portfolio demonstration · 2026-12-24
+- VERIFIED main push [run 51570745125](https://github.com/rae230/opshub-platform/actions/runs/51570745125) succeeded for e8aadf9. Only main remained after the two previous branches were removed.
+- VERIFIED OPSHUB_DEMO=1 bash scripts/browser.sh on docs/portfolio-demonstration passed both tests in 4.7s. The first attempt showed a stale single row after the API inserted fixtures. Reloading the dashboard before assertions produced five rows. Reviewed both Chromium captures for synthetic content. The detail view fit at 375px.
+- NOT TESTED hosted checks for this branch until a pull request opens. GitHub reported main unprotected. No protection settings changed.
+
+## V2 incident desk · 2026-12-24
+- VERIFIED feature/v2-incident-desk from e8aadf9 with the portfolio work at ab63724. Temporary PostgreSQL upgraded to head. Seven pytest tests passed in 2.93s including roles, trimmed comments, archive restrictions, summary and assignment filtering. Ruff and mypy clean.
+- VERIFIED isolated demo Chromium run passed two tests in 5.5s including comment persistence after reload. Vite initially rejected another dev process. Separate test cache and ports fixed it. Reviewed dashboard screenshot. The development API returned ready and the anonymous summary request returned 401.
+- VERIFIED npm run lint and npm run build passed. bash scripts/stack-test.sh passed both Chromium tests in 3.2s and retained the incident after API restart. Hosted PR checks pending.
+
+## Resolution analytics after ed7ff27 · 2026-12-24
+- VERIFIED isolated PostgreSQL suite 9 passed in 4.53s. Coverage 86% overall, 100% statements in app/sla.py. Ruff security, mypy, Biome lint and TypeScript/Vite build passed.
+- VERIFIED browser demo 2 passed in 5.6s after narrowing a selector that matched a hidden filter option. Packaged smoke run 2 passed in 2.6s, incident retained after API restart. Helm lint and Compose configuration passed.
+- VERIFIED final API 3c968314c3b2 and web 0aa25ccfe40c images passed Trivy high/critical vulnerability gates, imported into kind. Helm server dry run passed. Live rollout and hosted CI pending PR.
+
+### 2026-12-24 • V2.4 delivery (base be866d9, commit subject “Publish tested Compose images through an opt-in GHCR job”)
+
+- VERIFIED locally — `. scripts/node.sh` then `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` passed 2 Chromium tests and retained the incident after API restart in isolated Compose.
+- VERIFIED locally — `docker save -o images.tar opshub-api:ci opshub-web:ci`, SHA-256 creation and verification, then `docker load -i images.tar` restored both tags. Trivy image scans with `--scanners vuln --severity HIGH,CRITICAL --exit-code 1` passed for both.
+- PARTIALLY VERIFIED — `.tools/actionlint` passed. Hosted artifact transfer, registry permissions, GHCR pushes and cluster pulls NOT TESTED. No promotion performed.
