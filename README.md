@@ -1,5 +1,7 @@
 # OpsHub Platform
 
+**New to OpsHub?** [Start with the illustrated beginner’s handbook](docs/beginners-handbook.md) for first login, service access, exercises and troubleshooting. [Download the PDF](docs/OpsHub-Handbook.pdf).
+
 [Portfolio release v3.2.0](https://github.com/rae230/opshub-platform/releases/tag/v3.2.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
