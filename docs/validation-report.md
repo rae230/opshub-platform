@@ -192,3 +192,7 @@ Source 86363340c4efc46248f5ce1ac753339116b5ea37 (PR #8). Fresh HTTPS checkout on
 | Tagged drill | bash scripts/drill.sh saw zero alerts throughout the outage. EndpointSlice empty but Prometheus still reported up at five-second cadence. Connection reuse is a possible cause. Cleanup restored the api selector. | FAILED |
 | Follow-up drill | Patched only the live drill scrape interval to 10s. Compared the additional scrape jobs from helm template monitor with chart 96.9.4 and deploy/sre/values.yaml against the live configuration. Matched. Prometheus reloaded and reported down during the exercise. bash scripts/drill.sh returned 0 → 1 → 0, selector restored. Helm release metadata awaits the next upgrade. | VERIFIED |
 | Public release | gh release view, git ls-remote and a fresh HTTPS tag clone confirmed [v3.2.0](https://github.com/rae230/opshub-platform/releases/tag/v3.2.0) published at 22:44 UTC on 8636334. The 10s correction follows this tag. | VERIFIED |
+
+## Documentation review · 2026-12-24
+
+VERIFIED — Reviewed the staged public documentation against main 8af33c9. Checked local Markdown file targets in the edited documents and confirmed operational runbooks and screenshots remain tracked. No runtime changes.

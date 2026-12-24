@@ -234,3 +234,11 @@ node_modules/
 .tools/
 test-results/
 playwright-report/
+
+# Local working notes and study materials
+/AGENTS.md
+/PROGRESS.md
+/LEARNING_GUIDE.md
+/docs/beginners-handbook.md
+/docs/OpsHub-Handbook.*
+/docs/interview-preparation.md

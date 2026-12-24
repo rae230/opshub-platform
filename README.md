@@ -6,7 +6,7 @@
 
 OpsHub is a self-hosted incident desk for one operations team. Operators can assign incidents, track resolution deadlines and leave a timeline for the next shift. Administrators approve access. Viewers can follow an incident without changing it.
 
-**[Five-minute walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Run locally](#run-locally)
+**[Platform walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Run locally](#run-locally)
 
 The platform runs on Docker Compose and in two namespaces on a single-node kind cluster. GitHub Actions tests and publishes the application images. Argo CD deploys the exact image digests selected in Git. The AWS design has been validated statically only.
 
@@ -49,7 +49,7 @@ Development tracks main. Staging stays at a reviewed revision until a manual syn
 
 [View all ten Grafana panels](docs/images/grafana.png) · [Read the traffic and error budget signals](docs/demo.md#3-read-the-signals)
 
-[Inspect network boundaries](docs/architecture.md#network-boundaries) · [Rehearse a rollback](docs/gitops.md) · [Follow an alert](docs/observability.md) · [Rebuild the platform](LEARNING_GUIDE.md)
+[Inspect network boundaries](docs/architecture.md#network-boundaries) · [Rehearse a rollback](docs/gitops.md) · [Follow an alert](docs/observability.md) · [Set up locally](docs/local-development.md)
 
 ## Run locally
 Use Ubuntu WSL2, Docker with Compose supporting !override, Python 3.12 with venv, Git, curl and OpenSSL. The preconfigured workspace already has a migrated database and restricted application login. For a **fresh clone**, follow [local setup](docs/local-development.md) through the one-time role and administrator steps first.
@@ -75,6 +75,6 @@ See the [implementation report](docs/implementation-report.md) for the verified 
 ## Engineering references
 - [Backend](docs/backend.md), [frontend](docs/frontend.md), [containers](docs/docker.md) and [CI](docs/ci-cd.md)
 - [Security boundaries](docs/security.md), [AWS and cost assumptions](docs/terraform.md), [decisions](docs/architecture-decisions/)
-- [Troubleshooting](docs/troubleshooting.md), [interview questions](docs/interview-preparation.md), [remaining work](PROGRESS.md)
+- [Troubleshooting](docs/troubleshooting.md), [operational limits](docs/implementation-report.md), [roadmap](ROADMAP.md)
 
 Keep services local. The staging images are publicly readable on GHCR. The running services remain local. See [registry delivery and rollback](docs/gitops.md#verified-release-and-recovery). No paid cloud deployment or production certification is implied.
