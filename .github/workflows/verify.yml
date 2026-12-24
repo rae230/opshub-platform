@@ -104,6 +104,8 @@ jobs:
           ./terraform -chdir=infra fmt -recursive -check
           ./terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
           ./terraform -chdir=infra validate
+      - name: Test budget burn and recovery with promtool
+        run: bash scripts/budget-test.sh
       - name: Helm validation
         run: |
           curl -fsSLo helm.tar.gz https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz

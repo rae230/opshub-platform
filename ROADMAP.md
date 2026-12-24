@@ -16,6 +16,6 @@ See PROGRESS.md for actual completion.
 ## Release status · 24 December 2026
 
 - V2.5 local staging, digest promotion and rollback verified. GHCR publication and private pulls remain blocked.
-- V2.6 Grafana, Loki, metrics, SLO rules and separate failure drill verified locally. Long-window compliance and the specific burn alert remain unproven.
+- V2.6 Grafana, Loki, metrics, SLO rules and separate failure drill verified locally. Synthetic burn evaluation passed. Long-window compliance and live burn delivery remain unproven.
 - V2.7 session hardening, isolated migration tests and staging database upgrade verified. Plan development database remediation separately.
 - V2.8 fresh-clone and hosted verification passed on the revisions in docs/validation-report.md. Owner review and merge pending.

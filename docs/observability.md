@@ -28,3 +28,5 @@ The staging PodMonitor uses a distinct job. Grafana panels 7–10 show request r
 1. Check job, target health and readiness before diagnosing latency. Compare 5xx rates against recent deployments. Search Loki for a matching request ID without copying tokens.
 2. Freeze promotion. If errors started with rollout, check migration compatibility before restoring the last reviewed revision. Check both deployments and database reachability.
 3. Confirm the burn drops after the five-minute lookback and check Alertmanager resolution. Record duration, affected requests and remaining budget. Exercise the separate drill endpoint with bash scripts/drill.sh. Never interrupt the persistent database. Use bash scripts/db-drill.sh for an isolated readiness exercise.
+
+Run `bash scripts/budget-test.sh` from root for an offline rule evaluation after the pinned image is cached. The isolated promtool container reads the spec from deploy/sre/rules.yaml and uses scripts/budget-test.yaml. At minute one the alert must still be pending, at minute four it must fire, and at minute eleven it must have cleared. This is separate from the live Alertmanager drill and does not send a notification.
