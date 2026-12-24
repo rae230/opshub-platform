@@ -11,12 +11,12 @@ Begin with HTTP cookies, primary keys and SQL transactions. Compare 71c8628 to t
 
 Trace backend/tests/test_operations.py through backend/app/auth.py and backend/app/incidents.py. Why store session state with signed tokens? A valid signature alone cannot tell whether an administrator revoked access. The login nonce permits immediate invalidation at the cost of a database lookup. Why lock on edit? Competing writers must validate transitions against the latest committed status. Exercise adding an invalid transition test and check for 409 and an unchanged timeline. Follow the request ID through backend/app/telemetry.py. Metrics can later become deployment smoke signals and SLO inputs.
 
-Review revealed immediate enrollment exposed incidents. Reproduce pending login rejection before testing operator writes. Use the isolated command in docs/local-development.md and expect six passes. Inspect docs/security.md before connecting a browser.
+Review revealed immediate enrollment exposed incidents. Reproduce pending login rejection before testing operator writes. Use the isolated command in docs/local-development.md and expect 15 passes at 46e6cf1. Inspect docs/security.md before connecting a browser.
 
 ## 2 · Browser and API
 From df7e391 study JSX, React state and browser cookies. Recreate frontend/package.json and install the locked dependencies with npm ci. Follow docs/frontend.md and trace frontend/src/main.tsx through frontend/vite.config.js to the API. Using one origin avoids credentialed cross-origin configuration. The session lives in HTTP-only cookies instead of localStorage. Compare the viewer controls with the server-side permission check. Why check both? A hidden button cannot prevent direct requests.
 
-Run npm run lint and npm run build from frontend and bash scripts/browser.sh from root. Expect two browser passes. A partial label matched the dashboard filter before the editor loaded. Inspect frontend/desk.spec.js for the exact combobox role and name. Exercise extending the test to assign an operator and archive the incident after resolution.
+Run npm run lint and npm run build from frontend and bash scripts/browser.sh from root. Expect five browser passes at 46e6cf1. A partial label matched the dashboard filter before the editor loaded. Inspect frontend/desk.spec.js for the exact combobox role and name. Exercise extending the test to assign an operator and archive the incident after resolution.
 
 ## 3 · Packaging
 Start from 6b426bf. Understand build context, layers, namespaces and mounts. Compare backend/Dockerfile and frontend/Dockerfile. Build dependencies stay in earlier stages. The runtime needs only Python wheels or static assets. Inspect backend/stack.yaml and frontend/nginx.conf to trace /api from port 8080 to api:8000. Why preserve the Compose project name? Named storage is project scoped.
@@ -69,8 +69,13 @@ Prerequisites include the Linux Node version in .nvmrc, Docker, Python 3.12 with
 
 ```bash
 work=$(mktemp -d)
-git clone --single-branch -b main https://github.com/rae230/opshub-platform.git "$work/repo"
+git clone --single-branch -b feature/opshub-full-platform https://github.com/rae230/opshub-platform.git "$work/repo"
 cd "$work/repo"
+git clone --depth 1 -b v0.40.3 https://github.com/nvm-sh/nvm.git .tools/nvm
+export NVM_DIR="$PWD/.tools/nvm"
+. "$NVM_DIR/nvm.sh" --no-use
+nvm install
+. scripts/node.sh
 python3 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
 (
@@ -88,12 +93,14 @@ backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
   pytest -q --cov=app
 )
 (cd frontend && npm ci && npm run lint && npm run build && npx playwright install chromium --only-shell)
+bash scripts/browser.sh
 bash scripts/stack-test.sh
+bash scripts/migration-check.sh
 bash scripts/restore-test.sh
 git status --short
 ```
 
-Expect seven backend tests, two browser tests, a retained incident and one restored fixture. A missing Linux library is a browser runtime issue. Use ldd against the shell executable before changing tests. If the application fails at startup, inspect the migration and role creation order before editing the model. Database revision, runtime privileges and image selection must agree.
+Expect 15 backend tests, five browser tests, a retained incident and one restored fixture. A missing Linux library is a browser runtime issue. Use ldd against the shell executable before changing tests. If the application fails at startup, inspect the migration and role creation order before editing the model. Database revision, runtime privileges and image selection must agree.
 
 ### Practice interview
 Explain the same request at three levels. First describe the HTTP and database transaction. Then trace container networking, probes, policy and deployment ownership. Finally describe what the dashboard would show if the database became unavailable. Use docs/interview-preparation.md to compare your answer. For further study, provide ChatGPT a single public commit diff and its redacted test summary, then ask it to challenge the assumptions behind each check. Never include local credentials or cluster configuration.
@@ -115,3 +122,23 @@ Why avoid rebuilding after tests? A rebuild can resolve different dependencies. 
 Start at 6409bac with the Helm and Argo CD exercises. Compare deploy/gitops.yaml with deploy/gitops-staging.yaml. Rebuild staging by limiting the project destination, selecting values-staging.yaml and removing automated sync. In deploy/chart/templates/validate.yaml enforce the namespace and both repository-specific digests. In services.yaml compare secure cookies and the configuration checksum. A changed ConfigMap alone leaves existing process environments stale. A changed pod annotation triggers a rollout.
 
 Run `HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh`. Expect two renders and five rejected variants. Read the reject function and try a web reference in the API slot locally. Why require manual sync? It gives an operator time to check image access and database compatibility. It also requires monitoring for drift. Follow docs/gitops.md for promotion and rollback.
+
+## V2.5 practical lab · 6ae2825, c1a8896 and 0fd1c89
+
+Read docs/gitops.md before working in kind. Start with `git show c1a8896 -- deploy/chart scripts/staging-sync.sh`. Compare a registry digest with a node manifest digest. The registry path needs pull permission. The local path uses a matching preloaded manifest and pull policy Never. Neither path guarantees that the publisher is trustworthy. Review the workflow and source revision separately.
+
+Rebuild the namespace, database and policies on an empty lab following the GitOps runbook. On the existing installation use only `bash scripts/staging-browser.sh --smoke`. Trace one request through scripts/staging-tls.mjs, Nginx and FastAPI. Why does HTTP on another port fail to isolate cookies? Cookies follow host and path rules. Use a separate browser context and secure transport. Compare the two PVC volume names. If a sync is Healthy but a request fails, check the precise browser origin and API route.
+
+## V2.6 · 828384c
+
+Learn counter rates and histogram buckets before changing deploy/sre/rules.yaml. Run the Grafana forward in docs/observability.md. Generate two smoke requests at least one scrape interval apart, then run `python3 scripts/monitor-check.py`. Find the dashboard expressions in deploy/sre/dashboard.yaml. Why can a healthy service show a blank burn graph? The ratio deliberately excludes windows with zero business requests. Calculate the budget for 10,000 completed requests at 99.9% availability. Ten failures consume it. Rehearse `bash scripts/drill.sh` and expect the isolated alert count to move from zero to one and back. Do not infer month-long compliance from a six-hour store.
+
+## V2.7 · 46e6cf1
+
+Read backend/tests/test_boundaries.py alongside backend/app/auth.py. Rebuild the logout test first. Copy a session in memory, remove only refresh from the original client, log out and expect both operations on the other client to return 401. Why lock the session? A concurrent rotation must serialize with revocation. Check that an invalid transition adds no event. Run `bash scripts/migration-check.sh` to exercise the first schema with a disabled account and verify the forward migration preserves it.
+
+Compare the PostgreSQL base with database/Dockerfile. Why remove gosu? An entrypoint already running as the database user needs no root-to-user switch. The tmpfs must be writable by UID 70. Follow docs/runbooks/staging-database.md to rehearse recovery separately before maintenance. Treat a scanner finding as a reason to investigate the deployed digest.
+
+## V2.8 · f087c89 and ab60e9d
+
+Repeat the fresh-clone capstone. Compare `git diff c1a8896 f087c89 -- deploy/chart/values-local-staging.yaml` to identify both image changes. Follow docs/gitops.md to compare release, rollback and re-promotion with retained data. Why keep both pairs? A Git revert alone cannot restore images evicted from the node. Inspect the GitHub run for ab60e9d and explain why successful verification can coexist with skipped publication. Finish by reading docs/implementation-report.md and classifying every claim by evidence type.

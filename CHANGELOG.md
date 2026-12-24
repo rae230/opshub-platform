@@ -37,3 +37,10 @@ Responsive navigation, team status totals, assignment and severity filters, attr
 ## V2 resolution analytics
 Configurable continuous-hour resolution targets, queue indicators and SLA filters, team compliance and mean resolution time. Existing event data supplies completion timestamps without migrations.
 V2.5 — Added a staging Argo CD project, Helm promotion guards and configuration-driven API rollouts.
+
+## 2026-12-24 · V2.5 through V2.8
+
+- Deployed isolated staging with digest rollback, pinned loopback TLS checks and a hardened PostgreSQL image.
+- Added monitoring for staging targets, latency and budget burn.
+- Hardened logout and request validation. Expanded negative tests and checked legacy account migration.
+- Verified a fresh clone, recovery drills and feature-branch GitHub Actions. Documented residual risks and registry prerequisites.

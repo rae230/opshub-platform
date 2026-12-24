@@ -24,7 +24,7 @@ class Ticket(Form):
     description: str = Field(max_length=5000)
     severity: Level
     priority: Level
-    assignee: int | None = None
+    assignee: Annotated[int, Field(strict=True, gt=0)] | None = None
 
 
 class Edit(Ticket):

@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: opshub-staging
+  namespace: monitoring
+  labels: {release: monitor}
+spec:
+  namespaceSelector: {matchNames: [opshub-staging]}
+  selector:
+    matchLabels: {app: api}
+  podMetricsEndpoints:
+    - portNumber: 8000
+      interval: 5s
+      relabelings:
+        - targetLabel: job
+          replacement: opshub-staging-api

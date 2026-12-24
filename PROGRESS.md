@@ -1,19 +1,11 @@
-# Delivery handoff · 24 December 2026
+# Handoff · 24 December 2026
 
-Local application, Kubernetes, GitOps, monitoring and static AWS reference implemented. Overall status is partial. See docs/validation-report.md for tests and limitations. The learning guide maps milestones to commits.
+Overall status is PARTIALLY VERIFIED. Begin with docs/implementation-report.md and the latest section of docs/validation-report.md. PR #4 merged into e9e4724. Development follows main and staging is pinned to ab60e9d. Both were Synced and Healthy. The implementation branch is feature/opshub-full-platform. The owner handles main merges.
 
-## Current environment
-- Use topic branches from main and submit changes through pull requests. Preserve backend_postgres_data and kind PVC data-db-0. The migrated development database has a restricted role. Initialize the first Compose administrator interactively only if needed.
-- The lab has independent accounts. From the root set KUBECONFIG to "$PWD/.tools/kubeconfig" and verify kind-opshub-lab before changing anything. Follow docs/kubernetes.md for access. Never rerun first-time setup against the existing lab.
-- Monitoring has no durable long-term storage or external notification destination. PR #1 merged at 7c38747. No cloud apply or GHCR publishing.
+## Continue safely
 
-## Continuation
-Check latest Actions and Argo status by SHA. Re-run the capstone in LEARNING_GUIDE.md after code changes. Verify IDE launches interactively. Review the two remaining Terraform findings before any future deployment. Obtain explicit registry publishing authorization and API access before publishing. The migration PR targets main. After owner merge, verify the main push workflow and Argo revision.
-
-## V2 · 24 December 2026
-The incident desk branch includes the previous portfolio walkthrough. Development uses ports 5173 and 8011. Review and merge through a PR, then promote matched API and web images together. Existing Compose and kind releases are unchanged.
-V2.3 images are loaded on kind-opshub-lab. Argo follows main and will reconcile the chart after merge. SLA values are provisional. Test on localhost:5173 before review.
-
-V2.4 adds opt-in publication on the branch containing V2.3. Pending owner review, hosted verification, registry authorisation and a separate digest promotion. The lab still uses preloaded images.
-
-PR #3 merged at 6409bac. CI passed and Argo synced. V2.5 staging configuration tested locally, awaiting PR. Registry publication remains disabled. Resume with docs/gitops.md staging prerequisites before activation. Development will roll the API once on adoption of the configuration checksum.
+1. Review the feature diff and hosted checks. Open the PR via the compare link in the report. No authenticated repository API session was available here.
+2. Follow docs/ci-cd.md for the owner-controlled GHCR variable and package permissions. Verify both published digests before any registry promotion. The local lab uses preloaded images.
+3. Plan a maintenance window and restore test for development PostgreSQL. Existing Compose and kind development images still have Trivy findings. Preserve all volumes. The staging database already uses the scanned image. Never run bootstrap again on the existing namespaces.
+4. The live development API and web images remain the previous pair. A merge alone will not update those image references. Promote a reviewed pair separately. Use bash scripts/staging-browser.sh --smoke for a repeatable staging check.
+5. Resolve or accept the two Terraform findings before any separately authorised cloud work. Check the VS Code debugger interactively. Exercise live burn notification separately and provision durable monitoring only if required. No AWS apply or external exposure.

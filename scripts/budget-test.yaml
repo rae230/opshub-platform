@@ -1,0 +1,21 @@
+rule_files: [/rules/rules.yaml]
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'opshub_http_seconds_count{job="opshub-staging-api",route="/api/v1/me",status="503"}'
+        values: '0+5x60 300+0x90'
+      - series: 'opshub_http_seconds_count{job="opshub-staging-api",route="/api/v1/me",status="200"}'
+        values: '0+50x150'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: OpsHubBudgetBurn
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: OpsHubBudgetBurn
+        exp_alerts:
+          - exp_labels: {job: opshub-staging-api, severity: warning}
+            exp_annotations: {summary: "Five-minute failure ratio exceeds 14.4 times the 0.1% allowance"}
+      - eval_time: 11m
+        alertname: OpsHubBudgetBurn
+        exp_alerts: []

@@ -110,3 +110,41 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 - VERIFIED development Alembic current 16b8fa6f65ae at head, backend/.env mode 600. Isolated scripts/test-db.sh, alembic upgrade head, alembic check and pytest -q --cov=app passed 9 tests with 86% coverage. Node 24.24.0 and npm 11.21.3 lint/build passed. bash scripts/stack-test.sh exited 0. Compose web root and internal API /ready returned HTTP 200. Web /ready returned 404 because nginx proxies only /api/.
 - VERIFIED local actionlint, Terraform recursive fmt check and validate, Trivy config HIGH/CRITICAL gate on deploy, Helm lint and scripts/check-environments.sh. Both environment renders passed with synthetic staging digests. Empty staging and five unsafe variants rejected.
 - PARTIALLY VERIFIED kubectl apply --dry-run=server accepted rendered development resources and deploy/gitops-staging.yaml. No live staging sync, HTTPS login, registry publication or staging rollback tested. Hosted checks for this branch update pending.
+
+### 2026-12-24 • Local staging from e9e4724
+- VERIFIED GitHub REST runs 51577851441 and 51578360925 succeeded for 6ae2825 and e9e4724 respectively, both publish jobs skipped. GHCR publication BLOCKED without repository API access.
+- VERIFIED scripts/staging-db.sh created a restricted namespace, separate Bound PVC and secrets. Migration completed. scripts/staging-images.sh matched containerd manifests to local digest references. scripts/check-environments.sh and Kubernetes staging server dry run passed. Live sync pending.
+
+- VERIFIED c1a8896 staging synced through Argo CD. scripts/staging-browser.sh passed two Chromium tests in 4.5s over loopback HTTPS including Secure, HttpOnly, Strict and path checks on both cookies. Staging API connected to its own database while TCP to db.opshub.svc was denied. Distinct bound PVs verified.
+- VERIFIED scripts/staging-sync.sh c1a8896 lab-v2 then lab-v1 completed both rollouts, each Synced Healthy Succeeded and each with one incident retained. Release annotation rollback only. GHCR image rollback NOT TESTED.
+
+### 2026-12-24 • Monitoring after 0fd1c89
+- VERIFIED applied deploy/sre/staging.yaml, dashboard.yaml and rules.yaml. Grafana API via python3 scripts/monitor-check.py returned data for 10/10 panel queries and one Loki log stream after warm-up and synthetic staging requests. Prometheus targets included both jobs. Dashboard pixels NOT TESTED.
+- VERIFIED bash scripts/drill.sh observed 0 → 1 → 0 matching Alertmanager alerts on the separate drill service. At this stage the new burn alert itself was NOT TESTED. Six-hour monitoring retention cannot establish monthly compliance. Distributed tracing deferred for the single API.
+
+### 2026-12-24 • Security after 828384c
+- VERIFIED isolated pytest --cov=app 15 passed in 6.62s, 87% statement coverage. Ruff lint, security selection, mypy, frontend lint and build passed. scripts/browser.sh passed five Chromium checks in 7.6s. scripts/migration-check.sh preserved the original disabled viewer through upgrade. Earlier scripts/stack-test.sh passed two browser tests and retained the incident after restart with hardened PostgreSQL.
+- FAILED local postgres:17-alpine (image f9cf3e1f0066) Trivy HIGH,CRITICAL gate, 51 high and one critical. VERIFIED database/Dockerfile review build zero at that threshold. The running databases were not upgraded. Existing image risk remains open.
+- VERIFIED npm audit reported zero. Trivy checks for backend requirements, lab API/web, Terraform, deployment manifests and application Dockerfiles passed at HIGH,CRITICAL. Gitleaks scanned 29 commits with no leaks. Actionlint passed. No AWS changes.
+
+### 2026-12-24 • Reproduction and staging recovery from 46e6cf1
+- VERIFIED temporary HTTPS GitHub clone, fresh venv and pip install -r backend/requirements-dev.txt, pip check, npm ci, lint, build, Ruff format/lint/security, mypy, Alembic and 15 pytest passes (6.69s). Reused local NVM, Chromium and OS libraries. No development .env copied.
+- VERIFIED scripts/browser.sh 5 passed (6.5s), scripts/stack-test.sh 5 passed (4.6s), retained incident across API restart. Helm environment script and actionlint passed, clone clean. Packaged API and web Trivy high/critical gates passed and generated local CycloneDX reports.
+- VERIFIED scripts/db-drill.sh returned five 200, five 503 then five 200 readiness responses. scripts/restore-test.sh restored one incident and revision 16b8fa6f65ae. Terraform fmt -recursive -check, init -backend=false -input=false -lockfile=readonly and validate passed. AWS-0178 medium and AWS-0133 low remain open.
+- FAILED original kind PostgreSQL export had the same 51 high and one critical findings. VERIFIED staging-only pg_dump restored into a network-isolated hardened PostgreSQL 17.12 container with two users, one incident and matching revision. scripts/staging-postgres.sh checked matching PostgreSQL versions and rescanned the imported image (zero high/critical), then rolled staging to sha256:21cd58bf5ea61aa3279b5e876681bc5482bbbd74ba1b5d98ba88f4368e5a661e. PVC unchanged, scripts/staging-browser.sh --smoke passed. Development image remains unchanged.
+
+### 2026-12-24 • Hosted verification from f087c89
+- VERIFIED local actionlint after adding the implementation branch to push verification. No PR, fork or branch publish permission added. Hosted result pending.
+
+### 2026-12-24 • Final review through ab60e9d
+
+These results supersede the earlier pending staging and monitoring checks.
+
+- VERIFIED GitHub Actions [51580580619](https://github.com/rae230/opshub-platform/actions/runs/51580580619) on ab60e9d. REST jobs showed verify and infrastructure successful and publish skipped. Main [51578360925](https://github.com/rae230/opshub-platform/actions/runs/51578360925) on e9e4724 succeeded. GHCR BLOCKED. No authenticated repository API available for the owner variable, package permissions or PR creation.
+- VERIFIED scripts/staging-sync.sh with f087c89 lab-v3, c1a8896 lab-v1 and ab60e9d lab-v3. Each returned Synced Healthy Succeeded. kubectl get deploy confirmed API/web digest prefixes fd5e5771/c75dc3c9 → 742a9dcb/f449bf63 → fd5e5771/c75dc3c9. scripts/staging-browser.sh --smoke passed operator login, cookie flags, forbidden audit, incident presence and post-logout rejection on all three. Both Argo applications remained Synced and Healthy on recheck. Development stayed on e9e4724.
+- VERIFIED network policy retest with scripts/lab-policy.sh and equivalent staging checks. An initial combined command exited 1. Separate checks using fully qualified service names confirmed DNS, web to API allowed, web to database denied and staging API to development database denied. The development script passed on rerun.
+- VERIFIED Grafana browser review with a loopback forward, authenticated ephemeral Chromium session and a 15-minute view. Initial basic-auth navigation timed out. Session login rendered nine graphs during idle traffic. After two staging smokes, 10 visible graph canvases and zero No data messages. scripts/monitor-check.py returned all ten panel series and one Loki stream. kubectl top nodes sampled 773m CPU and 4019 MiB memory.
+- VERIFIED Trivy deploy config gate HIGH,CRITICAL and Gitleaks history through ab60e9d (34 commits, no leaks). PARTIALLY VERIFIED final self-review covered authentication, migrations, Docker, GitOps, metrics, permissions and documentation. No independent human security audit. Interactive VS Code debugging, live burn-alert delivery and AWS deployment NOT TESTED.
+
+### 2026-12-24 • Prometheus rule regression from 4812ee8
+- VERIFIED Prometheus 3.17.0 reported the live rule group healthy. The in-pod test could not create temporary storage on its read-only filesystem. Kept that protection intact. Used an isolated container with the same image digest and a temporary writable /tmp. Both the live generated rules and bash scripts/budget-test.sh against the repository spec passed promtool evaluation. No firing alert at 1 minute, one matching warning at 4 minutes and none at 11 minutes. Live delivery of OpsHubBudgetBurn remains NOT TESTED.

@@ -34,3 +34,6 @@ reject "${stage[@]}" "${pair[@]}" --set-string images.api=opshub-api:latest
 reject "${stage[@]}" "${pair[@]}" --set-string "images.web=${pair[1]#*=}"
 reject "${stage[@]}" "${pair[@]}" --set-string images.extra=untrusted
 echo 'Development and staging renders passed, five invalid configurations rejected'
+local_render=$("$helm" template opshub "$chart" -n opshub-staging -f "$chart/values-local-staging.yaml")
+test "$(grep -c 'imagePullPolicy: Never' <<< "$local_render")" = 2
+reject -n opshub-staging -f "$chart/values-local-staging.yaml" "${pair[@]}"

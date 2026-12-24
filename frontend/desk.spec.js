@@ -29,6 +29,18 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await credentials("lead@example.org");
 	await click("Sign in");
 	await click("People");
+	if (process.env.STAGING_PIN) {
+		const cookies = await page.context().cookies();
+		for (const name of ["access", "refresh"]) {
+			const c = cookies.find((item) => item.name === name);
+			expect(
+				c?.secure &&
+					c.httpOnly &&
+					c.sameSite === "Strict" &&
+					c.path === "/api/v1",
+			).toBe(true);
+		}
+	}
 	const member = page.locator("form").filter({ hasText: "Member" });
 	await member.getByLabel("Active").check();
 	await member.getByLabel("Role").selectOption("operator");
@@ -63,3 +75,31 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 	await expect(page.getByText("Member · member@example.org")).toHaveCount(0);
 });
+
+test("access form switches modes without submitting", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "Request access" }).click();
+	await expect(page.getByLabel("Full name")).toBeVisible();
+	await page.getByRole("button", { name: "Back to sign in" }).click();
+	await expect(page.getByLabel("Full name")).toHaveCount(0);
+});
+
+for (const status of [429, 502]) {
+	test(`login handles HTML proxy error ${status}`, async ({ page }) => {
+		await page.route("**/api/v1/login", (route) =>
+			route.fulfill({
+				status,
+				contentType: "text/html",
+				body: "<h1>Proxy</h1>",
+			}),
+		);
+		await page.goto("/");
+		await page.getByLabel("Email").fill("synthetic@example.org");
+		await page.getByLabel("Password").fill(crypto.randomUUID());
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await expect(page.getByRole("alert")).toContainText(
+			status === 429 ? "Too many requests" : "temporarily unavailable",
+		);
+		await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+	});
+}

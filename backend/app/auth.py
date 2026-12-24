@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -37,7 +37,7 @@ class Registration(Credentials):
 
 class Policy(Form):
     role: Literal["viewer", "operator", "admin"]
-    is_active: bool
+    is_active: StrictBool
 
 
 def public(u):
@@ -80,7 +80,7 @@ def issue(response, login):
         )
 
 
-def identify(request, db, kind):
+def identify(request, db, kind, *, lock=False):
     try:
         claims = jwt.decode(
             request.cookies.get(kind, ""),
@@ -93,7 +93,7 @@ def identify(request, db, kind):
         raise HTTPException(401, "Session expired")
     if claims["kind"] != kind:
         raise HTTPException(401)
-    login = db.get(Login, claims["sid"], with_for_update=kind == "refresh")
+    login = db.get(Login, claims["sid"], with_for_update=kind == "refresh" or lock)
     if not login or login.expires <= time.time():
         raise HTTPException(401)
     if login.nonce != claims["jti"]:
@@ -166,16 +166,23 @@ def refresh(request: Request, response: Response, db: DB):
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: DB):
-    try:
-        u, session = identify(request, db, "refresh")
-    except HTTPException:
-        pass
-    else:
+    for kind in ("refresh", "access"):
+        try:
+            u, session = identify(request, db, kind, lock=True)
+        except HTTPException:
+            continue
         db.delete(session)
         db.add(Event(actor=u.id, action="logout"))
         db.commit()
-    for name in ["access", "refresh"]:
-        response.delete_cookie(name, path="/api/v1")
+        break
+    for name in ("access", "refresh"):
+        response.delete_cookie(
+            name,
+            path="/api/v1",
+            secure=settings.COOKIE_SECURE,
+            httponly=True,
+            samesite="strict",
+        )
     return {"ok": True}
 
 
