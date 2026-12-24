@@ -54,3 +54,7 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Rehearsed both development database restores and upgraded their images in place on existing storage.
 - Pinned the b988179 application release for Compose and Helm. Added an isolated registry-pair browser test.
 - Added encrypted VPC flow logging and RDS Database Insights to the static AWS reference.
+
+## 2026-12-24 · V3.1
+
+- Added the five-minute portfolio demonstration, live Grafana and Argo CD captures, delivery and network diagrams, and the verified V3.0 merge result.

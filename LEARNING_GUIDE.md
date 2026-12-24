@@ -168,3 +168,7 @@ Start with Docker volumes, Kubernetes PVCs and PostgreSQL ownership. Read script
 Trace the pinned base in database/Dockerfile through scripts/prepare-lab-db.sh. UID 70 must own the data. Compare a local Docker image ID to a node manifest digest and explain why those identifiers differ. From the root activate `. scripts/node.sh` and run `bash scripts/stack-test.sh --release`. Expect five browser passes and a retained incident across API restart. Compare backend/release.yaml and deploy/chart/values.yaml. Explain why the staging sync can advance before the owner merges the development chart.
 
 Inspect infra/modules/network/flow_logs.tf and infra/services.tf. Follow the role trust, log destination and KMS policy. Run the static checks in docs/terraform.md. Find AWS-0178 and AWS-0133 using Trivy's --include-non-failures option. Passing a static rule cannot establish that IAM permits real delivery. Do not provision AWS infrastructure for this exercise.
+
+## V3.1 · Demonstrate the system
+
+Rehearse [the five-minute walkthrough](docs/demo.md). Start at a885737, then trace the selected images to b988179 and staging configuration to 5e62348. Explain why a successful publish does not change an already pinned release. Compare a denied request with a server error in the availability calculation. Finish by explaining which steps of the recovery exercise protect data and which steps test service availability.
