@@ -142,3 +142,21 @@ Compare the PostgreSQL base with database/Dockerfile. Why remove gosu? An entryp
 ## V2.8 · f087c89 and ab60e9d
 
 Repeat the fresh-clone capstone. Compare `git diff c1a8896 f087c89 -- deploy/chart/values-local-staging.yaml` to identify both image changes. Follow docs/gitops.md to compare release, rollback and re-promotion with retained data. Why keep both pairs? A Git revert alone cannot restore images evicted from the node. Inspect the GitHub run for ab60e9d and explain why successful verification can coexist with skipped publication. Finish by reading docs/implementation-report.md and classifying every claim by evidence type.
+
+## V2.9 · From publication to an actual pull · 59fb5df and be829b0
+
+First compare the two attempts of GitHub Actions run 51632811136. The first skipped publication. After the repository variable was enabled, rerunning all jobs rebuilt, tested and published the pair. The build commit identifies the source. The configuration commit records exactly which two manifest digests Argo should run. Keeping them separate prevents a publish job from changing its own deployment target.
+
+From root inspect the release without changing the cluster.
+
+```bash
+git show be829b0:deploy/chart/values-staging.yaml
+for part in api web; do
+  docker buildx imagetools inspect "ghcr.io/rae230/opshub-$part:$(git rev-parse 59fb5df)"
+done
+HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh
+```
+
+Compare each manifest digest with the values file, then compare both with the running image IDs in docs/gitops.md. A rerun may move a commit tag. Stop if the digests differ until you can identify the release. Why check Kubernetes events as well? A cached image can run without a successful registry request. Look for a successful pull and distinguish that event from an image already present on the machine.
+
+Practice the controlled rollback only in staging with both image pairs available. Confirm HTTPS login and denial of administrator-only audit access to the operator after each switch. If pulls fail, inspect the selected digest and registry read permissions before changing the application. Never print registry credentials or substitute an unreviewed tag.

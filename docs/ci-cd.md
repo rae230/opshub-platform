@@ -8,7 +8,7 @@ Create a short-lived topic branch from the latest origin/main. Push that branch 
 
 ## Optional GHCR delivery
 
-Publishing is off by default. Before enabling, confirm package visibility and Actions write access for both ghcr.io/rae230/opshub-api and ghcr.io/rae230/opshub-web. The owner can set the Actions repository variable OPSHUB_PUBLISH to true for subsequent main pushes. Remove the variable to stop future publications. No personal token is needed. Treat release archives as publicly accessible in this public repository.
+Publishing is enabled for this repository as demonstrated by [main attempt 2](https://github.com/rae230/opshub-platform/actions/runs/51632811136/attempts/2). It is off by default in a fresh repository. Before enabling, confirm package visibility and Actions write access for both ghcr.io/rae230/opshub-api and ghcr.io/rae230/opshub-web. The owner can set the Actions repository variable OPSHUB_PUBLISH to true for subsequent main pushes. Remove the variable to stop future publications. No personal token is needed. Treat release archives as publicly accessible in this public repository.
 
 Verify tags the two running smoke-test images, scans them and saves them with checksums and CycloneDX inventories for one day. Only the publish job receives packages write access. It waits for both jobs, loads the same archive without a checkout, pushes full commit tags and verifies both registry manifests by digest. If either push fails, leave the chart unchanged. One tag may already exist. Rerun **all jobs** because artifacts are scoped to the run attempt.
 
@@ -17,6 +17,6 @@ For promotion, confirm cluster pull access to both digests first. Private packag
 ## Owner actions for GHCR
 
 1. In GitHub open the repository, then Settings → Secrets and variables → Actions → Variables → New repository variable. Set OPSHUB_PUBLISH to true. No token belongs in this variable.
-2. For each existing package opshub-api and opshub-web check Package settings → Manage Actions access. Grant rae230/opshub-platform write access if missing. Check that repository or organisation policy permits package creation. Leave visibility private. The workflow uses the job-scoped GITHUB_TOKEN.
+2. For each existing package opshub-api and opshub-web check Package settings → Manage Actions access. Grant rae230/opshub-platform write access if missing. Check that repository or organisation policy permits package creation. The verified pair is currently readable anonymously. For a private deployment, arrange authenticated pulls before restricting visibility. The workflow uses the job-scoped GITHUB_TOKEN.
 3. After owner review and merge inspect the main push in Actions → Verify. Both checks must pass. Confirm publish succeeded, open its summary and compare the two manifest digests with the package versions for the full commit SHA. A skipped job is not publication evidence.
 4. For private pulls arrange a read-only credential in the staging namespace independently, attach it to the service account through reviewed chart configuration and test both pulls before changing the Application. Do not paste credentials into chat, values files or workflow logs. The offline lab needs no package credentials.

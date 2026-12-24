@@ -21,17 +21,38 @@ git ls-remote origin refs/heads/main
 
 ## Staging promotion
 
-Development stays in opshub with automatic sync. deploy/gitops-staging.yaml defines a separate AppProject and manual Application for opshub-staging. Both follow main, so review all chart changes since the previous staging sync. The staging values intentionally start empty and Helm refuses to render until both references are pinned. A digest identifies content but does not establish provenance. Verify both against the same successful publish run.
+Development stays in opshub with automatic sync. deploy/gitops-staging.yaml defines a separate AppProject and manual Application for opshub-staging. The base manifest follows main. The lab helper pins staging to a specific Git commit, while development continues following main. Review all chart changes since the previous staging sync. Helm rejects missing digests. A digest identifies content but does not establish provenance. Verify both against the same successful publish run.
 
 1. Confirm a separate namespace with restricted pod security, independent PostgreSQL storage, migrated schema, restricted runtime credentials in a namespace-local runtime Secret, enforced network policies, image pull access and a private HTTPS route. These prerequisites are outside the staging chart. Never copy lab credentials or attach its PVC.
-2. Copy the two published references to deploy/chart/values-staging.yaml and update releaseLabel. Run the following from root. The second command fails intentionally before the first promotion.
+2. Copy the two published references to deploy/chart/values-staging.yaml and set releaseLabel to ghcr- followed by the published commit SHA or a unique 7–40 character lowercase hex prefix. Run the following from root.
 
    ```bash
    HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh
    .tools/linux-amd64/helm template opshub deploy/chart -n opshub-staging -f deploy/chart/values-staging.yaml
    ```
 3. Review the PR and rendered changes. After merge and prerequisite verification, apply deploy/gitops-staging.yaml in the intended context. In Argo CD review the diff and manually sync opshub-staging without pruning. Verify the revision, deployment readiness and HTTPS login. Secure cookies require HTTPS.
-4. For rollback, restore the previous known-good pair through a reviewed PR, check schema compatibility, then manually sync and repeat health checks. Do not roll back storage. The initial empty pair is not a rollback target.
+4. For rollback, restore the previous known-good pair through a reviewed PR, check schema compatibility, then manually sync and repeat health checks. Do not roll back storage. Retain the prior manifests or offline copies before switching releases.
+
+## Verified release and recovery
+
+Start from the repository root with the existing local staging namespace. Inspect the diff before syncing. The first SHA below is the configuration commit. The container source is 59fb5df, published in [attempt 2](https://github.com/rae230/opshub-platform/actions/runs/51632811136/attempts/2). The rollback target ab60e9d depends on its original two localhost digests remaining on the node. Confirm that with docker exec opshub-lab-control-plane crictl images --digests. Check schema compatibility before changing versions.
+
+```bash
+export KUBECONFIG="$PWD/.tools/kubeconfig"
+kubectl config current-context
+git diff ab60e9d be829b0 -- deploy/chart
+bash scripts/staging-sync.sh be829b0 registry
+kubectl -n opshub-staging get events --field-selector reason=Pulled
+kubectl -n opshub-staging get pods -o custom-columns=NAME:.metadata.name,IMAGE:.status.containerStatuses[0].imageID
+bash scripts/staging-browser.sh --smoke
+# Only during a controlled drill
+bash scripts/staging-sync.sh ab60e9d lab-v3
+bash scripts/staging-browser.sh --smoke
+bash scripts/staging-sync.sh be829b0 registry
+bash scripts/staging-browser.sh --smoke
+```
+
+Confirm both image IDs match the requested release. The first pull was anonymous. A cached digest may be reused on later runs under IfNotPresent. Do not assume private pulls work. Before changing visibility, configure a separately managed read-only pull secret and test with a new node. This procedure changes only the staging Application and its deployed workloads. It never rolls back the database.
 
 ## Local staging without registry permissions
 

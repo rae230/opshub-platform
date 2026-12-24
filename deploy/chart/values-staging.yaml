@@ -1,6 +1,5 @@
-# Replace both empty references with the published pair before activation.
 environment: staging
-releaseLabel: staging
+releaseLabel: ghcr-59fb5df
 images:
-  api: ""
-  web: ""
+  api: ghcr.io/rae230/opshub-api@sha256:adb96c86bb1a0912494397bbd7730056b95faf0d7e8e31fe5eb26f6fad4fec8c
+  web: ghcr.io/rae230/opshub-web@sha256:ad5883eb337d59798c373e6302c6726f345b4a0352efa594f88d9a2043e3528f
