@@ -1,18 +1,22 @@
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     POSTGRES_USER: str
-    POSTGRES_PASSWORD: str
+    POSTGRES_PASSWORD: SecretStr = Field(min_length=1)
+    JWT_SECRET: SecretStr = Field(min_length=48)
+    RUNTIME_PASSWORD: SecretStr | None = None
+    COOKIE_SECURE: bool = True
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
-    POSTGRES_PORT: int = 5432
+    POSTGRES_PORT: int = Field(5432, ge=1, le=65535)
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        hide_input_in_errors=True,
+        extra="ignore",
     )
 
 

@@ -1,0 +1,2 @@
+# ADR 002 · Server-backed cookie sessions
+JWT signatures validate issuer possession of the signing key. The server still needs immediate disable and logout. Store a random session identifier and rotating nonce per login. Enforce a short access lifetime, an absolute refresh lifetime and fresh user lookup. This adds database reads and requires serial refresh in a browser. We accepted that cost for prompt revocation. A purely stateless token would need to wait until expiry to reflect logout.

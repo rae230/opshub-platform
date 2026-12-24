@@ -1,0 +1,505 @@
+import { useEffectEvent, useEffect, useState, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import "./style.css";
+type User = {
+	id: number;
+	full_name: string;
+	role: string;
+	email: string;
+	is_active: boolean;
+};
+type Ticket = {
+	id: number;
+	title: string;
+	description: string;
+	severity: number;
+	priority: number;
+	assignee: number | null;
+	status: string;
+};
+type Entry = { id: number; action: string; created_at: string; actor: number };
+const states = ["open", "investigating", "resolved", "archived"];
+class Expired extends Error {}
+let renewal: Promise<Response> | undefined;
+async function api<T>(
+	path: string,
+	body?: unknown,
+	method = body ? "POST" : "GET",
+): Promise<T> {
+	const send = () =>
+		fetch(`/api/v1/${path}`, {
+			method,
+			headers: { "Content-Type": "application/json", "X-OpsHub": "1" },
+			body: JSON.stringify(body),
+		});
+	let response = await send();
+	if (
+		response.status === 401 &&
+		!["login", "register", "logout"].includes(path)
+	) {
+		renewal ??= fetch("/api/v1/refresh", {
+			method: "POST",
+			headers: { "X-OpsHub": "1" },
+		}).finally(() => {
+			renewal = undefined;
+		});
+		if ((await renewal).ok) response = await send();
+		if (response.status === 401) {
+			window.dispatchEvent(new Event("expired"));
+			throw new Expired("Session expired. Please sign in again.");
+		}
+	}
+	if (!response.ok)
+		throw Error((await response.json()).detail || "Request failed");
+	return response.json();
+}
+function App() {
+	const [me, setMe] = useState<User>();
+	const [busy, setBusy] = useState(true);
+	const [message, setMessage] = useState("");
+	const [register, setRegister] = useState(false);
+	const [people, setPeople] = useState<User[]>([]);
+	const [users, setUsers] = useState(false);
+	const [tickets, setTickets] = useState<Ticket[]>([]);
+	const [ticket, edit] = useState<Ticket>();
+	const [events, history] = useState<Entry[]>([]);
+	const [more, setMore] = useState(false);
+	const [offset, page] = useState(0);
+	const [filter, search] = useState("");
+	function clear() {
+		window.history.replaceState(null, "", location.pathname);
+		setMe(undefined);
+		edit(undefined);
+		setTickets([]);
+		setPeople([]);
+		history([]);
+		setUsers(false);
+		page(0);
+		search("");
+	}
+	async function run(task: () => Promise<void>) {
+		setBusy(true);
+		setMessage("");
+		try {
+			await task();
+		} catch (e) {
+			setMessage(e instanceof Error ? e.message : "Connection failed");
+		} finally {
+			setBusy(false);
+		}
+	}
+	async function list(query = filter, start = offset) {
+		const data = await api<Ticket[]>(
+			`incidents?limit=11&offset=${start}&${query}`,
+		);
+		setTickets(data.slice(0, 10));
+		setMore(data.length > 10);
+		page(start);
+		search(query);
+	}
+	async function route(user: User) {
+		const hash = location.hash;
+		edit(undefined);
+		setUsers(hash === "#people" && user.role === "admin");
+		if (hash === "#new" && user.role !== "viewer") {
+			edit({
+				id: 0,
+				title: "",
+				description: "",
+				severity: 2,
+				priority: 2,
+				assignee: null,
+				status: "open",
+			});
+		}
+		const id = /^#incidents\/(\d+)$/.exec(hash)?.[1];
+		if (id) {
+			const d = await api<{ incident: Ticket; timeline: Entry[] }>(
+				`incidents/${id}`,
+			);
+			if (location.hash === hash) {
+				history(d.timeline);
+				edit(d.incident);
+			}
+		}
+	}
+	const navigate = useEffectEvent(() => {
+		if (me) run(() => route(me));
+	});
+	async function enter(user: User) {
+		setMe(user);
+		if (user.role !== "viewer") setPeople(await api<User[]>("users"));
+		await list("", 0);
+		await route(user);
+	}
+	const initialize = useEffectEvent(() =>
+		run(async () => {
+			try {
+				await enter(await api<User>("me"));
+			} catch (e) {
+				if (!(e instanceof Expired)) throw e;
+			}
+		}),
+	);
+	const expire = useEffectEvent(() => clear());
+	useEffect(() => {
+		const expired = () => expire();
+		const change = () => navigate();
+		window.addEventListener("hashchange", change);
+		window.addEventListener("expired", expired);
+		initialize();
+		return () => {
+			window.removeEventListener("expired", expired);
+			window.removeEventListener("hashchange", change);
+		};
+	}, []);
+	function form(e: FormEvent<HTMLFormElement>) {
+		e.preventDefault();
+		return Object.fromEntries(new FormData(e.currentTarget));
+	}
+	const write = me?.role !== "viewer";
+	const locked = !write || ticket?.status === "archived";
+	return (
+		<>
+			<header>
+				<strong>◈ OpsHub</strong>
+				{me && (
+					<nav>
+						<button
+							type="button"
+							onClick={() => {
+								location.hash = "#incidents";
+							}}
+						>
+							Incidents
+						</button>
+						{me.role === "admin" && (
+							<button
+								type="button"
+								onClick={() => {
+									location.hash = "#people";
+								}}
+							>
+								People
+							</button>
+						)}
+						<span>
+							{me.full_name} · {me.role}
+						</span>
+						<button
+							type="button"
+							onClick={() =>
+								run(async () => {
+									await api("logout", {});
+									clear();
+								})
+							}
+						>
+							Sign out
+						</button>
+					</nav>
+				)}
+			</header>
+			<main aria-busy={busy}>
+				{busy && <progress aria-label="Loading" />}
+				{message && <p role="alert">{message}</p>}
+				{!me ? (
+					<form
+						className="card auth"
+						onSubmit={(e) => {
+							const data = form(e);
+							run(async () => {
+								if (register) {
+									await api("register", data);
+									setRegister(false);
+									setMessage(
+										"Registration received. Wait for administrator approval.",
+									);
+								} else await enter(await api<User>("login", data));
+							});
+						}}
+					>
+						<small>OPERATIONS WORKSPACE</small>
+						<h1>{register ? "Request access" : "Welcome back"}</h1>
+						{register && (
+							<label>
+								Full name
+								<input name="full_name" required />
+							</label>
+						)}
+						<label>
+							Email
+							<input type="email" name="email" required />
+						</label>
+						<label>
+							Password
+							<input type="password" name="password" minLength={12} required />
+						</label>
+						<button disabled={busy} type="submit">
+							{register ? "Register" : "Sign in"}
+						</button>
+						<button
+							type="button"
+							className="quiet"
+							onClick={() => setRegister(!register)}
+						>
+							{register ? "Back to sign in" : "Request access"}
+						</button>
+					</form>
+				) : users ? (
+					<>
+						<h1>People</h1>
+						{people.map((p) => (
+							<form
+								className="card row"
+								key={p.id}
+								onSubmit={(e) => {
+									const data = form(e);
+									run(async () => {
+										await api(
+											`users/${p.id}`,
+											{ role: data.role, is_active: !!data.active },
+											"PATCH",
+										);
+										setPeople(await api<User[]>("users"));
+										setMessage("Access updated");
+									});
+								}}
+							>
+								<b>
+									{p.full_name} · {p.email}
+								</b>
+								<label>
+									Role
+									<select name="role" defaultValue={p.role}>
+										{["viewer", "operator", "admin"].map((r) => (
+											<option key={r}>{r}</option>
+										))}
+									</select>
+								</label>
+								<label>
+									<input
+										type="checkbox"
+										name="active"
+										defaultChecked={p.is_active}
+									/>{" "}
+									Active
+								</label>
+								<button type="submit" disabled={busy || p.id === me.id}>
+									Save access
+								</button>
+							</form>
+						))}
+					</>
+				) : ticket ? (
+					<>
+						<button
+							type="button"
+							className="quiet"
+							onClick={() => {
+								location.hash = "#incidents";
+							}}
+						>
+							← All incidents
+						</button>
+						<h1>{ticket.id ? `INC-${ticket.id}` : "New incident"}</h1>
+						<form
+							className="card"
+							onSubmit={(e) => {
+								const data = form(e);
+								run(async () => {
+									await api(
+										ticket.id ? `incidents/${ticket.id}` : "incidents",
+										{
+											...data,
+											severity: Number(data.severity),
+											priority: Number(data.priority),
+											assignee: Number(data.assignee) || null,
+										},
+										ticket.id ? "PUT" : "POST",
+									);
+									window.history.replaceState(null, "", "#incidents");
+									edit(undefined);
+									await list("", 0);
+								});
+							}}
+						>
+							<fieldset disabled={locked}>
+								<label>
+									Title
+									<input
+										name="title"
+										required
+										maxLength={160}
+										defaultValue={ticket.title}
+									/>
+								</label>
+								<label>
+									Description
+									<textarea
+										name="description"
+										defaultValue={ticket.description}
+									/>
+								</label>
+								<div className="row">
+									{(["severity", "priority"] as const).map((k) => (
+										<label key={k}>
+											{k}
+											<select name={k} defaultValue={ticket[k]}>
+												{[1, 2, 3, 4].map((n) => (
+													<option key={n}>{n}</option>
+												))}
+											</select>
+										</label>
+									))}
+									<label>
+										Assignee
+										<select
+											name="assignee"
+											defaultValue={ticket.assignee || ""}
+										>
+											<option value="">Unassigned</option>
+											{people.map((p) => (
+												<option key={p.id} value={p.id}>
+													{p.full_name}
+												</option>
+											))}
+											{ticket.assignee &&
+												!people.some((p) => p.id === ticket.assignee) && (
+													<option value={ticket.assignee}>
+														User {ticket.assignee}
+													</option>
+												)}
+										</select>
+									</label>
+									{!!ticket.id && (
+										<label>
+											Status
+											<select name="status" defaultValue={ticket.status}>
+												{states.map((s) => (
+													<option key={s}>{s}</option>
+												))}
+											</select>
+										</label>
+									)}
+									{!locked && (
+										<button type="submit" disabled={busy}>
+											Save incident
+										</button>
+									)}
+								</div>
+							</fieldset>
+						</form>
+						{!!ticket.id && (
+							<section>
+								<h2>Timeline</h2>
+								{events.map((x) => (
+									<p className="card" key={x.id}>
+										{x.action} · User {x.actor} ·{" "}
+										{new Date(x.created_at).toLocaleString()}
+									</p>
+								))}
+							</section>
+						)}
+					</>
+				) : (
+					<>
+						<small>OPERATIONS / RESPONSE</small>
+						<div className="row">
+							<h1>Incident desk</h1>
+							{write && (
+								<button
+									type="button"
+									onClick={() => {
+										location.hash = "#new";
+									}}
+								>
+									New incident
+								</button>
+							)}
+						</div>
+						<div className="stats">
+							{states.map((s) => (
+								<div className="card" key={s}>
+									<small>{s}</small>
+									<h2>{tickets.filter((t) => t.status === s).length}</h2>
+								</div>
+							))}
+						</div>
+						<p>
+							Current page · {tickets.length}{" "}
+							{tickets.length === 1 ? "incident" : "incidents"}
+						</p>
+						<form
+							className="row"
+							onSubmit={(e) => {
+								const data = form(e);
+								run(() =>
+									list(
+										"q=" +
+											encodeURIComponent(String(data.q)) +
+											(data.status ? `&status=${data.status}` : ""),
+										0,
+									),
+								);
+							}}
+						>
+							<input
+								aria-label="Search incidents"
+								placeholder="Search incidents"
+								name="q"
+								defaultValue={new URLSearchParams(filter).get("q") || ""}
+							/>
+							<select
+								aria-label="Filter status"
+								name="status"
+								defaultValue={new URLSearchParams(filter).get("status") || ""}
+							>
+								<option value="">All statuses</option>
+								{states.map((s) => (
+									<option key={s}>{s}</option>
+								))}
+							</select>
+							<button type="submit">Filter</button>
+						</form>
+						{!tickets.length && !busy && (
+							<p className="card">No incidents to display.</p>
+						)}
+						{tickets.map((t) => (
+							<button
+								type="button"
+								className="card row item"
+								key={t.id}
+								onClick={() => {
+									location.hash = `#incidents/${t.id}`;
+								}}
+							>
+								<small>INC-{t.id}</small>
+								<b>{t.title}</b>
+								<span data-level={t.severity}>SEV {t.severity}</span>
+								<span>{t.status}</span>
+							</button>
+						))}
+						<div className="row">
+							<button
+								type="button"
+								disabled={!offset || busy}
+								onClick={() => run(() => list(filter, offset - 10))}
+							>
+								Previous
+							</button>
+							<button
+								type="button"
+								disabled={!more || busy}
+								onClick={() => run(() => list(filter, offset + 10))}
+							>
+								Next
+							</button>
+						</div>
+					</>
+				)}
+			</main>
+		</>
+	);
+}
+createRoot(document.getElementById("root") as HTMLElement).render(<App />);

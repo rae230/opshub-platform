@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opshub
+  namespace: opshub
+spec:
+  ingressClassName: edge-traefik
+  rules:
+    - host: opshub.localhost
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: web
+                port: {number: 8080}

@@ -1,0 +1,127 @@
+import secrets
+
+from fastapi.testclient import TestClient
+
+from app.core.security import hash_password, verify_password
+from app.db.database import SessionLocal, engine
+from app.main import app
+from app.models import User
+
+
+def test_hash():
+    p = secrets.token_hex()
+    h = hash_password(p)
+    assert verify_password(p, h) and not verify_password(p + "x", h)
+
+
+def test_workflow():
+    assert (
+        engine.url.database == "opshub_test"
+        and engine.url.username == "runner"
+        and engine.url.host == "127.0.0.1"
+    )
+    c = TestClient(app, base_url="https://testserver/api/v1/")
+    creds = {
+        "email": secrets.token_hex(6) + "@example.org",
+        "password": secrets.token_hex(),
+    }
+    signup = dict(**creds, full_name="Example")
+    assert c.get("incidents").status_code == 401
+    assert c.post("register", json=signup).status_code == 403
+    c.headers["x-opshub"] = "1"
+    assert c.post("register", json=dict(**signup, role="admin")).status_code == 422
+    user = c.post("register", json=signup).json()
+    assert user["role"] == "viewer" and "hashed_password" not in user
+    assert c.post("register", json=signup).status_code == 409
+    assert c.post("login", json=creds).status_code == 401
+    with SessionLocal.begin() as db:
+        db.get(User, user["id"]).is_active = True
+    assert (
+        c.post("login", json=dict(creds, password=secrets.token_hex())).status_code
+        == 401
+    )
+    assert c.post("login", json=creds).status_code == 200
+    t = {
+        "title": "Disk pressure",
+        "description": "node",
+        "severity": 1,
+        "priority": 2,
+        "assignee": user["id"],
+    }
+    assert c.post("incidents", json=t).status_code == 403
+    assert c.get("audit").status_code == 403
+    old = c.cookies["refresh"]
+    assert c.post("refresh").status_code == 200
+    assert c.cookies["refresh"] != old
+    replay = TestClient(app, headers={"x-opshub": "1"}, cookies={"refresh": old})
+    assert replay.post("/api/v1/refresh").status_code == 401
+    assert c.get("me").status_code == 401
+    with SessionLocal.begin() as db:
+        db.get(User, user["id"]).role = "operator"
+    assert c.post("login", json=creds).status_code == 200
+    assert c.get("audit").status_code == 403
+    assert c.post("incidents", json=dict(t, severity=9)).status_code == 422
+    i = c.post("incidents", json=t).json()["id"]
+    path = f"incidents/{i}"
+    assert c.put(path, json=dict(t, status="archived")).status_code == 409
+    for state in ["investigating", "resolved", "archived"]:
+        assert c.put(path, json=dict(t, status=state)).status_code == 200
+    assert len(c.get(path).json()["timeline"]) == 4
+    assert c.get("incidents?q=disk&status=archived").json()[0]["id"] == i
+    assert c.post("logout").status_code == 200
+    assert c.get("me").status_code == 401
+
+
+def test_admin():
+    assert (
+        engine.url.database == "opshub_test"
+        and engine.url.username == "runner"
+        and engine.url.host == "127.0.0.1"
+    )
+    admin, viewer = [
+        TestClient(
+            app, base_url="https://testserver/api/v1/", headers={"x-opshub": "1"}
+        )
+        for _ in range(2)
+    ]
+    for client in [admin, viewer]:
+        creds = {
+            "email": secrets.token_hex(6) + "@example.org",
+            "password": secrets.token_hex(),
+        }
+        uid = client.post("register", json=dict(**creds, full_name="Member")).json()[
+            "id"
+        ]
+        with SessionLocal.begin() as db:
+            db.get(User, uid).is_active = True
+        if client is admin:
+            with SessionLocal.begin() as db:
+                db.get(User, uid).role = "admin"
+        assert client.post("login", json=creds).status_code == 200
+    path = f"users/{uid}"
+    policy = {"role": "operator", "is_active": False}
+    assert viewer.patch(path, json=policy).status_code == 403
+    assert admin.patch(path, json=policy).status_code == 200
+    assert viewer.get("me").status_code == 401
+    assert viewer.post("login", json=creds).status_code == 401
+    assert admin.get("audit").json()[0]["actor"] != uid
+    assert admin.get("users").status_code == 200
+    assert "opshub_http_seconds" in admin.get("https://testserver/metrics").text
+
+
+def test_auth_backpressure():
+    assert engine.url.database == "opshub_test" and engine.url.username == "runner"
+    from app.core.security import hashing_slot
+
+    with hashing_slot(), hashing_slot():
+        response = TestClient(app).post(
+            "/api/v1/register",
+            headers={"x-opshub": "1"},
+            json={
+                "email": "busy@example.org",
+                "full_name": "Busy",
+                "password": secrets.token_hex(),
+            },
+        )
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "2"

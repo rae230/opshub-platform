@@ -1,0 +1,136 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: log-reader, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: log-reader, namespace: opshub}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: log-reader, namespace: opshub}
+subjects:
+  - {kind: ServiceAccount, name: log-reader, namespace: monitoring}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: log-reader}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: log-pipeline, namespace: monitoring}
+data:
+  config.alloy: |
+    discovery.kubernetes "api" {
+      role = "pod"
+      namespaces {
+        names = ["opshub"]
+      }
+      selectors {
+        role = "pod"
+        label = "app=api"
+      }
+    }
+    loki.source.kubernetes "api" {
+      targets = discovery.kubernetes.api.targets
+      forward_to = [loki.write.local.receiver]
+    }
+    loki.write "local" {
+      external_labels = {service_name = "opshub"}
+      endpoint {
+        url = "http://localhost:3100/loki/api/v1/push"
+      }
+    }
+  loki.yaml: |
+    auth_enabled: false
+    server:
+      http_listen_port: 3100
+    common:
+      path_prefix: /tmp/loki
+      replication_factor: 1
+      ring:
+        instance_addr: 127.0.0.1
+        kvstore:
+          store: inmemory
+      storage:
+        filesystem:
+          chunks_directory: /tmp/loki/chunks
+          rules_directory: /tmp/loki/rules
+    schema_config:
+      configs:
+        - from: 2024-01-01
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+    analytics:
+      reporting_enabled: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: logs, namespace: monitoring}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: logs}
+  template:
+    metadata:
+      labels: {app: logs}
+    spec:
+      serviceAccountName: log-reader
+      securityContext:
+        runAsUser: 10001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: loki
+          image: grafana/loki:3.7.11
+          args: ["-config.file=/config/loki.yaml"]
+          readinessProbe:
+            httpGet: {path: /ready, port: 3100}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext: &security
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+          volumeMounts: &mounts
+            - {name: config, mountPath: /config}
+            - {name: temp, mountPath: /tmp}
+        - name: alloy
+          image: grafana/alloy:v1.23.0
+          args: ["run","--storage.path=/tmp/alloy","/config/config.alloy"]
+          securityContext: *security
+          volumeMounts: *mounts
+          resources:
+            requests: {cpu: 30m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 512Mi}
+        - name: config
+          configMap: {name: log-pipeline}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: logs, namespace: monitoring}
+spec:
+  selector: {app: logs}
+  ports: [{port: 3100}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: logs, namespace: monitoring}
+spec:
+  podSelector:
+    matchLabels: {app: logs}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: grafana}
+      ports: [{port: 3100}]

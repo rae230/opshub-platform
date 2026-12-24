@@ -1,2 +1,48 @@
-# opshub-platform
-Cloud-native IT operations platform built with Kubernetes, Docker, CI/CD and Infrastructure as Code
+# OpsHub Platform
+
+A single-team incident desk with approval-based access, auditable incident transitions and a reproducible operations lab. The application runs in Docker Compose and a local kind cluster. The AWS architecture is a static reference. This is a portfolio implementation with documented limitations.
+
+[Learning guide](LEARNING_GUIDE.md) · [Evidence register](docs/validation-report.md) · [Architecture](docs/architecture.md) · [Actions](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
+
+```mermaid
+flowchart LR
+  Browser --> Web[Nginx and React]
+  Web --> API[FastAPI]
+  API --> DB[(PostgreSQL)]
+  Repo[GitHub] --> CI[Checks and smoke tests]
+  Repo --> Argo[Argo CD]
+  Argo --> Helm[Helm workloads]
+  Helm --> Web
+  Helm --> API
+  Prom[Prometheus] --> API
+  Prom --> Alerts[Alertmanager]
+  Dash[Grafana] --> Prom
+  Dash --> Loki
+  Alloy --> Loki
+```
+
+## Run locally
+Use Ubuntu WSL2, Docker with Compose supporting !override, Python 3.12 with venv, Git, curl and OpenSSL. The preconfigured workspace already has a migrated database and restricted application login. For a **fresh clone**, follow [local setup](docs/local-development.md) through the one-time role and administrator steps first.
+
+From this workspace run
+
+```bash
+cd backend
+docker compose -f docker-compose.yml -f stack.yaml ps
+docker compose -f docker-compose.yml -f stack.yaml up -d --build --wait
+```
+
+Open [the incident desk](http://127.0.0.1:8080). On an initialized database with no administrator run `.venv/bin/python -m app.bootstrap` once in backend. This creates a new identity interactively. Keep an existing administrator if already configured. Never reuse lab credentials. Public registrations await an administrator's approval under People.
+
+## Demonstration
+1. Open a separate browser profile, request access and return to the admin session to activate the new operator.
+2. Sign in as the operator, create an incident, assign it, move it through investigating and resolved, then inspect the timeline after reload.
+3. Compare a viewer session and an operator session. Review the authorization tests under backend/tests.
+4. Follow [Kubernetes access](docs/kubernetes.md), [GitOps reconciliation](docs/gitops.md), [observability](docs/observability.md) and the [failure exercises](docs/runbooks/incidents.md). The two environments have independent data.
+
+## Engineering references
+- [Backend](docs/backend.md), [frontend](docs/frontend.md), [containers](docs/docker.md) and [CI](docs/ci-cd.md)
+- [Security boundaries](docs/security.md), [AWS and cost assumptions](docs/terraform.md), [decisions](docs/architecture-decisions/)
+- [Troubleshooting](docs/troubleshooting.md), [interview questions](docs/interview-preparation.md), [remaining work](PROGRESS.md)
+
+Keep services local. No public TLS, paid cloud deployment, registry publication or production certification is implied.

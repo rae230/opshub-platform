@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: opshub
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/rae230/opshub-platform.git"]
+  destinations:
+    - namespace: opshub
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: apps, kind: Deployment}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opshub
+  namespace: argocd
+spec:
+  project: opshub
+  source:
+    repoURL: https://github.com/rae230/opshub-platform.git
+    targetRevision: feature/opshub-full-platform
+    path: deploy/chart
+    helm:
+      releaseName: opshub
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: opshub
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: api
+      jsonPointers: [/spec/replicas]

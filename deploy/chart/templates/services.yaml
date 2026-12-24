@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opshub
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: database
+data:
+  POSTGRES_HOST: db
+  POSTGRES_DB: opshub
+  POSTGRES_USER: opshub_runtime
+  COOKIE_SECURE: "false"
+---
+{{- range $name, $image := .Values.images }}
+{{- $api := eq $name "api" }}
+{{- $port := ternary 8000 8080 $api }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector: {app: {{ $name }}}
+  ports:
+    - port: {{ $port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+      annotations:
+        opshub.io/release: {{ $.Values.releaseLabel | quote }}
+    spec:
+      serviceAccountName: opshub
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: {{ $image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ $port }}
+          securityContext:
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          {{- if $api }}
+          envFrom:
+            - configMapRef: {name: database}
+            - secretRef: {name: runtime}
+          {{- end }}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: {{ ternary "512Mi" "96Mi" $api }}}
+          startupProbe:
+            httpGet: {path: {{ ternary "/live" "/" $api }}, port: {{ $port }}}
+            periodSeconds: 2
+            failureThreshold: 45
+          readinessProbe:
+            httpGet: {path: {{ ternary "/ready" "/" $api }}, port: {{ $port }}}
+            periodSeconds: 4
+          livenessProbe:
+            httpGet: {path: {{ ternary "/live" "/" $api }}, port: {{ $port }}}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}
+---
+{{ end }}

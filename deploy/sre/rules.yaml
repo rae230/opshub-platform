@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opshub
+  namespace: monitoring
+  labels: {release: monitor}
+spec:
+  groups:
+    - name: opshub
+      interval: 5s
+      rules:
+        - alert: OpsHubUnavailable
+          expr: up{job="opshub"} == 0
+          for: 15s
+          labels: {severity: critical}
+          annotations: {summary: OpsHub service has no accessible metrics endpoint}
+        - alert: OpsHubServerErrors
+          expr: sum(increase(opshub_http_seconds_count{job="opshub-api",status=~"5.."}[1m])) > 3
+          for: 10s
+          labels: {severity: warning}
+          annotations: {summary: Check readiness and API error logs}
+        - alert: OpsHubDrillUnavailable
+          expr: up{job="opshub-drill"} == 0
+          for: 10s
+          labels: {severity: warning}
+          annotations: {summary: Isolated exercise endpoint unavailable}

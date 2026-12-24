@@ -1,0 +1,53 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: failure-probe-
+  namespace: opshub
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: probe
+          image: opshub-api:b857e62
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          volumeMounts:
+            - {name: state, mountPath: /tmp}
+          command:
+            - python
+            - -c
+            - |
+              from pathlib import Path
+              import os, secrets
+              os.environ.update(POSTGRES_HOST="127.0.0.1", POSTGRES_PORT="1", POSTGRES_USER="probe",
+                  POSTGRES_DB="probe",POSTGRES_PASSWORD=secrets.token_hex(32),JWT_SECRET=secrets.token_hex(48))
+              import threading,time,urllib.request,uvicorn
+              threading.Thread(target=uvicorn.run,args=("app.main:app",),daemon=True).start()
+              for attempt in range(30):
+                  try:
+                      assert urllib.request.urlopen("http://localhost:8000/live",timeout=1).status==200
+                      break
+                  except OSError:
+                      time.sleep(1)
+              else:
+                  raise RuntimeError("API not live")
+              marker=Path("/tmp/retry")
+              if not marker.exists():
+                  marker.touch()
+                  os._exit(42)
+              print("Application restarted")
+      volumes:
+        - name: state
+          emptyDir: {}

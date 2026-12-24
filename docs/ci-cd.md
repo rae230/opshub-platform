@@ -1,0 +1,7 @@
+# Verification workflow
+.github/workflows/verify.yml checks the feature branch and pull requests. GitHub-hosted Ubuntu uses read-only contents access and no persisted checkout credentials. Action refs resolve to v6 commit IDs. Gitleaks and Trivy release archives are checksum pinned. The runner creates disposable test credentials. No environment secrets, deployment token or registry writes are required.
+
+Run actionlint at the root. From backend run ruff format --check app tests, ruff check app tests, ruff check --select S app and mypy app in the development environment. Then reproduce the integration and browser commands in local-development.md and docker.md. Inspect each run in GitHub Actions by SHA. A local pass cannot establish hosted success. SBOMs are generated on the runner without artifact upload. The infrastructure job verifies Terraform and Helm. The verification job scans infrastructure with Trivy. GHCR publication is not configured.
+
+## Review and handoff
+SSH was sufficient to push and verify the feature branch. The public Actions API exposes run status. No authenticated PR API or GitHub CLI was available. Open [compare main with the feature branch](https://github.com/rae230/opshub-platform/compare/main...feature/opshub-full-platform?expand=1), confirm base main and head feature/opshub-full-platform, choose Create pull request and include the evidence register and outstanding limitations. Leave merging for the owner.

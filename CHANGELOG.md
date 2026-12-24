@@ -1,0 +1,27 @@
+# Changes
+## Local environment
+Bind PostgreSQL to loopback, protect configuration, pin Linux Node and bootstrap npm reproducibly.
+## API
+Forward migration, pending enrollment, role enforcement, cookie sessions, incident timeline, telemetry and isolated tests.
+## Browser
+React workspace with session refresh, incident forms, timeline, administration and Playwright tests.
+## Packaging
+Non-root application builds, loopback Compose overlay, reverse proxy and isolated stack smoke test.
+## CI
+Replaced vulnerable base packages and added read-only verification workflow, mypy and security gates.
+## AWS reference
+Static Terraform validation, private EKS, RDS, ECR and VPC baseline.
+## Kubernetes
+Single-node Helm workload, dedicated database, policy probe, verified metrics, HPA and rollback.
+## GitOps
+Restricted AppProject and self-healing Helm application. Promote release annotation to gitops-v1.
+### Git rollback
+Restore the initial template annotation after verifying the promotion.
+## SRE
+Add ClusterIP Traefik, Prometheus rules, Grafana dashboard, Loki and Alloy, scoped failure and recovery exercises.
+## Review
+Bound password memory use, restrict API ingress, pin images, harden read-only workloads and fix first-visit session handling.
+## Workspace
+Add portable WSL tasks and debug profiles. Promote reviewed b857e62 application builds to kind.
+## Delivery
+Add authenticated incident deep links, pagination boundary handling, isolated backup rehearsal, architecture, troubleshooting and rebuild guide.

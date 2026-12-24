@@ -1,0 +1,79 @@
+# Evidence · 2026-12-23
+Phase 0, baseline 688ba7c plus environment commit introducing this file.
+
+|Check|Procedure and observation|Status|
+|---|---|---|
+|Resources|df -h /mnt/c 282G free, docker info 16 CPUs and 16701575168 bytes|VERIFIED|
+|Database|docker inspect before and after compose up -d --wait db showed backend_postgres_data retained, healthy, compose port db 5432 returned 127.0.0.1:5432|VERIFIED|
+|Schema|SQLAlchemy read of alembic_version and users on PostgreSQL 17.12 returned 0560b34ef33b and zero users. No pre-start row snapshot. Configured role has superuser.|PARTIALLY VERIFIED|
+|Baseline|.venv/bin/python -m pytest -q produced 3 passed, one Starlette HTTPX deprecation warning|VERIFIED|
+|Linux tools|nvm checksum matched, node -v 24.24.0 and npm -v 11.21.3 in same Linux bin|VERIFIED|
+|History|Gitleaks 8.30.1 git --redact scanned 9 commits, zero detections|VERIFIED|
+|Deployment and CI|No runs yet|NOT TESTED|
+
+## API milestone after 71c8628 · 2026-12-23
+- VERIFIED Git push and ls-remote agreed on 71c8628. Staged Gitleaks found zero leaks.
+- VERIFIED isolated procedure in local-development.md. Six passed in 4.17s, 84% statement coverage including unexercised CLI code, auth and incidents each 94%. Ruff check app tests passed.
+- VERIFIED alembic upgrade head and alembic check on isolated and development PostgreSQL. No new operations detected. Development advanced to 16b8fa6f65ae and users remained at zero.
+- VERIFIED app.runtime_role on temporary and explicitly approved development databases. SQL privilege checks showed no superuser, no event deletion, user insertion permitted. TestClient GET /ready returned 200 on development.
+- PARTIALLY VERIFIED independent agent code review flagged open enrollment, bootstrap, timestamps, Argon2 load and refresh races. First three corrected. See security.md for residual risks. No human security audit.
+
+## UI after df7e391 · 2026-12-23
+- VERIFIED backend remote df7e391 by ls-remote after staged Gitleaks reported zero detections.
+- VERIFIED npm run lint and npm run build in frontend. Biome clean, strict TypeScript and Vite bundle succeeded. Initial npm install audit reported zero findings.
+- VERIFIED bash scripts/browser.sh. Two Chromium tests passed in 3.8s after correcting ambiguous status selector. Short-password validity, registration, administrator bootstrap and approval, operator login, create, investigate and timeline after reload used real FastAPI and temporary PostgreSQL.
+- NOT TESTED cross-tab expiry, other browsers, visual accessibility audit.
+
+## Compose after 6b426bf · 2026-12-23
+- VERIFIED UI remote 6b426bf by ls-remote, staged Gitleaks zero detections.
+- VERIFIED docs/docker.md up and ps returned healthy web, api and db. HTTP GET / 200 and /api/v1/me without cookies 401. Both application image users 10001:10001. Docker stats sample API 66.45 MiB, web 4.602 MiB, DB 53.2 MiB.
+- VERIFIED bash scripts/stack-test.sh built isolated stack, both Playwright tests passed in 2.3s and SQL confirmed one investigating incident after API restart. No development data used.
+- NOT TESTED isolated database restart, digest reproducibility or image CVEs.
+
+## CI and image remediation after 0b3a5e4 · 2026-12-23
+- VERIFIED remote 0b3a5e4, staged Gitleaks zero detections. actionlint 1.7.12 returned zero. Ruff checked 17 formatted files and security rules passed. mypy checked 14 app files with no issues using the Pydantic plugin.
+- VERIFIED Trivy 0.77.0 image --scanners vuln --severity HIGH,CRITICAL originally returned 53 API and 9 web package findings. Python Alpine and apk upgrades reduced both to zero on smoke images. CycloneDX generated under ignored .tools. Trivy fs on backend/requirements.txt returned zero high/critical. This threshold excludes lower severities.
+- VERIFIED repeat stack-test.sh on Alpine, 2 passed in 2.9s and incident retained after API restart.
+- NOT TESTED hosted workflow at authoring time.
+
+## AWS reference after 0874880 · 2026-12-23
+- VERIFIED both deployed Compose application scans zero high/critical. Remote 0874880 verified. GitHub run 51426145890 passed Python, history and browser build steps at last check.
+- VERIFIED Terraform 1.17.3 fmt -recursive -check, init -backend=false (signed AWS 6.75.0), validate returned configuration valid after allowing local provider socket.
+- PARTIALLY VERIFIED Trivy config infra found AWS-0178 medium and AWS-0133 low. Retained as documented gaps in this undeployed reference. No high or critical findings.
+- NOT TESTED AWS plan, deployment and recovery.
+
+## Kubernetes after 8dc070e · 2026-12-23
+- VERIFIED hosted [0874880](https://github.com/rae230/opshub-platform/actions/runs/51426145890) and [8dc070e](https://github.com/rae230/opshub-platform/actions/runs/51426656161) completed success via public GitHub API. Remote 8dc070e verified.
+- VERIFIED kind v0.33.0 node v1.37.0 Ready, Helm v4.3.3 lint and render passed. Single-platform import recovered from missing multi-arch digest. DB PVC 1 GiB Bound, migration completed, api and web ready. Port-forward GET / 200, anonymous /api/v1/me 401.
+- VERIFIED kindnet web to db initially connected then denied after policy propagation. scripts/lab-policy.sh passed, API to db and web to API allowed. Service account cannot get secrets. Two API pods Ready after manual scale. Helm revision 2 upgrade, revision 3 rollback to 1, revision 4 HPA. Pinned kubelet DNS and certificate fixed missing IP SAN. kubectl top nodes 341m CPU, 1066 MiB, HPA read 3% / 70%. Automatic scale-out under load NOT TESTED.
+- VERIFIED scripts/lab-browser.sh both tests passed in 3.0s. StatefulSet rollout restart followed by SQL count 1 incident on retained PVC.
+
+## GitOps after 8d6a45a · 2026-12-23
+- VERIFIED remote 8d6a45a and Argo CD v3.6.7 on kind. Seven controller and supporting pods Ready. Application reported Synced Healthy 8d6a45a Succeeded. Patching the web release annotation produced OutOfSync Progressing then Synced Healthy with initial restored. Helm lint and render produced gitops-v1 on both Deployments.
+
+- VERIFIED GitOps commit 3e29f63 produced gitops-v1 on both deployments, Progressing followed by Synced Healthy Succeeded at exactly that revision. Returning the value to initial via a new commit to exercise Git rollback.
+
+## Operations · 2026-12-23 after 335d975
+- VERIFIED Git rollback at 335d975 Synced Healthy and initial on both deployments. Hosted workflows 51427914141, 51428119114 and 51428366137 completed success. Latest branch reference checked with ls-remote.
+- VERIFIED Traefik chart 43.3.1 ClusterIP, corrected ingress class edge-traefik. Loopback Host opshub.localhost returned 200 for root, 401 for anonymous /api/v1/me.
+- VERIFIED kube-prometheus-stack 96.9.4. Prometheus API returned up=1 for three API replicas. Grafana 13.4.1 monitor-check.py returned nonempty data for all six panels and a Loki stream after warm-up. Loki 3.7.11, Alloy 1.23.0. Node sample 827m CPU and 4444 MiB.
+- VERIFIED fixed chart default null receiver conflict. scripts/drill.sh observed Alertmanager active count 0 to 1 to 0. Job failure-probe-j2v6l restarted once and reached /live 200. db-drill.sh yielded five 200, five 503, five 200.
+- NOT TESTED external notifications, long-window SLO and backup restoration.
+
+## Hardening after ec827dd · 2026-12-23
+- VERIFIED Gitleaks git --redact 18 commits before operations commit, zero leaks. Remote ec827dd matched. Independent agent source review identified Argon2 concurrency, first-visit errors, cookie scope, probe ambiguity and DB health shell quoting. The review did not include a stress test or human security audit.
+- VERIFIED pytest --cov=app 7 passed, 84% statements, security helper 100%. Ruff, mypy, npm lint and build passed. NetworkPolicy and six dashboard queries rechecked. Trivy config --severity HIGH,CRITICAL found two KSV-0014 and one DS-0011 initially. Read-only mounts and explicit COPY destination corrected them. Repeated deploy, rendered chart and both Dockerfiles returned zero high/critical.
+- FAILED one isolated persistence run after changing the Compose DB digest during the run caused a new port. Added no-recreate after API restart.
+- VERIFIED clean rerun of scripts/stack-test.sh, pinned images, two passed in 2.5s and incident retained after API restart.
+
+## Workspace and image promotion after b857e62 · 2026-12-23
+- VERIFIED Git remote b857e62. Docker rebuilt API and web without replacing development PostgreSQL. Both healthy, Trivy high/critical exit code zero, CycloneDX regenerated and single-platform import successful. Helm lint and render selected b857e62.
+- PARTIALLY VERIFIED VS Code CLI 1.151.1. Parsed opshub.code-workspace JSON, bash -n validated all four task commands and executed frontend build task successfully. Interactive debugger and extensions NOT TESTED.
+
+## Final review and reproduction
+- VERIFIED 2026-12-23 remote 435e8a7. A temporary fresh GitHub clone at that revision installed a new venv, passed pip check, Ruff, mypy, Alembic, 7 backend tests (84% coverage), npm ci, audit, lint, build and 2 packaged Playwright tests in 2.4s. SQL confirmed persistence after API restart. No clone changes reported.
+- VERIFIED 2026-12-23 synthetic scripts/restore-test.sh recovered one fixture and revision 16b8fa6f65ae into a second disposable database. HPA scaled from one to three Ready API replicas at 190%/70% under a bounded liveness workload. Chromium through Traefik successfully signed in and out with the synthetic operator. Dashboard overflow at 375px was zero. Argo reported Synced Healthy 435e8a7.
+- VERIFIED 2026-12-24 GitHub Actions runs [ec827dd](https://github.com/rae230/opshub-platform/actions/runs/51429680070), [b857e62](https://github.com/rae230/opshub-platform/actions/runs/51430331209) and [435e8a7](https://github.com/rae230/opshub-platform/actions/runs/51430515234) completed successfully.
+- VERIFIED 2026-12-24 existing Compose containers restarted on retained backend_postgres_data. All healthy. scripts/browser.sh passed 2 tests in 4.1s with the navigation changes.
+- BLOCKED authenticated pull request creation. GitHub CLI and API authentication unavailable. GHCR publishing NOT TESTED. No AWS deployment authorized.
+- VERIFIED 2026-12-24 delivery revision after 435e8a7. Ruff and mypy clean, Alembic no drift, pytest 7 passed in 4.79s with 84% coverage. Biome and tsc/Vite passed. Packaged Playwright 2 passed in 2.9s including authenticated deep link reload and signed-out protection. SQL confirmed retained incident. Web ui-cb24d68804 built, scanned zero high/critical and imported. Helm lint, rendered Trivy, actionlint, Terraform validate and policy tests passed. Gitleaks full history 21 commits zero detections before commit.
