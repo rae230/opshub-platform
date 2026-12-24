@@ -64,4 +64,4 @@ See the [implementation report](docs/implementation-report.md) for the verified 
 - [Security boundaries](docs/security.md), [AWS and cost assumptions](docs/terraform.md), [decisions](docs/architecture-decisions/)
 - [Troubleshooting](docs/troubleshooting.md), [interview questions](docs/interview-preparation.md), [remaining work](PROGRESS.md)
 
-Keep services local. No public TLS, paid cloud deployment, registry publication or production certification is implied.
+Keep services local. The staging images are publicly readable on GHCR. The running services remain local. See [registry delivery and rollback](docs/gitops.md#verified-release-and-recovery). No paid cloud deployment or production certification is implied.

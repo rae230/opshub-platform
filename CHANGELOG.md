@@ -44,3 +44,7 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Added monitoring for staging targets, latency and budget burn.
 - Hardened logout and request validation. Expanded negative tests and checked legacy account migration.
 - Verified a fresh clone, recovery drills and feature-branch GitHub Actions. Documented residual risks and registry prerequisites.
+
+## 2026-12-24 · V2.9
+
+- Promoted the GHCR API and web manifests for 59fb5df through pinned staging GitOps. Retained the previous offline release for controlled rollback.
