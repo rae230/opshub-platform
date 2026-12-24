@@ -1,0 +1,9 @@
+# Staging-only PostgreSQL image maintenance
+
+Use the repository root, the dedicated kind-opshub-lab context and namespace opshub-staging. Confirm the PVC name and its underlying volume, record the current image digest and check extensions, collation and server version. Pause staging writes. This procedure causes a brief database interruption. Do not use it for development or a PostgreSQL major upgrade.
+
+1. Build with `docker build -t opshub-postgres:hardened database`. Check the Dockerfile and updated packages. Stop on scan failures.
+2. With umask 077 create a unique private backup directory outside Git. Run `kubectl -n opshub-staging exec db-0 -- pg_dump -U owner -Fc opshub > "$backup/backup.dump"` after setting backup to that directory. The dump contains sensitive application data. Protect it separately from access to the cluster.
+3. Rehearse restoring the dump into a new network-isolated disposable PostgreSQL container using that image and fresh credentials. Use `pg_restore --no-owner --no-acl --exit-on-error`. Verify the schema revision and row counts without displaying user records. This tests data recovery only. The runtime role, grants and credentials require separate provisioning during disaster recovery.
+4. After a successful rehearsal run `bash scripts/staging-postgres.sh`. The script checks exact version equality, imports and scans the node manifest, patches only the staging image and pull policy, waits for readiness and compares volume and image IDs. Keep the imported image available on the node.
+5. Run `bash scripts/staging-browser.sh --smoke`. If readiness fails, preserve storage, inspect events and stop further promotions. Only after checking data compatibility, restore the recorded image and pull policy through the StatefulSet. Do not recreate the PVC or restore over the original database.

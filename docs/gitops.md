@@ -40,11 +40,16 @@ Use the existing single-node kind lab only. From the repository root export KUBE
 ```bash
 bash scripts/staging-images.sh
 bash scripts/staging-db.sh            # once, empty namespace only
-bash scripts/staging-sync.sh c1a8896 lab-v1
+bash scripts/staging-sync.sh ab60e9d lab-v3
 bash scripts/staging-browser.sh       # once, empty accounts only
-bash scripts/staging-sync.sh c1a8896 lab-v2
-bash scripts/staging-sync.sh c1a8896 lab-v1
+bash scripts/staging-browser.sh --smoke   # repeatable
 kubectl -n argocd get applications
 ```
 
-The browser exercise generates two synthetic accounts and stores passwords only under ignored .tools with mode 600. It terminates TLS on loopback for the test, pins a temporary certificate in Chromium and closes the listener on exit. The cluster web service speaks HTTP internally. The last two syncs change and restore the pod template annotation at a fixed revision. This tests rollout mechanics without changing binaries. The staging Application stays pinned until explicitly synced again. Do not mix this overlay with the registry promotion procedure.
+The browser exercise generates two synthetic accounts and stores passwords only under ignored .tools with mode 600. It terminates TLS on loopback for the test, pins a temporary certificate in Chromium and closes the listener on exit. The cluster web service speaks HTTP internally. For the verified rollback exercise, retain both local image pairs. Sync c1a8896 lab-v1 to restore the previous digests and ab60e9d lab-v3 to re-promote. Check the image IDs and repeat the smoke command after each sync. Never run bootstrap against an existing staging database. The staging Application stays pinned until explicitly synced again. Do not mix this overlay with the registry promotion procedure.
+
+### Rebuild and import a local release
+
+From root run `EXPORT_CI_IMAGES=1 bash scripts/stack-test.sh` with the project Node environment active. This produces opshub-api:ci and opshub-web:ci. Import both with the docker image save and ctr pipeline in kubernetes.md, substituting those tags. Use `docker exec opshub-lab-control-plane ctr -n k8s.io images ls` to find the linux/amd64 manifest digest for each imported tag. The local Docker image ID can differ from that digest. Keep the localhost repository names and update deploy/chart/values-local-staging.yaml with the corresponding manifest digests if different. Run `bash scripts/staging-images.sh` to bind them locally. Verify both manifests, scan, commit and push. Pass that reviewed commit to staging-sync.sh in place of the example SHA if the digests changed. A fresh clone alone does not include the historical images.
+
+The separate database is outside Argo management. The first-install Job in deploy/migrate.yaml uses the historical API image for schema 16b8fa6f65ae. Ensure it is present before bootstrap. The current staging database was subsequently upgraded using the [database maintenance procedure](runbooks/staging-database.md). Never reapply deploy/db.yaml over that StatefulSet as it would restore the old image.
