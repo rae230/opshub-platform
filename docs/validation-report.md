@@ -114,3 +114,6 @@ Phase 0, baseline 688ba7c plus environment commit introducing this file.
 ### 2026-12-24 • Local staging from e9e4724
 - VERIFIED GitHub REST runs 51577851441 and 51578360925 succeeded for 6ae2825 and e9e4724 respectively, both publish jobs skipped. GHCR publication BLOCKED without repository API access.
 - VERIFIED scripts/staging-db.sh created a restricted namespace, separate Bound PVC and secrets. Migration completed. scripts/staging-images.sh matched containerd manifests to local digest references. scripts/check-environments.sh and Kubernetes staging server dry run passed. Live sync pending.
+
+- VERIFIED c1a8896 staging synced through Argo CD. scripts/staging-browser.sh passed two Chromium tests in 4.5s over loopback HTTPS including Secure, HttpOnly, Strict and path checks on both cookies. Staging API connected to its own database while TCP to db.opshub.svc was denied. Distinct bound PVs verified.
+- VERIFIED scripts/staging-sync.sh c1a8896 lab-v2 then lab-v1 completed both rollouts, each Synced Healthy Succeeded and each with one incident retained. Release annotation rollback only. GHCR image rollback NOT TESTED.

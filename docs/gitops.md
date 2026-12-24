@@ -32,3 +32,19 @@ Development stays in opshub with automatic sync. deploy/gitops-staging.yaml defi
    ```
 3. Review the PR and rendered changes. After merge and prerequisite verification, apply deploy/gitops-staging.yaml in the intended context. In Argo CD review the diff and manually sync opshub-staging without pruning. Verify the revision, deployment readiness and HTTPS login. Secure cookies require HTTPS.
 4. For rollback, restore the previous known-good pair through a reviewed PR, check schema compatibility, then manually sync and repeat health checks. Do not roll back storage. The initial empty pair is not a rollback target.
+
+## Local staging without registry permissions
+
+Use the existing single-node kind lab only. From the repository root export KUBECONFIG="$PWD/.tools/kubeconfig". Check the context is kind-opshub-lab. The offline overlay uses localhost references and pull policy Never. Preload the matching amd64 manifests into containerd as described in docs/kubernetes.md. Check the digests in deploy/chart/values-local-staging.yaml. A different build requires new reviewed digest references. Ensure the migration image matches the API before bootstrap.
+
+```bash
+bash scripts/staging-images.sh
+bash scripts/staging-db.sh            # once, empty namespace only
+bash scripts/staging-sync.sh c1a8896 lab-v1
+bash scripts/staging-browser.sh       # once, empty accounts only
+bash scripts/staging-sync.sh c1a8896 lab-v2
+bash scripts/staging-sync.sh c1a8896 lab-v1
+kubectl -n argocd get applications
+```
+
+The browser exercise generates two synthetic accounts and stores passwords only under ignored .tools with mode 600. It terminates TLS on loopback for the test, pins a temporary certificate in Chromium and closes the listener on exit. The cluster web service speaks HTTP internally. The last two syncs change and restore the pod template annotation at a fixed revision. This tests rollout mechanics without changing binaries. The staging Application stays pinned until explicitly synced again. Do not mix this overlay with the registry promotion procedure.

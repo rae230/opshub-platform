@@ -29,6 +29,13 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await credentials("lead@example.org");
 	await click("Sign in");
 	await click("People");
+	if (process.env.STAGING_PIN) {
+		const cookies = await page.context().cookies();
+		for (const name of ["access", "refresh"]) {
+			const c = cookies.find(item => item.name === name);
+			expect(c?.secure && c.httpOnly && c.sameSite === "Strict" && c.path === "/api/v1").toBe(true);
+		}
+	}
 	const member = page.locator("form").filter({ hasText: "Member" });
 	await member.getByLabel("Active").check();
 	await member.getByLabel("Role").selectOption("operator");
