@@ -170,3 +170,19 @@ def test_recovery_disabled(monkeypatch):
     assert viewer.get("operations/recovery").status_code == 403
     assert operator.get("operations/recovery").json()["reason"]
     assert operator.get("operations/recovery/preview").status_code == 424
+
+
+def test_release_rejects_unscoped_inputs(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "REHEARSAL_ENABLED", False)
+    operator, _ = account("operator")
+    viewer, _ = account("viewer")
+    assert viewer.get("operations/release").status_code == 403
+    assert operator.get("operations/release").status_code == 424
+    for data in (
+        {"action": "deploy", "namespace": "opshub"},
+        {"action": "scale", "replicas": 4},
+        {"action": "promote", "image": "other"},
+    ):
+        assert operator.post("operations/release/preview", json=data).status_code == 422

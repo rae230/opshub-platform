@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from threading import Event as Stop
@@ -17,7 +18,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app import checks, recovery
+from app import checks, recovery, rollout
 from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
@@ -88,6 +89,67 @@ def submit(db, actor, key, target, payload):
             "Request key already used or another operation is active for this target.",
         ) from None
     return {"id": job.id}
+
+
+class Release(Command):
+    change: rollout.Change
+    generation: int
+    uid: UUID
+
+
+@router.get("/release")
+def release_status(actor: Actor):
+    require(actor, writers)
+    try:
+        with rollout.client() as session:
+            obj = rollout.read(session)
+            return {
+                **rollout.state(obj),
+                "ready": rollout.ready(obj),
+                "current": rollout.CURRENT,
+                "previous": rollout.PREVIOUS,
+            }
+    except ValueError as exc:
+        raise HTTPException(424, str(exc)) from None
+
+
+@router.post("/release/preview")
+def release_preview(change: rollout.Change, actor: Actor):
+    require(actor, writers)
+    try:
+        with rollout.client() as session:
+            return rollout.plan(rollout.read(session), change)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/release")
+def release_request(data: Release, actor: Actor, db: DB):
+    require(actor, writers)
+    previous = db.get(Operation, str(data.key))
+    if previous:
+        if (
+            previous.requester == actor.id
+            and previous.target == "rehearsal/web"
+            and previous.payload["action"] == data.change.action
+            and previous.payload["before"]["uid"] == str(data.uid)
+            and previous.payload["before"]["generation"] == data.generation
+            and data.change.replicas
+            == (
+                previous.payload["after"]["replicas"]
+                if data.change.action == "scale"
+                else None
+            )
+        ):
+            return {"id": previous.id}
+        raise HTTPException(409, "Request key already used.")
+    plan = release_preview(data.change, actor)
+    if (
+        plan["before"]["uid"] != str(data.uid)
+        or plan["before"]["generation"] != data.generation
+    ):
+        raise HTTPException(409, "Deployment changed. Refresh and preview again.")
+    return submit(db, actor, data.key, "rehearsal/web", plan)
 
 
 class RecoveryRequest(Command):
@@ -310,6 +372,36 @@ def verify_local(key):
             record(db, job, job.requester, "succeeded", "All local checks passed")
 
 
+def observe_release(key):
+    # No database transaction or mutation authority is held while waiting.
+    with SessionLocal() as db:
+        job = db.get(Operation, key)
+        if not job or job.state != "running":
+            return
+    outcome = "failed"
+    message = (
+        "Rollout unverified. Inspect the rehearsal Deployment before another change."
+    )
+    try:
+        with rollout.client() as session:
+            deadline = time.monotonic() + 80
+            while time.monotonic() < deadline:
+                obj = rollout.read(session)
+                if not rollout.applied(obj, job):
+                    break
+                if rollout.ready(obj):
+                    outcome = "succeeded"
+                    message = "Verified image, generation and available replica count in opshub-rehearsal."
+                    break
+                time.sleep(1)
+    except (ValueError, KeyError, TypeError):
+        pass
+    with SessionLocal.begin() as db:
+        job = db.get(Operation, key, with_for_update=True)
+        if job and job.state == "running":
+            record(db, job, job.requester, outcome, message)
+
+
 def work_once():
     # A crashed worker can only leave a claim. All local effects and the final
     # transition commit together. External side effects need separate reconciliation.
@@ -334,6 +426,7 @@ def work_once():
         key = job.id
         local = job.target == "checks/local"
         record(db, job, job.requester, "running", "Worker claimed request")
+    observe = False
     if local:
         verify_local(key)
         return True
@@ -368,6 +461,26 @@ def work_once():
                 "blocked",
                 "Request or approval permissions changed",
             )
+        elif job.target == "rehearsal/web":
+            try:
+                rollout.start(job)
+            except (ValueError, KeyError, TypeError):
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "failed",
+                    "Release not confirmed. Check generation, session and actual state before retrying.",
+                )
+            else:
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "running",
+                    "Waiting for the Deployment controller to report availability",
+                )
+                observe = True
         else:
             try:
                 with db.begin_nested():
@@ -384,6 +497,8 @@ def work_once():
                 )
             else:
                 record(db, job, owner.id, "succeeded", result)
+    if observe:
+        observe_release(key)
     return True
 
 

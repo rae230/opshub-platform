@@ -19,3 +19,9 @@ This recovery strategy covers transactional local effects. A remote action requi
 ## Active jobs
 
 The Operations page opens a bounded server-sent events stream during queued or running work. Each snapshot opens a short database session, rechecks the access token, actor role and ownership, and closes the session before yielding. An idle or interrupted stream returns to normal authenticated requests. The fixed verification pipeline records each transition separately. Its read-only stages can safely repeat after recovery and require no second approver. Cancellation cannot reverse a completed step.
+
+## Isolated rollout and logical recovery
+
+An approved rollout can only target web in opshub-rehearsal. The worker checks ownership and approval, rebuilds the plan, compares the UID and generation, then issues a conditional patch. A request annotation reconciles an interrupted write. Availability checking uses a separate read after the write and does not hold a database transaction. A failed or ambiguous rollout requires inspection. The controller never mutates an Argo CD application. See [rehearsal setup](../runbooks/rehearsal.md).
+
+The recovery adapter writes to a separate database with append-only privileges. It uses operation UUIDs to reconcile a previous remote commit. An updated incident or comment invalidates an earlier backup preview. See [scope and limits](../runbooks/incident-archives.md).

@@ -35,3 +35,5 @@ See the [validation register](docs/validation-report.md) for verification result
 V3.7 partial · The queue supports reviewed Helm versions with audit, cancellation, retries of interrupted local work and result checks. Remote provider reconciliation and streaming remain open.
 
 V3.5 · Reviewed incident backup and isolated restoration verified. Full database recovery, scheduling and live cutover remain outside the browser. See [the archive runbook](docs/runbooks/incident-archives.md).
+
+V3.3 · The [rehearsal workflow](docs/runbooks/rehearsal.md) is isolated from Argo CD. No production, development or staging control-plane write access is granted. Keep reviewed Git changes and promotion of the queue-capable API separate.

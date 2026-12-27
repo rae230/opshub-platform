@@ -72,3 +72,4 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Add a durable PostgreSQL queue and administrator review for versioned Helm values. Upgrade through 91ac4ea13d02 before starting this API.
 - Stream operation progress and run a fixed local verification pipeline on explicitly enabled source checkouts.
 - Add approved logical incident archives and verified restoration to a separate PostgreSQL database.
+- Deploy, scale, restart, roll back and promote a reviewed web image pair through a dedicated local rehearsal namespace with independent approvals.

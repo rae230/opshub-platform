@@ -15,7 +15,7 @@ from unittest.mock import patch
 from app.bootstrap import bootstrap
 with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app.bootstrap.getpass',return_value=os.environ['TEST_LOGIN']):
  bootstrap()
-if os.getenv("OPSHUB_TEST_RECOVERY")=="1":
+if os.getenv("OPSHUB_TEST_RECOVERY")=="1" or os.getenv("OPSHUB_ROLLOUT_TEST")=="1":
  from app.db.database import SessionLocal,engine
  from app.models import User
  from app.core.security import hash_password

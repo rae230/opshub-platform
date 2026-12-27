@@ -336,3 +336,53 @@ if (process.env.OPSHUB_TEST_RECOVERY === "1") {
 		}
 	});
 }
+
+if (
+	process.env.OPSHUB_ROLLOUT_TEST === "1" &&
+	!process.env.STACK_URL &&
+	process.env.REHEARSAL_ENABLED === "true"
+) {
+	test("approved rehearsal web deployment lifecycle", async ({ page }) => {
+		test.setTimeout(480000);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		async function login(email) {
+			await page.getByLabel("Email").fill(email);
+			await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+			await click("Sign in");
+		}
+		page.on("dialog", (dialog) => dialog.accept());
+		await page.goto("/");
+		for (const action of [
+			"deployment",
+			"scaling",
+			"restart",
+			"rollback",
+			"promotion",
+			"scaling",
+		]) {
+			await login("archive@example.org");
+			await click("Deployment centre");
+			if (action === "deployment")
+				await expect(
+					page.getByText("0 available", { exact: true }),
+				).toBeVisible();
+			await click(`Preview ${action}`);
+			await click("Request change");
+			await expect(page.getByText("pending", { exact: true })).toBeVisible();
+			await click("Sign out");
+			await login("lead@example.org");
+			await click("Operations");
+			const job = page
+				.getByRole("article")
+				.filter({ hasText: "rehearsal/web" })
+				.first();
+			await job.getByRole("button", { name: "Approve" }).click();
+			await expect(job.getByText("succeeded", { exact: true })).toBeVisible({
+				timeout: 100000,
+			});
+			await expect(job.getByText(/Verified image/)).toBeVisible();
+			await click("Sign out");
+		}
+	});
+}
