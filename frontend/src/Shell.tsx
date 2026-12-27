@@ -1,6 +1,8 @@
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	ShieldCheck,
+	Database,
 	Server,
 	GitBranch,
 	ScrollText,
@@ -43,6 +45,7 @@ export function Shell({
 		{ id: "services", label: "Service catalogue", icon: Activity },
 		{ id: "runs", label: "CI/CD Studio", icon: Workflow },
 		{ id: "images", label: "Container registry", icon: Package },
+		{ id: "checks", label: "Security centre", icon: ShieldCheck },
 		...(role === "viewer"
 			? []
 			: [
@@ -53,6 +56,7 @@ export function Shell({
 		...(role === "admin"
 			? [
 					{ id: "people", label: "People", icon: Users },
+					{ id: "database", label: "Database manager", icon: Database },
 					{ id: "audit", label: "Audit history", icon: ClipboardList },
 				]
 			: []),

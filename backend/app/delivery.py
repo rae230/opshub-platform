@@ -11,7 +11,8 @@ from fastapi import APIRouter, HTTPException
 from app.auth import DB, Actor
 
 router = APIRouter(prefix="/api/v1/delivery")
-RUNS = "https://api.github.com/repos/rae230/opshub-platform/actions/workflows/verify.yml/runs"
+ACTIONS = "https://api.github.com/repos/rae230/opshub-platform/actions"
+RUNS = f"{ACTIONS}/workflows/verify.yml/runs"
 ACCEPT = (
     "application/vnd.oci.image.index.v1+json, "
     "application/vnd.docker.distribution.manifest.v2+json, "
@@ -78,6 +79,58 @@ def registry(client: httpx.Client) -> list[dict]:
     return images
 
 
+GATES = {
+    "verify": (
+        "Verify tools and scan history",
+        "Python quality and database integration",
+        "Dependency and image gates",
+    ),
+    "infrastructure": ("Static validation without AWS credentials", "Helm validation"),
+}
+
+
+def checks(client: httpx.Client) -> list[dict]:
+    runs = (
+        client.get(
+            RUNS,
+            params={
+                "branch": "main",
+                "event": "push",
+                "status": "completed",
+                "per_page": 1,
+            },
+        )
+        .raise_for_status()
+        .json()["workflow_runs"]
+    )
+    if not runs:
+        return []
+    run = runs[0]
+    run_id = int(run["id"])
+    attempt = int(run["run_attempt"])
+    jobs = (
+        client.get(f"{ACTIONS}/runs/{run_id}/attempts/{attempt}/jobs")
+        .raise_for_status()
+        .json()["jobs"]
+    )
+    results = {
+        (job["name"], step["name"]): step["conclusion"]
+        for job in jobs
+        for step in job.get("steps", [])
+    }
+    return [
+        {
+            "id": run_id,
+            "attempt": attempt,
+            "sha": revision(run["head_sha"]),
+            "gate": gate,
+            "state": results.get((job, gate)) or "unreported",
+        }
+        for job, gates in GATES.items()
+        for gate in gates
+    ]
+
+
 class Snapshot:
     """Coalesce simultaneous reads and throttle failures per process."""
 
@@ -94,7 +147,7 @@ class Snapshot:
         try:
             if monotonic() >= self.until:
                 self.rows = None
-                self.until = monotonic() + 130
+                self.until = monotonic() + 300
                 try:
                     with httpx.Client(
                         timeout=4, trust_env=False, follow_redirects=False
@@ -114,18 +167,22 @@ class Snapshot:
             if self.rows is None:
                 raise HTTPException(
                     424,
-                    f"{self.reason} Retry after 130 seconds.",
+                    f"{self.reason} Retry after five minutes.",
                 )
             return self.rows
         finally:
             self.lock.release()
 
 
-sources = {"runs": Snapshot(workflows), "images": Snapshot(registry)}
+sources = {
+    "runs": Snapshot(workflows),
+    "images": Snapshot(registry),
+    "checks": Snapshot(checks),
+}
 
 
 @router.get("/{source}")
-def delivery(source: Literal["runs", "images"], actor: Actor, db: DB):
+def delivery(source: Literal["runs", "images", "checks"], actor: Actor, db: DB):
     # Release the read transaction before waiting for external services.
     db.close()
     return sources[source].read()

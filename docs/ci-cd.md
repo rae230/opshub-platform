@@ -25,6 +25,8 @@ For promotion, confirm cluster pull access to both digests first. Private packag
 
 After signing in, open CI/CD Studio to inspect recent Verify runs. The links open the corresponding GitHub run. Container registry resolves the latest successful main push through Actions and checks both commit tags with GHCR HEAD requests. A missing tag fails the check. A published digest is not proof of deployment or provenance.
 
-The API needs outbound HTTPS to api.github.com and ghcr.io. It uses fixed destinations, no redirects, four-second HTTP timeouts, anonymous pull scope and a 130-second cache per source per worker, including failures. Shared NAT or multiple workers can still exhaust GitHub's anonymous rate limit. No account token is required. The browser receives selected public fields only. There is no manual dispatch trigger or GUI publication credential.
+The API needs outbound HTTPS to api.github.com and ghcr.io. It uses fixed destinations, no redirects, four-second HTTP timeouts, anonymous pull scope and a 300-second cache per source per worker, including failures. Shared NAT or multiple workers can still exhaust GitHub's anonymous rate limit. No account token is required. The browser receives selected public fields only. There is no manual dispatch trigger or GUI publication credential.
 
 Run OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh to include real provider checks. The regular suite stays independent of external network availability.
+
+Security centre queries the latest completed main push, including failed runs. It selects five workflow steps by exact job and step name from that run attempt. A missing step is unreported. These are step outcomes only. Follow the run link to inspect individual tools. The five-minute cache limits the combined anonymous request rate of all three delivery views to approximately 48 GitHub API calls per hour per continuously active worker.

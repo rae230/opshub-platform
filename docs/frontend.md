@@ -26,3 +26,5 @@ Press Ctrl+K or Command+K to find a page or start an incident. Pick a status car
 Open Service catalogue and select Check again to query the API worker and database. Expand Technical details for measurement scope. Learning centre has thirteen expandable guides. Administrators can review the most recent 100 events under Audit history and follow incident links. Review the confirmation before changing access in People. A successful change revokes that user's sessions.
 
 See [workspace boundaries](architecture-decisions/004-workspace.md). The pinned release predates these changes. Use a source build for this walkthrough.
+
+Database manager is administrator-only. It reports the current PostgreSQL database size, connection count, cumulative deadlocks, statistics reset time, recovery state and transaction mode from a fixed read query. Statistics do not prove backup recoverability. Use the recovery runbooks for an isolated restore.

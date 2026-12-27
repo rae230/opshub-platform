@@ -45,6 +45,7 @@ def test_workflow():
     assert c.post("login", json=creds).status_code == 200
     snapshot = c.get("services").json()
     assert c.get("lab/development/logs").status_code == 403
+    assert c.get("database").status_code == 403
     assert set(snapshot) == {"postgres_major", "requests", "server_errors", "mean_ms"}
     assert snapshot["postgres_major"] >= 17
     assert snapshot["requests"] > 0 and snapshot["mean_ms"] >= 0
@@ -124,6 +125,9 @@ def test_admin():
     assert viewer.post("login", json=creds).status_code == 401
     assert admin.get("audit").json()[0]["actor"] != uid
     assert admin.get("users").status_code == 200
+    stats = admin.get("database").json()
+    assert stats["bytes"] > 0 and stats["connections"] >= 1
+    assert stats["recovering"] is False
     assert "opshub_http_seconds" in admin.get("https://testserver/metrics").text
 
 

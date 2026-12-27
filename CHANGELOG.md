@@ -67,3 +67,4 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Expose an authenticated worker and database snapshot at GET /api/v1/services.
 - Inspect public Verify runs and GHCR digests for the latest successful main push.
 - Add opt-in lab monitoring for operators and administrators, including namespace-scoped deployment counts, Argo CD status and filtered development logs.
+- Show completed main workflow checks, including failed and missing steps, and restrict database statistics to administrators.

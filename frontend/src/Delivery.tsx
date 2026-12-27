@@ -52,7 +52,7 @@ function Results({ images, api, refresh }: Props & { refresh: () => void }) {
 				{images
 					? "Manifest digests for the latest successful main push. Deployed versions may differ."
 					: "Eight most recent Verify runs. Open a run to inspect its jobs on GitHub."}{" "}
-				Results are cached for 130 seconds per API worker.
+				Results are cached for five minutes per API worker.
 			</p>
 			{error ? (
 				<p role="alert">{error}</p>

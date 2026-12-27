@@ -1,3 +1,4 @@
+import { Assurance } from "./Assurance";
 import { Lab } from "./Lab";
 import { Delivery } from "./Delivery";
 import { Shell } from "./Shell";
@@ -234,9 +235,10 @@ function App() {
 			"services",
 			"runs",
 			"images",
+			"checks",
 			...(user.role === "viewer" ? [] : ["cluster", "logs", "gitops"]),
 			"learn",
-			...(user.role === "admin" ? ["people", "audit"] : []),
+			...(user.role === "admin" ? ["people", "audit", "database"] : []),
 		];
 		setView(allowed.includes(section) ? section : "incidents");
 		setAudit([]);
@@ -382,6 +384,8 @@ function App() {
 						environment={environment}
 						api={api}
 					/>
+				) : view === "database" || view === "checks" ? (
+					<Assurance key={view} database={view === "database"} api={api} />
 				) : view === "runs" || view === "images" ? (
 					<Delivery key={view} images={view === "images"} api={api} />
 				) : view === "learn" ? (

@@ -120,6 +120,8 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 	await page.getByLabel("Find a command").fill("catalogue");
 	await page.keyboard.press("Enter");
 	await expect(page.getByText(/PostgreSQL 17/)).toBeVisible();
+	await page.getByRole("button", { name: "Database manager" }).click();
+	await expect(page.getByText("Outside recovery")).toBeVisible();
 	await page.getByRole("button", { name: "Audit history" }).click();
 	await expect(
 		page.getByRole("heading", { name: "Audit history" }),
@@ -143,6 +145,12 @@ if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
 		await page.getByLabel("Email").fill("lead@example.org");
 		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
 		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Security centre" }).click();
+		await expect(page.getByText("Dependency and image gates")).toBeVisible({
+			timeout: 12000,
+		});
+		await expect(page.locator("main .card b")).toHaveCount(5);
+		await expect(page.getByText("unreported", { exact: true })).toHaveCount(0);
 		await page.getByRole("button", { name: "CI/CD Studio" }).click();
 		await expect(
 			page.getByRole("link", { name: /Verify #\d+/ }).first(),
