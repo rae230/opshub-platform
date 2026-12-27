@@ -26,6 +26,20 @@ try {
 	await page
 		.getByRole("heading", { name: "Operations", exact: true })
 		.waitFor();
+	if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		await click("Repository");
+		await page.locator("article h2").first().waitFor();
+		await click("Releases");
+		await page.locator("article code").first().waitFor();
+		await click("CI/CD Studio");
+		await page.locator(".run-details summary").first().click();
+		await page.locator(".run-details h3").first().waitFor();
+		console.log(
+			"Staging repository reviews, releases and Verify job details passed",
+		);
+	}
 	await page.getByRole("button", { name: "Sign out" }).click();
 	await page.getByRole("button", { name: "Sign in" }).waitFor();
 	console.log(
