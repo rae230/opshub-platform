@@ -89,3 +89,47 @@ def test_security_preserves_failed_and_missing_checks():
         states = {row["gate"]: row["state"] for row in checks(client)}
     assert states["Dependency and image gates"] == "failure"
     assert states["Helm validation"] == "unreported"
+
+
+def test_dispatch_contract(monkeypatch):
+    from pathlib import Path
+
+    from pydantic import SecretStr
+
+    from app import dispatch
+
+    workflow = (
+        Path(__file__).resolve().parents[2] / ".github/workflows/verify.yml"
+    ).read_bytes()
+    monkeypatch.setattr(
+        dispatch.settings, "ACTIONS_DISPATCH_TOKEN", SecretStr("placeholder")
+    )
+    calls = []
+    sha = "b" * 40
+
+    def respond(request):
+        calls.append(request.method)
+        if request.url.path.endswith("/commits/main"):
+            return httpx.Response(200, json={"sha": sha})
+        if "/contents/" in request.url.path:
+            return httpx.Response(200, content=workflow)
+        if request.method == "POST":
+            assert request.url.path.endswith("/verify.yml/dispatches")
+            return httpx.Response(200, json={"workflow_run_id": 123})
+        return httpx.Response(
+            200,
+            json={
+                "id": 123,
+                "event": "workflow_dispatch",
+                "head_sha": sha,
+                "head_branch": "main",
+                "path": ".github/workflows/verify.yml",
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        with pytest.raises(ValueError):
+            dispatch.send(client, "a" * 40)
+        assert "POST" not in calls
+        assert dispatch.send(client, sha) == 123
+        assert calls.count("POST") == 1

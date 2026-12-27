@@ -39,4 +39,4 @@ Infrastructure studio is administrator-only. It generates opshub.tfvars.json for
 
 ## Operations
 
-For review and download of a version after validation, follow the [operation workflow and migration instructions](architecture-decisions/005-operations.md). A second administrator must approve. Status updates use authenticated polling. An approved copy is still subject to normal Git review and deployment policy.
+For review and download of a version after validation, follow the [operation workflow and migration instructions](architecture-decisions/005-operations.md). A second administrator must approve. Active jobs stream progress over authenticated server-sent events. An approved copy is still subject to normal Git review and deployment policy.

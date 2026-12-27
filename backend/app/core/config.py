@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = True
     LAB_OBSERVE: bool = False
     LOCAL_CHECKS: bool = False
+    ACTIONS_DISPATCH_TOKEN: SecretStr | None = None
     REHEARSAL_ENABLED: bool = False
     RECOVERY_PASSWORD: SecretStr | None = None
     RECOVERY_PORT: int = Field(5432, ge=1, le=65535)

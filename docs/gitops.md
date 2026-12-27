@@ -78,3 +78,9 @@ The separate database is outside Argo management. The first-install Job in deplo
 ## V3.0 promotion
 
 The staging Application was pinned to 5e62348 with `bash scripts/staging-sync.sh 5e62348 registry`. Both pods pulled the b988179 registry pair. Run `bash scripts/staging-browser.sh --smoke` to repeat the HTTPS check. The previous registry configuration is be829b0. Review schema compatibility and registry availability before a rollback. The development Application continues tracking main and will pick up the new image references only after the owner merges the chart change.
+
+## Reviewed GUI patches
+
+In a trusted source checkout, download a successful Helm operation’s Git patch from Operations. The API verifies both public chart files against the baselines in backend/app/gitops.py. It declines unchanged inputs, missing files and changed baselines. The API image lacks the checkout, so use the approved JSON there. Review both chart files and the generator before refreshing their hashes after a promotion.
+
+In a clean topic checkout at the reviewed baseline, inspect the patch and run `git apply --check /path/to/approved.patch`. Apply it only on the intended topic branch. Check `git diff` and run `bash scripts/check-environments.sh` with Helm available. Only the intended environment’s HPA and SLA settings should change. Staging explicitly pins these values to prevent inheritance from development. Keep image pins unchanged and submit the diff through normal PR review. Downloading a patch does not commit, push or synchronize an application.

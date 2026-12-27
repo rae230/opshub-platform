@@ -99,16 +99,18 @@ function Results({
 					),
 				)
 			)}
-			<section className="card">
-				<button type="button" disabled>
-					{images ? "Publish images" : "Dispatch on GitHub"}
-				</button>
-				<p>
-					{images
-						? "Publication is restricted to the approved main push workflow. OpsHub has no package write credential."
-						: "Verify accepts pushes and pull requests only. Manual dispatch is unavailable."}
-				</p>
-			</section>
+			{images ? (
+				<section className="card">
+					<button type="button" disabled>
+						Publish images
+					</button>
+					<p>Publication is restricted to the approved main push workflow.</p>
+				</section>
+			) : canRun ? (
+				<Dispatch api={api} />
+			) : (
+				<p>Only operators and administrators can request verification.</p>
+			)}
 			<details className="card">
 				<summary>Technical details</summary>
 				<p>
@@ -171,6 +173,67 @@ function LocalChecks({ api }: Pick<Props, "api">) {
 				}}
 			>
 				Run local checks
+			</button>
+		</section>
+	);
+}
+function Dispatch({ api }: Pick<Props, "api">) {
+	const [preview, show] = useState<{
+		sha?: string;
+		reason: string | null;
+	}>();
+	const [error, fail] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [key] = useState(() => crypto.randomUUID());
+	useEffect(() => {
+		let active = true;
+		api<{ sha?: string; reason: string | null }>("operations/dispatch")
+			.then((data) => {
+				if (active) show(data);
+			})
+			.catch((e) => {
+				if (active) fail(e.message);
+			});
+		return () => {
+			active = false;
+		};
+	}, [api]);
+	return (
+		<section className="card">
+			<small>GitHub · main</small>
+			<h2>Request Verify</h2>
+			<p>
+				Independent approval required. This workflow does not publish images.
+			</p>
+			{preview?.sha && <code>{preview.sha}</code>}
+			{preview?.reason && <p>{preview.reason}</p>}
+			{error && <p role="alert">{error}</p>}
+			<button
+				type="button"
+				disabled={!preview?.sha || !!preview.reason || busy}
+				onClick={async () => {
+					if (
+						!window.confirm(
+							"Request approval to run Verify on this main revision?",
+						)
+					)
+						return;
+					setBusy(true);
+					try {
+						await api("operations/dispatch", {
+							key,
+							confirmed: true,
+							sha: preview?.sha,
+						});
+						location.hash = "operations";
+					} catch (e) {
+						fail(e instanceof Error ? e.message : "Request failed");
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				Dispatch on GitHub
 			</button>
 		</section>
 	);

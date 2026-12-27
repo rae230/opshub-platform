@@ -122,6 +122,9 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 	await expect(page.getByText(/PostgreSQL 17/)).toBeVisible();
 	await page.getByRole("button", { name: "Database manager" }).click();
 	await expect(page.getByText("Outside recovery")).toBeVisible();
+	await page.getByRole("button", { name: "Integration setup" }).click();
+	await page.getByRole("button", { name: "Test GitHub verification" }).click();
+	await expect(page.getByText(/No dedicated Actions/)).toBeVisible();
 	await page.getByRole("button", { name: "Audit history" }).click();
 	await expect(
 		page.getByRole("heading", { name: "Audit history" }),
@@ -273,6 +276,15 @@ test("independent configuration approval survives reload", async ({ page }) => {
 	const download = page.waitForEvent("download");
 	await page.getByText("Download approved values").click();
 	expect((await download).suggestedFilename()).toContain("approved-");
+	if (process.env.STACK_URL) {
+		const alert = page.waitForEvent("dialog");
+		await click("Download Git patch");
+		expect((await alert).message()).toContain("Reviewed chart unavailable");
+		return;
+	}
+	const patch = page.waitForEvent("download");
+	await click("Download Git patch");
+	expect((await patch).suggestedFilename()).toMatch(/\.patch$/);
 });
 
 if (process.env.LOCAL_CHECKS === "true") {
@@ -283,6 +295,10 @@ if (process.env.LOCAL_CHECKS === "true") {
 		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
 		await page.getByRole("button", { name: "Sign in" }).click();
 		await page.getByRole("button", { name: "CI/CD Studio" }).click();
+		await expect(
+			page.getByRole("button", { name: "Dispatch on GitHub" }),
+		).toBeDisabled();
+		await expect(page.getByText(/No dedicated Actions/)).toBeVisible();
 		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Run local checks" }).click();
 		const job = page

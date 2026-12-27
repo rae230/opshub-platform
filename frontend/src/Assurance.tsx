@@ -134,7 +134,7 @@ export function Assurance({ api, database }: Props) {
 							<summary>Technical details</summary>GET /api/v1/database reads
 							PostgreSQL statistics for the application database. Backup and
 							restore require separate recovery credentials and an approval
-							workflow. They are unavailable here.
+							workflow. Open Backup and recovery to check availability.
 						</details>
 					</>
 				))}

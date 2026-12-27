@@ -25,15 +25,18 @@ See the [validation register](docs/validation-report.md) for verification result
 - V3.1 — Review the [platform walkthrough](docs/demo.md) and operational screenshots before release preparation.
 - V3.2 — Published 8636334. Follow-up corrects drill timing and records the live retest.
 
-## GUI programme · separate from published release tags
+## GUI programme
 
-- V3.0–3.1 in progress. Shell, filters, local diagnostics, admin events and learning content are available. Search covers commands and incident filters.
-- V3.2–3.4 partially implemented. Public Actions and GHCR reads, lab environment selection, Kubernetes replica counts, Argo CD health, request metrics and development log search. Write workflows and broader integration coverage remain open.
-- V3.5–3.6 partially implemented. Security step results, database statistics and downloadable Helm and Terraform input previews. Recovery, Git change generation, approved plan execution and other builders remain open.
-- V3.7–3.9 pending. Persisted jobs, approvals, onboarding and final verification. Require an independently checked execution record before claiming any privileged integration works.
+The GUI branch has its own milestones, separate from release tags. Start with the [local walkthrough](docs/local-review.md). See the [validation register](docs/validation-report.md) for scope and results.
 
-V3.7 partial · The queue supports reviewed Helm versions with audit, cancellation, retries of interrupted local work and result checks. Remote provider reconciliation and streaming remain open.
-
-V3.5 · Reviewed incident backup and isolated restoration verified. Full database recovery, scheduling and live cutover remain outside the browser. See [the archive runbook](docs/runbooks/incident-archives.md).
-
-V3.3 · The [rehearsal workflow](docs/runbooks/rehearsal.md) is isolated from Argo CD. No production, development or staging control-plane write access is granted. Keep reviewed Git changes and promotion of the queue-capable API separate.
+| Milestone | Available | Boundary or remaining work |
+|---|---|---|
+| 3.0–3.1 | Role-aware workspace, incident desk, catalogue, diagnostics and nine integration checks | Integration setup still needs host configuration |
+| 3.2 | Public Actions and GHCR reads, local checks, reviewed Verify dispatch | Hosted dispatch awaits the default-branch trigger and dedicated credential. Publication stays in CI |
+| 3.3 | Lab and Argo CD views, approved Git patches, [rehearsal deployment](docs/runbooks/rehearsal.md), scaling, restart and rollback | Review patches in Git. No direct writes to GitOps environments |
+| 3.4 | Metrics, development log search and health | Alert rules remain managed outside the GUI |
+| 3.5 | Security step outcomes, database statistics, [incident backup and isolated restore](docs/runbooks/incident-archives.md) | Full database recovery and cutover remain operator procedures |
+| 3.6 | Helm and Terraform input builders | No cloud execution or general pipeline editor |
+| 3.7 | Persistent operations, approvals, cancellation, progress events, audit and adapter-specific recovery | Ambiguous hosted dispatch requires manual reconciliation |
+| 3.8 | Learning material and [guided local sandbox](docs/local-review.md) | External credential onboarding remains manual |
+| 3.9 | Isolated tests, Chromium workflows and hosted CI | Live manual dispatch and promotion of the new API remain unverified |

@@ -64,6 +64,7 @@ export function Shell({
 				]),
 		...(role === "admin"
 			? [
+					{ id: "setup", label: "Integration setup", icon: SlidersHorizontal },
 					{ id: "people", label: "People", icon: Users },
 					{ id: "database", label: "Database manager", icon: Database },
 					{ id: "terraform", label: "Infrastructure studio", icon: Cloud },

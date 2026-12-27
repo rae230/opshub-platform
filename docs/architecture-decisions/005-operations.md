@@ -10,7 +10,7 @@ Select a lab environment, open Helm values and validate the form. Request review
 
 ## Concurrency and recovery
 
-A UUID identifies one submission. Reuse with the same owner and payload returns the original ID. A partial unique index limits each target to one pending, queued or running operation. Decisions lock the row. PostgreSQL workers use SKIP LOCKED. The API lifespan starts one consumer per process. The first transaction records a claim. The second holds the operation lock, checks active roles again and commits the result, history and audit together. Operation transitions are visible by authenticated polling. Worker transitions are attributed to the requester, with the reviewer recorded separately.
+A UUID identifies one submission. Reuse with the same owner and payload returns the original ID. A partial unique index limits each target to one pending, queued or running operation. Decisions lock the row. PostgreSQL workers use SKIP LOCKED. The API lifespan starts one consumer per process. The first transaction records a claim. The second holds the operation lock, checks active roles again and commits the result, history and audit together. Authenticated snapshots and progress events expose operation transitions. Worker transitions are attributed to the requester, with the reviewer recorded separately.
 
 If a worker exits after claiming, another can reclaim after two minutes. The worker rolls back incomplete local execution before retry. The runtime role cannot update an artifact or change the original payload. A successful Helm operation reads the stored JSON back and compares it to independently regenerated values. This verifies storage only.
 

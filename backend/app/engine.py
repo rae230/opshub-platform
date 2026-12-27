@@ -13,12 +13,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app import checks, recovery, rollout
+from app import checks, dispatch, gitops, recovery, rollout
 from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
@@ -89,6 +89,31 @@ def submit(db, actor, key, target, payload):
             "Request key already used or another operation is active for this target.",
         ) from None
     return {"id": job.id}
+
+
+class Dispatch(Command):
+    sha: str
+
+
+@router.get("/dispatch")
+def dispatch_preview(actor: Actor):
+    require(actor, writers)
+    return dispatch.preview()
+
+
+@router.post("/dispatch")
+def request_dispatch(data: Dispatch, actor: Actor, db: DB):
+    require(actor, writers)
+    payload = {"sha": data.sha, "ref": "main", "workflow": "verify.yml"}
+    if not db.get(Operation, str(data.key)):
+        capability = dispatch.preview()
+        if capability["reason"]:
+            raise HTTPException(424, capability["reason"])
+        if data.sha != capability["sha"]:
+            raise HTTPException(
+                409, "The main branch changed. Refresh and review again."
+            )
+    return submit(db, actor, data.key, "github/verify", payload)
 
 
 class Release(Command):
@@ -306,6 +331,15 @@ def artifact(key: UUID, actor: Actor, db: DB):
     return item.content
 
 
+@router.get("/{key}/patch")
+def download_patch(key: UUID, actor: Actor, db: DB):
+    values = artifact(key, actor, db)
+    job = db.get(Operation, str(key))
+    if not job or not job.target.startswith("helm/"):
+        raise HTTPException(404)
+    return PlainTextResponse(gitops.patch(values))
+
+
 def execute(db, job, requester):
     if job.target == "incident-recovery":
         return recovery.execute(db, job)
@@ -423,6 +457,15 @@ def work_once():
         )
         if not job:
             return False
+        if job.target == "github/verify" and job.state == "running":
+            record(
+                db,
+                job,
+                job.requester,
+                "blocked",
+                "Interrupted dispatch. Check GitHub before submitting another request.",
+            )
+            return True
         key = job.id
         local = job.target == "checks/local"
         record(db, job, job.requester, "running", "Worker claimed request")
@@ -461,6 +504,24 @@ def work_once():
                 "blocked",
                 "Request or approval permissions changed",
             )
+        elif job.target == "github/verify":
+            run_id = dispatch.execute(job.payload)
+            if run_id:
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "succeeded",
+                    f"Confirmed dispatch of Verify #{run_id}. Check GitHub for its result.",
+                )
+            else:
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "blocked",
+                    "Dispatch unconfirmed. Inspect GitHub before another request. No automatic retry.",
+                )
         elif job.target == "rehearsal/web":
             try:
                 rollout.start(job)

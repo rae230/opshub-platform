@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db.database import SessionLocal, engine
@@ -99,6 +100,9 @@ def test_queue():
     assert (
         operator.get("operations/" + data["key"] + "/artifact").json() == job["payload"]
     )
+    url = "operations/" + data["key"] + "/patch"
+    assert viewer.get(url).status_code == 403
+    assert "+  maximum: 2" in operator.get(url).text
     assert decide(admin, data, "cancel").status_code == 409
     assert data["key"] in admin.get("audit").json()[0]["action"]
     other = request()
@@ -186,3 +190,28 @@ def test_release_rejects_unscoped_inputs(monkeypatch):
         {"action": "promote", "image": "other"},
     ):
         assert operator.post("operations/release/preview", json=data).status_code == 422
+
+
+def test_dispatch_never_replays_uncertain_request(monkeypatch):
+    from app import dispatch
+
+    actor, _ = account("operator")
+    admin, _ = account("admin")
+    path = "operations/dispatch"
+    data = {"key": str(uuid4()), "confirmed": True, "sha": "e" * 40}
+    monkeypatch.setattr(dispatch.settings, "ACTIONS_DISPATCH_TOKEN", None)
+    assert actor.post(path, json=data).status_code == 424
+    monkeypatch.setattr(
+        dispatch, "preview", lambda: {"sha": data["sha"], "reason": None}
+    )
+    assert actor.post(path, json=data).status_code == 200
+    assert decide(admin, data).status_code == 200
+    with SessionLocal.begin() as db:
+        job = db.get(Operation, data["key"])
+        job.state = "running"
+        job.updated_at = datetime.now(UTC) - timedelta(minutes=4)
+    monkeypatch.setattr(
+        dispatch, "execute", lambda _: pytest.fail("Unexpected dispatch")
+    )
+    assert work_once()
+    assert actor.get("operations").json()[0]["state"] == "blocked"

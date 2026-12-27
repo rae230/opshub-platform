@@ -160,12 +160,40 @@ export function Operations({ api, admin, user }: Props) {
 							</button>
 						)}
 						{job.state === "succeeded" && job.target.startsWith("helm/") && (
-							<a
-								href={`/api/v1/operations/${job.id}/artifact`}
-								download={`approved-${job.id}.json`}
-							>
-								Download approved values
-							</a>
+							<>
+								<a
+									href={`/api/v1/operations/${job.id}/artifact`}
+									download={`approved-${job.id}.json`}
+								>
+									Download approved values
+								</a>
+								<button
+									type="button"
+									className="quiet"
+									onClick={async () => {
+										try {
+											const response = await fetch(
+												`/api/v1/operations/${job.id}/patch`,
+											);
+											if (!response.ok) {
+												window.alert(
+													(await response.json()).detail || "Patch unavailable",
+												);
+												return;
+											}
+											const link = document.createElement("a");
+											link.href = URL.createObjectURL(await response.blob());
+											link.download = `approved-${job.id}.patch`;
+											link.click();
+											setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+										} catch {
+											window.alert("Patch unavailable");
+										}
+									}}
+								>
+									Download Git patch
+								</button>
+							</>
 						)}
 					</div>
 				</article>

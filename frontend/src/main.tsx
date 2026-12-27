@@ -1,3 +1,4 @@
+import { Setup } from "./Setup";
 import { Release } from "./Release";
 import { Recovery } from "./Recovery";
 import { Operations } from "./Operations";
@@ -253,7 +254,7 @@ function App() {
 					]),
 			"learn",
 			...(user.role === "admin"
-				? ["people", "audit", "database", "terraform"]
+				? ["setup", "people", "audit", "database", "terraform"]
 				: []),
 		];
 		setView(allowed.includes(section) ? section : "incidents");
@@ -393,6 +394,8 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "setup" ? (
+					<Setup api={api} environment={environment} />
 				) : view === "release" ? (
 					<Release api={api} />
 				) : view === "recovery" ? (
