@@ -1,7 +1,7 @@
-releaseLabel: ghcr-2e1a077
+releaseLabel: ghcr-b8fb540
 images:
-  api: ghcr.io/rae230/opshub-api@sha256:4c286fa93d86b59e62c4796bbd517978a50868920fb64022e23a75c29e579dbf
-  web: ghcr.io/rae230/opshub-web@sha256:ef446bf012a768ff9faad0c7bb32e9080040e9538e6eebfefc1ea1440fde23c3
+  api: ghcr.io/rae230/opshub-api@sha256:6bddd5967706c0b328ba3c433442995d9af3f9000bcf21d688839ff958476250
+  web: ghcr.io/rae230/opshub-web@sha256:73a0a167395b3244c6fde7a270dbbf80a75110aab6bb7393c7ac745a08ddbb70
 slaHours: [1, 4, 24, 72]
 environment: development
 autoscaling:
