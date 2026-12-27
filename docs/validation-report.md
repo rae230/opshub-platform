@@ -307,3 +307,17 @@ The owner merged [PR #12](https://github.com/rae230/opshub-platform/pull/12) at 
 - The browser submitted and cancelled a monitoring proposal. A separate backend test approved and regenerated a monitoring artifact. Branch and pull request creation used HTTP test doubles. The missing credential state was verified. No live repository change or workflow dispatch was submitted through the application.
 - The Terraform test returned 36 proposed resources using a mock AWS provider. This establishes local template behavior only. It neither read real cloud state nor applied changes.
 - Persistent desk startup on loopback returned 200 for the frontend and readiness and 401 for anonymous review history and review status. Three monitoring forwards listened on loopback. The restricted runtime role cannot read Alembic metadata, so the launcher checks for the required application tables. It does not migrate a database.
+
+## 27 December 2026 · V3.4 image promotion candidate
+
+The [main workflow for b8fb540](https://github.com/rae230/opshub-platform/actions/runs/52162282965) passed verification, infrastructure and publication. Full source SHA pulls matched both published digests. The kind node successfully pulled both immutable references.
+
+| Image | Manifest digest |
+|---|---|
+| API | `sha256:6bddd5967706c0b328ba3c433442995d9af3f9000bcf21d688839ff958476250` |
+| Web | `sha256:73a0a167395b3244c6fde7a270dbbf80a75110aab6bb7393c7ac745a08ddbb70` |
+
+- Compose, development and staging backups passed checksums and isolated PostgreSQL restores. Each matched schema 91ac4ea13d02 and six table counts. This promotion requires no new migration.
+- The published pair passed ten isolated Compose browser cases with public checks and monitoring proposals enabled, including live Verify jobs, reviews, release history and registry reads. The incident persisted after API restart.
+- All 35 isolated backend tests passed. Helm environment checks passed. Both scratch Git patches applied and changed only their selected environment. Render comparisons against b8fb540 changed only the API and web images and release annotations.
+- The [release guide](gui-release.md) covers the checkout required for matching Helm baselines and post-merge acceptance. Neither cluster rollout is claimed here. No provider credentials were provisioned or cloud resources changed.

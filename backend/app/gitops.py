@@ -13,11 +13,11 @@ CHART = Path(__file__).resolve().parents[2] / "deploy/chart"
 BASES = {
     "development": (
         "values.yaml",
-        "89b3d24d5bde764419698b0600ec79dddff9112354a00bbb7db6aeb482c0cc0f",
+        "d10539302039717553831b38e3fa7dc68f1ddc538f00771416d0bc583e21f805",
     ),
     "staging": (
         "values-staging.yaml",
-        "4d8c2b719ec2785c2037f03e87a1254765ce6dd220f8b22e3eb1ceda9cf97ebd",
+        "bebbe0fab872028d4f95c72fbf015740fa847dba1385abfb65f015548249d20c",
     ),
 }
 
