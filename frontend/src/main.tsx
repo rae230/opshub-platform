@@ -183,6 +183,7 @@ function App() {
 	const [me, setMe] = useState<User>();
 	const [busy, setBusy] = useState(true);
 	const [message, setMessage] = useState("");
+	const [entra, setEntra] = useState<boolean>();
 	const [register, setRegister] = useState(false);
 	const [people, setPeople] = useState<User[]>([]);
 	const [view, setView] = useState("incidents");
@@ -309,7 +310,23 @@ function App() {
 	const initialize = useEffectEvent(() =>
 		run(async () => {
 			try {
-				await enter(await api<User>("me"));
+				const fragment = new URLSearchParams(location.hash.slice(1));
+				const callback = fragment.has("code") || fragment.has("error");
+				if (callback) window.history.replaceState(null, "", location.pathname);
+				const mode = await api<{ enabled: boolean }>("entra/mode");
+				setEntra(mode.enabled);
+				if (mode.enabled && callback) {
+					if (!fragment.get("code") || !fragment.get("state"))
+						throw Error(
+							"Microsoft sign-in was cancelled or denied. Try again.",
+						);
+					await enter(
+						await api<User>("entra/finish", {
+							code: fragment.get("code"),
+							state: fragment.get("state"),
+						}),
+					);
+				} else await enter(await api<User>("me"));
 			} catch (e) {
 				if (!(e instanceof Expired)) throw e;
 			}
@@ -359,7 +376,30 @@ function App() {
 			<main aria-busy={busy}>
 				{busy && <progress aria-label="Loading" />}
 				{message && <p role="alert">{message}</p>}
-				{!me ? (
+				{!me && entra === undefined ? (
+					!busy && (
+						<button type="button" onClick={() => location.reload()}>
+							Retry connection
+						</button>
+					)
+				) : !me && entra ? (
+					<section className="card auth">
+						<small>OPERATIONS WORKSPACE</small>
+						<h1>Company sign-in</h1>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() =>
+								run(async () => {
+									const { url } = await api<{ url: string }>("entra/start", {});
+									location.assign(url);
+								})
+							}
+						>
+							Continue with Microsoft Entra ID
+						</button>
+					</section>
+				) : !me ? (
 					<form
 						className="card auth"
 						onSubmit={(e) => {
@@ -501,7 +541,7 @@ function App() {
 								}}
 							>
 								<b>
-									{p.full_name} · {p.email}
+									{p.full_name} · {p.email} · ID {p.id}
 								</b>
 								<label>
 									Role

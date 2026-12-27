@@ -6,6 +6,7 @@ from app.auth import DB
 from app.delivery import router as delivery_router
 from app.engine import lifespan
 from app.engine import router as operations_router
+from app.entra import router as entra_router
 from app.incidents import router
 from app.lab import router as lab_router
 from app.previews import router as previews_router
@@ -60,6 +61,7 @@ def database_health_check(db: DB):
 
 
 install(app)
+app.include_router(entra_router)
 app.include_router(router)
 app.include_router(operations_router)
 app.include_router(services_router)

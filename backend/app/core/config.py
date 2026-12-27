@@ -1,5 +1,6 @@
 import re
 from typing import Literal
+from uuid import UUID
 
 from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -8,6 +9,30 @@ LAB_REPOSITORY = "rae230/opshub-platform"
 
 
 class Settings(BaseSettings):
+    ENTRA_ENABLED: bool = False
+    ENTRA_TENANT: UUID | None = None
+    ENTRA_CLIENT: UUID | None = None
+    ENTRA_SECRET: SecretStr | None = None
+    ENTRA_REDIRECT: str = ""
+    ENTRA_USERS: dict[UUID, PositiveInt] = {}
+
+    @model_validator(mode="after")
+    def validate_entra(self):
+        if self.ENTRA_ENABLED and not (
+            self.COOKIE_SECURE
+            and self.ENTRA_CLIENT
+            and self.ENTRA_TENANT
+            and self.ENTRA_SECRET
+            and self.ENTRA_SECRET.get_secret_value().strip()
+            and re.fullmatch(
+                r"https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/", self.ENTRA_REDIRECT
+            )
+            and self.ENTRA_USERS
+            and len(set(self.ENTRA_USERS.values())) == len(self.ENTRA_USERS)
+        ):
+            raise ValueError("Incomplete Entra configuration or duplicate user mapping")
+        return self
+
     COMPANY_MODE: bool = False
     COMPANY_NAME: str = Field(
         "OpsHub", min_length=1, max_length=48, pattern=r"^[^\x00-\x1f\x7f]+$"
