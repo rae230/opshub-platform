@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import DB
 from app.incidents import router
+from app.services import router as services_router
 from app.telemetry import install
 
 app = FastAPI(
@@ -54,6 +55,7 @@ def database_health_check(db: DB):
 
 install(app)
 app.include_router(router)
+app.include_router(services_router)
 
 
 @app.get("/ready")

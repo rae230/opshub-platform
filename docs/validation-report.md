@@ -203,3 +203,11 @@ VERIFIED — Reviewed the staged public documentation against main 8af33c9. Chec
 - VERIFIED — bash scripts/check-environments.sh with local Helm passed both renders and rejected five unsafe cases. kubectl get applications -A showed both applications Synced and Healthy. kubectl top nodes reported 1636m CPU and 2961Mi memory. Terraform fmt -check -recursive infra, terraform -chdir=infra validate and actionlint passed.
 - VERIFIED — bash scripts/drill.sh observed 0 → 1 → 0 in Alertmanager and restored the selector. bash scripts/budget-test.sh passed synthetic firing, recovery and the additional low-volume and excluded traffic case. This does not establish sustained compliance or external paging.
 - VERIFIED — scripts/monitor-check.py initially returned 8/10 nonempty panels. After 50 anonymous development GET /api/v1/me requests (401), rerunning with the Grafana loopback port changed to 13000 returned 10/10 and one Loki stream.
+
+## Browser workspace · 2026-12-27 · based on 90ddecb
+
+- VERIFIED — [run 52107729161](https://github.com/rae230/opshub-platform/actions/runs/52107729161) passed for 90ddecb, covering the prerequisite changes only.
+- VERIFIED — Ruff format and lint, mypy app, isolated Alembic upgrade and pytest -q --cov=app passed. 15 tests, 88% aggregate statement coverage. Anonymous service access returned 401 and the viewer received the four-field snapshot.
+- VERIFIED — Linux Node 24.24.0, npm 11.21.3, React 19.3.1, Tailwind 4.3.5 and Vite 8.4.5. npm run lint and npm run build passed with nonfatal Lucide client directive bundler warnings. npm audit reported zero vulnerabilities.
+- PARTIALLY VERIFIED — bash scripts/stack-test.sh built both images, passed six checks and retained the incident after API restart. The build began before the final access confirmation change. The pinned release lacks workspace routes and keeps the original five checks.
+- VERIFIED — OPSHUB_DEMO=1 bash scripts/browser.sh passed six cases after scoping the status selector to the card group. First run matched both a badge and a card. The retest covered access confirmation, catalogue, navigation, filters and 375px layout. Screenshots use five synthetic incidents.

@@ -44,6 +44,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	const member = page.locator("form").filter({ hasText: "Member" });
 	await member.getByLabel("Active").check();
 	await member.getByLabel("Role").selectOption("operator");
+	page.once("dialog", (dialog) => dialog.accept());
 	await member.getByRole("button").click();
 	await expect(page.getByRole("alert")).toContainText("updated");
 	await click("Sign out");
@@ -103,3 +104,34 @@ for (const status of [429, 502]) {
 		await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
 	});
 }
+
+test("workspace navigation and live diagnostics", async ({ page }) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"Pinned image predates the workspace",
+	);
+	await page.goto("/");
+	await page.getByLabel("Email").fill("lead@example.org");
+	await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	await page.getByRole("button", { name: "Sign in" }).click();
+	await expect(page.getByText("Incident desk")).toBeVisible();
+	await page.getByRole("button", { name: "Toggle sidebar" }).click();
+	await page.keyboard.press("Control+k");
+	await page.getByLabel("Find a command").fill("catalogue");
+	await page.keyboard.press("Enter");
+	await expect(page.getByText(/PostgreSQL 17/)).toBeVisible();
+	await page.getByRole("button", { name: "Audit history" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Audit history" }),
+	).toBeVisible();
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.getByRole("button", { name: "Learning centre" }).click();
+	await page.getByText("GitOps", { exact: true }).click();
+	await expect(page.getByText(/Argo CD compares/)).toBeVisible();
+	await page.getByRole("button", { name: "Incidents", exact: true }).click();
+	await page.locator('.stats [data-status="open"]').click();
+	await expect(page.getByLabel("Filter status")).toHaveValue("open");
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(375);
+});

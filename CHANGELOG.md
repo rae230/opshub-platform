@@ -63,3 +63,5 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 
 ## Unreleased
 - Test the error budget alert against low traffic, readiness failures and unrelated jobs.
+- Add a dark browser workspace, keyboard navigation, team status filters, administrator event history, access confirmation and learning guides.
+- Expose an authenticated worker and database snapshot at GET /api/v1/services.

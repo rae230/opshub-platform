@@ -18,3 +18,11 @@ The optional Playwright step uses the approved test operator to create four addi
 
 ## Resolution analytics
 The dark summary strip covers the entire team across all pages. Compliance counts only measured completed incidents. The dashboard displays No results when there are none. Use Refresh to recalculate against the server clock. Select a resolution state and press Filter to narrow the queue. Incident details show the deadline in browser local time. The deadline reflects saved severity.
+
+## Workspace navigation
+
+Press Ctrl+K or Command+K to find a page or start an incident. Pick a status card to replace the current filters with that status. Alerts shows the overdue count at the last queue refresh. Profile identifies the signed-in account and host.
+
+Open Service catalogue and select Check again to query the API worker and database. Expand Technical details for measurement scope. Learning centre has thirteen expandable guides. Administrators can review the most recent 100 events under Audit history and follow incident links. Review the confirmation before changing access in People. A successful change revokes that user's sessions.
+
+See [workspace boundaries](architecture-decisions/004-workspace.md). The pinned release predates these changes. Use a source build for this walkthrough.

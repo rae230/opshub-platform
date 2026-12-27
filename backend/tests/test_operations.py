@@ -27,6 +27,7 @@ def test_workflow():
     }
     signup = dict(**creds, full_name="Example")
     assert c.get("incidents").status_code == 401
+    assert c.get("services").status_code == 401
     assert c.post("register", json=signup).status_code == 403
     c.headers["x-opshub"] = "1"
     assert c.post("register", json=dict(**signup, role="admin")).status_code == 422
@@ -41,6 +42,10 @@ def test_workflow():
         == 401
     )
     assert c.post("login", json=creds).status_code == 200
+    snapshot = c.get("services").json()
+    assert set(snapshot) == {"postgres_major", "requests", "server_errors", "mean_ms"}
+    assert snapshot["postgres_major"] >= 17
+    assert snapshot["requests"] > 0 and snapshot["mean_ms"] >= 0
     t = {
         "title": "Disk pressure",
         "description": "node",

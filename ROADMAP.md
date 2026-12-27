@@ -24,3 +24,9 @@ See the [validation register](docs/validation-report.md) for verification result
 - V3.0 follow-up — PR #7 merged. Both Kubernetes environments use the reviewed b988179 application pair.
 - V3.1 — Review the [platform walkthrough](docs/demo.md) and operational screenshots before release preparation.
 - V3.2 — Published 8636334. Follow-up corrects drill timing and records the live retest.
+
+## GUI programme · separate from published release tags
+
+- V3.0–3.1 in progress. Shell, incident filters, local service snapshot, admin events and learning content. Multi-environment routing and external integrations remain open.
+- V3.2–3.6 pending. GitHub delivery, registry, namespace-scoped workloads, GitOps, telemetry, security, recovery and infrastructure previews.
+- V3.7–3.9 pending. Persisted jobs, approvals, onboarding and final verification. Require an independently checked execution record before claiming any privileged integration works.
