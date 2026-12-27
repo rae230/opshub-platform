@@ -321,3 +321,12 @@ The [main workflow for b8fb540](https://github.com/rae230/opshub-platform/action
 - The published pair passed ten isolated Compose browser cases with public checks and monitoring proposals enabled, including live Verify jobs, reviews, release history and registry reads. The incident persisted after API restart.
 - All 35 isolated backend tests passed. Helm environment checks passed. Both scratch Git patches applied and changed only their selected environment. Render comparisons against b8fb540 changed only the API and web images and release annotations.
 - The [release guide](gui-release.md) covers the checkout required for matching Helm baselines and post-merge acceptance. Neither cluster rollout is claimed here. No provider credentials were provisioned or cloud resources changed.
+
+## 27 December 2026 · V3.4 rollout acceptance
+
+[PR #15](https://github.com/rae230/opshub-platform/pull/15) merged at `bb80e95a9f0ceb9a7a44568301f86e071f5c89ea`. Its [main workflow](https://github.com/rae230/opshub-platform/actions/runs/52181474102) passed verification, infrastructure and publication. The deployed images are the reviewed b8fb540 pair listed above.
+
+- Development reconciled first. After its ready pod image IDs matched the chart, staging synced manually to the same commit with pruning disabled. Both Argo CD applications reported Synced and Healthy. All four Deployments rolled out. A repeat check matched the actual running image IDs to the selected manifests, including both staging API replicas at the time of inspection.
+- Both databases remained at 91ac4ea13d02. No migration or storage replacement was needed.
+- The staging HTTPS smoke check verified login, role boundaries, incident retention and revocation. Chromium verified operator access to Operations history and sign-out. Repeating with `OPSHUB_GUI_SMOKE=1 OPSHUB_PUBLIC_CHECKS=1 bash scripts/staging-browser.sh --smoke` also loaded public reviews, releases and Verify job details inside OpsHub.
+- No dedicated workflow dispatch, repository write or persistent recovery integration was configured on the local source API. This acceptance covers a single-node lab. See [company pilot readiness](company-readiness.md) for outstanding production requirements.

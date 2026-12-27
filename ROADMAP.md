@@ -39,8 +39,8 @@ The GUI milestones below are independent of release tags. Start with the [local 
 | 3.6 | Helm and alert reviews, Terraform input builder and offline mock plan | No cloud execution or general pipeline editor |
 | 3.7 | Persistent operations, approvals, cancellation, progress events, audit and adapter-specific recovery | Ambiguous hosted dispatch requires manual reconciliation |
 | 3.8 | Learning material and [guided local sandbox](docs/local-review.md) | External credential onboarding remains manual |
-| 3.9 | Isolated tests, Chromium workflows and hosted CI | [Development and staging rollout](docs/gui-release.md) verified at 54942dd. Live dispatch remains unverified |
+| 3.9 | Isolated tests, Chromium workflows and hosted CI | [Development and staging rollout](docs/gui-release.md) verified at bb80e95. Live dispatch remains unverified |
 
-## V3.4 candidate
+## V3.4 lab acceptance
 
 [In-app workflows](docs/gui-operations.md) cover Verify job inspection, reviews, releases, configuration proposals, recurring archives and mock planning. Live repository writes require service credentials. Owner merges, automatic archive deletion and cloud apply remain outside the GUI.
