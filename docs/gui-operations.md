@@ -36,3 +36,11 @@ Use [local setup](local-development.md) and a migrated database. On this trusted
 - For review creation, provision a dedicated server-only `REVIEW_TOKEN` limited to this repository with Contents and Pull requests read/write. Enforce branch protection on main. Use separate service identities for workflow and review actions. Never put either token in frontend variables, browser storage, screenshots, chat or source control. The read probe cannot establish write permission. See GitHub’s [references](https://docs.github.com/en/rest/git/refs#create-a-reference) and [pull requests](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request) documentation.
 - Configure [isolated recovery](runbooks/incident-archives.md) and [rehearsal access](runbooks/rehearsal.md) separately. Credentials and monitoring forwards are host responsibilities.
 - Local planning requires the project-local Terraform executable at .tools/terraform and the provider installed by `.tools/terraform -chdir=infra init -backend=false -lockfile=readonly`. Only reviewed module files with matching digests are copied. Recheck the template and pins after a module change. Production images omit these tools.
+
+## Sign someone out across devices
+
+As an administrator, open **People**. Active sessions counts unexpired logins when the list loads. A closed browser can still have a valid session. Reload to refresh the counts.
+
+Choose **End all sessions** beside another user, check their email and confirm. The next authenticated request or refresh from each existing session will fail. Already loaded information may remain visible. Check **Audit** for the administrator, affected user ID and number of sessions ended.
+
+The user can sign in again immediately with their existing credentials. To remove access, clear **Active** and choose **Save access** instead. Use **Sign out** for your own browser.

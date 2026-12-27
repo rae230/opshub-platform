@@ -1,3 +1,9 @@
+# Session administration · 2026-12-27
+
+Based on a84c571. Ruff format, lint and security checks, mypy, frontend lint and build passed. Isolated PostgreSQL passed 36 backend tests with 74% coverage. The new test checked role restrictions, self-protection, session counts, access and refresh rejection, audit recording and unaffected users.
+
+Chromium passed 10 cases with OPSHUB_TEST_RECOVERY=1 including two separate browser contexts, cancellation, sign-out enforcement on reload and a fresh login. Recovery used a separate disposable database. No persistent account sessions were revoked.
+
 # Evidence · 2026-12-23
 Phase 0, baseline 688ba7c plus environment commit introducing this file.
 

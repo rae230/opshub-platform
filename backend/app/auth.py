@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -158,6 +158,11 @@ def login(data: Credentials, response: Response, db: DB):
         or not u.is_active
     ):
         raise HTTPException(401, "Invalid credentials")
+    # Serialize session creation with administrative changes.
+    verified_hash = u.hashed_password
+    u = db.get(User, u.id, with_for_update=True, populate_existing=True)
+    if not u or not u.is_active or u.hashed_password != verified_hash:
+        raise HTTPException(401, "Invalid credentials")
     session = Login(
         id=secrets.token_hex(24), user_id=u.id, expires=int(time.time()) + 86400
     )
@@ -205,11 +210,41 @@ def me(actor: Actor):
 @router.get("/users")
 def users(actor: Actor, db: DB):
     require(actor, ("operator", "admin"))
+    if actor.role == "operator":
+        return [
+            {"id": u.id, "full_name": u.full_name}
+            for u in db.scalars(select(User).where(User.is_active).order_by(User.id))
+        ]
+    counts = dict(
+        db.execute(
+            select(Login.user_id, func.count())
+            .where(Login.expires > int(time.time()))
+            .group_by(Login.user_id)
+        ).all()
+    )
     return [
-        public(u) if actor.role == "admin" else {"id": u.id, "full_name": u.full_name}
+        dict(public(u), sessions=counts.get(u.id, 0))
         for u in db.scalars(select(User).order_by(User.id))
-        if actor.role == "admin" or u.is_active
     ]
+
+
+@router.delete("/users/{uid}/sessions")
+def revoke_sessions(uid: int, actor: Actor, db: DB):
+    require(actor)
+    if actor.id == uid:
+        raise HTTPException(409, "Use Sign out for your own session")
+    if not db.get(User, uid, with_for_update=True):
+        raise HTTPException(404)
+    ended = len(
+        db.scalars(
+            delete(Login)
+            .where(Login.user_id == uid, Login.expires > int(time.time()))
+            .returning(Login.user_id)
+        ).all()
+    )
+    db.add(Event(actor=actor.id, action=f"user {uid} sessions ended={ended}"))
+    db.commit()
+    return {"ended": ended}
 
 
 @router.patch("/users/{uid}")
