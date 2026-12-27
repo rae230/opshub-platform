@@ -135,3 +135,26 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 		await page.evaluate(() => document.documentElement.scrollWidth),
 	).toBeLessThanOrEqual(375);
 });
+
+if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
+	test("read live public Actions runs and GHCR digests", async ({ page }) => {
+		test.setTimeout(60000);
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "CI/CD Studio" }).click();
+		await expect(
+			page.getByRole("link", { name: /Verify #\d+/ }).first(),
+		).toBeVisible({ timeout: 12000 });
+		const refreshed = page.waitForResponse(
+			(r) => r.url().endsWith("/delivery/runs") && r.status() === 200,
+		);
+		await page.getByRole("button", { name: "Refresh" }).click();
+		await refreshed;
+		await page.getByRole("button", { name: "Container registry" }).click();
+		await expect(page.getByText(/^sha256:[a-f0-9]{64}$/)).toHaveCount(2, {
+			timeout: 30000,
+		});
+	});
+}

@@ -20,3 +20,11 @@ For promotion, confirm cluster pull access to both digests first. Private packag
 2. For each existing package opshub-api and opshub-web check Package settings → Manage Actions access. Grant rae230/opshub-platform write access if missing. Check that repository or organisation policy permits package creation. The verified pair is currently readable anonymously. For a private deployment, arrange authenticated pulls before restricting visibility. The workflow uses the job-scoped GITHUB_TOKEN.
 3. After owner review and merge inspect the main push in Actions → Verify. Both checks must pass. Confirm publish succeeded, open its summary and compare the two manifest digests with the package versions for the full commit SHA. A skipped job is not publication evidence.
 4. For private pulls arrange a read-only credential in the staging namespace independently, attach it to the service account through reviewed chart configuration and test both pulls before changing the Application. Do not paste credentials into chat, values files or workflow logs. The offline lab needs no package credentials.
+
+## Read-only delivery views
+
+After signing in, open CI/CD Studio to inspect recent Verify runs. The links open the corresponding GitHub run. Container registry resolves the latest successful main push through Actions and checks both commit tags with GHCR HEAD requests. A missing tag fails the check. A published digest is not proof of deployment or provenance.
+
+The API needs outbound HTTPS to api.github.com and ghcr.io. It uses fixed destinations, no redirects, four-second HTTP timeouts, anonymous pull scope and a 130-second cache per source per worker, including failures. Shared NAT or multiple workers can still exhaust GitHub's anonymous rate limit. No account token is required. The browser receives selected public fields only. There is no manual dispatch trigger or GUI publication credential.
+
+Run OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh to include real provider checks. The regular suite stays independent of external network availability.

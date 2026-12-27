@@ -1,6 +1,8 @@
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	Workflow,
+	Package,
 	BookOpen,
 	ClipboardList,
 	Users,
@@ -32,6 +34,8 @@ export function Shell({
 	const commands = [
 		{ id: "incidents", label: "Incidents", icon: CircleAlert },
 		{ id: "services", label: "Service catalogue", icon: Activity },
+		{ id: "runs", label: "CI/CD Studio", icon: Workflow },
+		{ id: "images", label: "Container registry", icon: Package },
 		...(role === "admin"
 			? [
 					{ id: "people", label: "People", icon: Users },

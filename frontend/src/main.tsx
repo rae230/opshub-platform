@@ -1,3 +1,4 @@
+import { Delivery } from "./Delivery";
 import { Shell } from "./Shell";
 import { Learning } from "./Learning";
 import { useEffectEvent, useEffect, useState, type FormEvent } from "react";
@@ -228,6 +229,8 @@ function App() {
 		const section = hash.slice(1);
 		const allowed = [
 			"services",
+			"runs",
+			"images",
 			"learn",
 			...(user.role === "admin" ? ["people", "audit"] : []),
 		];
@@ -366,6 +369,8 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "runs" || view === "images" ? (
+					<Delivery key={view} images={view === "images"} api={api} />
 				) : view === "learn" ? (
 					<Learning />
 				) : view === "services" ? (

@@ -211,3 +211,10 @@ VERIFIED — Reviewed the staged public documentation against main 8af33c9. Chec
 - VERIFIED — Linux Node 24.24.0, npm 11.21.3, React 19.3.1, Tailwind 4.3.5 and Vite 8.4.5. npm run lint and npm run build passed with nonfatal Lucide client directive bundler warnings. npm audit reported zero vulnerabilities.
 - PARTIALLY VERIFIED — bash scripts/stack-test.sh built both images, passed six checks and retained the incident after API restart. The build began before the final access confirmation change. The pinned release lacks workspace routes and keeps the original five checks.
 - VERIFIED — OPSHUB_DEMO=1 bash scripts/browser.sh passed six cases after scoping the status selector to the card group. First run matched both a badge and a card. The retest covered access confirmation, catalogue, navigation, filters and 375px layout. Screenshots use five synthetic incidents.
+
+## Public delivery adapters · 2026-12-27 · based on 8fda74a
+
+- VERIFIED — [run 52108185508](https://github.com/rae230/opshub-platform/actions/runs/52108185508) passed for the workspace commit. This precedes the new adapters.
+- VERIFIED — Ruff, mypy, isolated Alembic upgrade and pytest -q --cov=app passed 18 tests with 87% coverage. Trivy 0.77.0 fs --scanners vuln --severity HIGH,CRITICAL backend/requirements.txt found zero at these severities. npm run lint and npm run build passed.
+- VERIFIED — OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh passed 7 cases. The live provider test observed a numbered Verify link and two SHA-256 manifests. Direct HEAD checks for main 7b8fa54 returned API 6cfd36d91ba2 and web 433422f01010 (digest prefixes). No publication or deployment performed.
+- VERIFIED — OPSHUB_PUBLIC_CHECKS=1 bash scripts/stack-test.sh passed all seven cases on source images including a second successful run-list fetch, then retained the incident across an API restart.
