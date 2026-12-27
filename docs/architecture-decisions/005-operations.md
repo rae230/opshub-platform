@@ -2,7 +2,7 @@
 
 ## Deployment
 
-Back up the database and validate an isolated restore before upgrading. From backend use the migration owner and run `.venv/bin/alembic upgrade head` followed by `.venv/bin/alembic check`. Revision 91ac4ea13d02 adds operations and artifacts. Existing runtime roles receive table privileges during upgrade. On fresh databases create the runtime role after migration. The previous release can ignore the extra tables. Keep them if reverting the application. The pinned lab migration image predates this change and must be replaced with a reviewed matching image before promoting this API.
+Back up the database and validate an isolated restore before upgrading. From backend use the migration owner and run `.venv/bin/alembic upgrade head` followed by `.venv/bin/alembic check`. Revision 91ac4ea13d02 adds operations and artifacts. Existing runtime roles receive table privileges during upgrade. On fresh databases create the runtime role after migration. The previous release can ignore the extra tables. Keep them if reverting the application. The [release guide](../gui-release.md) covers migration of existing lab databases. The isolated rehearsal retains its original image and bootstrap Job.
 
 ## Review a version
 

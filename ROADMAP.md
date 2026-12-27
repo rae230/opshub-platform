@@ -32,11 +32,11 @@ The GUI branch has its own milestones, separate from release tags. Start with th
 | Milestone | Available | Boundary or remaining work |
 |---|---|---|
 | 3.0–3.1 | Role-aware workspace, incident desk, catalogue, diagnostics and nine integration checks | Integration setup still needs host configuration |
-| 3.2 | Public Actions and GHCR reads, three local pipeline presets, reviewed Verify dispatch | Hosted dispatch awaits the default-branch trigger and dedicated credential. Publication stays in CI |
+| 3.2 | Public Actions and GHCR reads, three local pipeline presets, reviewed Verify dispatch | Default-branch trigger merged. Hosted dispatch still needs a dedicated credential. Publication stays in CI |
 | 3.3 | Lab and Argo CD views, approved Git patches, [rehearsal deployment](docs/runbooks/rehearsal.md), scaling, restart and rollback | Review patches in Git. No direct writes to GitOps environments |
 | 3.4 | Metrics, development log search and health | Monitoring and alert drafts require Git review and external deployment |
 | 3.5 | Security step outcomes, database statistics, calendar reminders, [incident backup and isolated restore](docs/runbooks/incident-archives.md) | Full database recovery and cutover remain operator procedures |
 | 3.6 | Helm, monitoring and Terraform input builders | No cloud execution or general pipeline editor |
 | 3.7 | Persistent operations, approvals, cancellation, progress events, audit and adapter-specific recovery | Ambiguous hosted dispatch requires manual reconciliation |
 | 3.8 | Learning material and [guided local sandbox](docs/local-review.md) | External credential onboarding remains manual |
-| 3.9 | Isolated tests, Chromium workflows and hosted CI | Live manual dispatch and promotion of the new API remain unverified |
+| 3.9 | Isolated tests, Chromium workflows and hosted CI | See the [GUI release guide](docs/gui-release.md) for outstanding deployment checks |
