@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     RUNTIME_PASSWORD: SecretStr | None = None
     COOKIE_SECURE: bool = True
     LAB_OBSERVE: bool = False
+    LOCAL_CHECKS: bool = False
     SLA_HOURS: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (
         1,
         4,

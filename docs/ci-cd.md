@@ -30,3 +30,11 @@ The API needs outbound HTTPS to api.github.com and ghcr.io. It uses fixed destin
 Run OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh to include real provider checks. The regular suite stays independent of external network availability.
 
 Security centre queries the latest completed main push, including failed runs. It selects five workflow steps by exact job and step name from that run attempt. A missing step is unreported. These are step outcomes only. Follow the run link to inspect individual tools. The five-minute cache limits the combined anonymous request rate of all three delivery views to approximately 48 GitHub API calls per hour per continuously active worker.
+
+## Local verification pipeline
+
+On a trusted source checkout, enable LOCAL_CHECKS=true for the local API. Use the locked backend virtual environment and the project-local executables .tools/gitleaks and .tools/linux-amd64/helm. Do not enable on a writable untrusted checkout. Container images omit these tools and leave this runner off. The application does not require Docker socket access.
+
+Open CI/CD Studio as an operator or administrator. Review the listed checks and confirm Run local checks. This runs Ruff security checks and a Gitleaks directory scan against backend/app plus Helm lint and both environment renders. Each step has a 15-second timeout. It uses a fixed executable and arguments, a temporary home, minimal environment and no shell. Child output is discarded. The history contains the step name and outcome. Cancellation stops subsequent steps. A step already launched may finish.
+
+The source tree is read at execution time. These results cannot attest to a specific commit. The separate GitHub Verify workflow still runs on push and pull request. It handles image builds and hosted tests. GUI dispatch and publication are unavailable.

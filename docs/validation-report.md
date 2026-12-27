@@ -246,3 +246,9 @@ VERIFIED — Reviewed the staged public documentation against main 8af33c9. Chec
 - VERIFIED — bash scripts/stack-test.sh built the source images and passed eight Chromium tests using the restricted runtime role. A separate operator requested review and the administrator approved it. The result persisted through reload and the browser downloaded the approved artifact. Incident retained across API restart.
 - VERIFIED — bash scripts/development-recovery.sh restored Compose and kind dumps in network-isolated temporary PostgreSQL instances. Checksums, revision and four original table counts matched. Compared the local database system identity with the Compose container before applying alembic upgrade 91ac4ea13d02 locally. Alembic check returned no pending changes. Counts of users, incidents, events and logins were unchanged and both new tables were readable. No cluster upgrade.
 - PARTIALLY VERIFIED — transaction recovery is tested with a stale claim fixture. No live process crash, external deployment or protected provider write is claimed.
+
+## Local pipeline and progress stream · 2026-12-27 · base 47092ec
+
+- VERIFIED — engine [branch run 52116838565](https://github.com/rae230/opshub-platform/actions/runs/52116838565) and [PR run 52116842955](https://github.com/rae230/opshub-platform/actions/runs/52116842955) passed.
+- VERIFIED — isolated PostgreSQL pytest -q --cov=app passed 25 tests at 86% statement coverage, including viewer stream denial and completed snapshot delivery. Failure and cancellation tests use an injected step result. Ruff, mypy, frontend lint and build passed.
+- VERIFIED — LOCAL_CHECKS=true bash scripts/browser.sh passed nine Chromium cases. The browser submitted and observed a successful local run, including staging rendering. Both active workflow tests reached the stream endpoint with HTTP 200. Direct checks of all five real stages passed. No hosted workflow dispatch or image publication from this control.

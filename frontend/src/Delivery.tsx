@@ -11,7 +11,8 @@ type Result = Run | Image;
 const repo = "https://github.com/rae230/opshub-platform";
 type Props = {
 	images: boolean;
-	api: <T>(path: string) => Promise<T>;
+	api: <T>(path: string, body?: unknown) => Promise<T>;
+	canRun: boolean;
 };
 export function Delivery(props: Props) {
 	const [attempt, retry] = useState(0);
@@ -19,7 +20,12 @@ export function Delivery(props: Props) {
 		<Results key={attempt} {...props} refresh={() => retry(attempt + 1)} />
 	);
 }
-function Results({ images, api, refresh }: Props & { refresh: () => void }) {
+function Results({
+	images,
+	api,
+	canRun,
+	refresh,
+}: Props & { refresh: () => void }) {
 	const [rows, setRows] = useState<Result[]>();
 	const [error, fail] = useState("");
 
@@ -48,6 +54,7 @@ function Results({ images, api, refresh }: Props & { refresh: () => void }) {
 					Refresh
 				</button>
 			</div>
+			{!images && canRun && <LocalChecks api={api} />}
 			<p>
 				{images
 					? "Manifest digests for the latest successful main push. Deployed versions may differ."
@@ -94,7 +101,7 @@ function Results({ images, api, refresh }: Props & { refresh: () => void }) {
 			)}
 			<section className="card">
 				<button type="button" disabled>
-					{images ? "Publish images" : "Run workflow"}
+					{images ? "Publish images" : "Dispatch on GitHub"}
 				</button>
 				<p>
 					{images
@@ -111,5 +118,60 @@ function Results({ images, api, refresh }: Props & { refresh: () => void }) {
 				</p>
 			</details>
 		</>
+	);
+}
+
+function LocalChecks({ api }: Pick<Props, "api">) {
+	const [preview, show] = useState<{
+		steps: string[];
+		reason: string | null;
+	}>();
+	const [error, fail] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [key] = useState(() => crypto.randomUUID());
+	useEffect(() => {
+		let active = true;
+		api<{ steps: string[]; reason: string | null }>("operations/checks")
+			.then((data) => {
+				if (active) show(data);
+			})
+			.catch((e) => {
+				if (active) fail(e.message);
+			});
+		return () => {
+			active = false;
+		};
+	}, [api]);
+	return (
+		<section className="card">
+			<small>Local source checkout</small>
+			<h2>Verification pipeline</h2>
+			<p>{preview?.steps.join(" · ")}</p>
+			{preview?.reason && <p>{preview.reason}</p>}
+			{error && <p role="alert">{error}</p>}
+			<button
+				type="button"
+				disabled={!preview || !!preview.reason || busy}
+				onClick={async () => {
+					if (
+						!window.confirm(
+							"Run these checks on the local checkout? No images will be published.",
+						)
+					)
+						return;
+					setBusy(true);
+					try {
+						await api("operations/checks", { key, confirmed: true });
+						location.hash = "operations";
+					} catch (e) {
+						fail(e instanceof Error ? e.message : "Request failed");
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				Run local checks
+			</button>
+		</section>
 	);
 }

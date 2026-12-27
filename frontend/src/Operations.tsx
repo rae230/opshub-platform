@@ -26,17 +26,31 @@ export function Operations({ api, admin, user }: Props) {
 	useEffect(() => {
 		let alive = true;
 		let timer: number;
+		let stream: EventSource | undefined;
+		function resume() {
+			stream?.close();
+			if (alive) timer = window.setTimeout(poll, 1500);
+		}
 		async function poll() {
 			try {
 				const rows = await api<Job[]>(`operations?offset=${cursor.offset}`);
 				if (alive) {
 					show(rows);
-					timer = window.setTimeout(
-						poll,
-						rows.some((r) => ["queued", "running"].includes(r.state))
-							? 1200
-							: 6000,
-					);
+					if (
+						rows.some((row) => ["running", "queued"].includes(row.state)) &&
+						typeof EventSource !== "undefined"
+					) {
+						stream = new EventSource(
+							`/api/v1/operations/stream?offset=${cursor.offset}`,
+						);
+						stream.onmessage = (event) => {
+							if (alive) show(JSON.parse(event.data));
+						};
+						stream.addEventListener("finished", resume);
+						stream.onerror = resume;
+					} else {
+						timer = window.setTimeout(poll, 6000);
+					}
 				}
 			} catch (e) {
 				if (alive) fail(e instanceof Error ? e.message : "History unavailable");
@@ -45,6 +59,7 @@ export function Operations({ api, admin, user }: Props) {
 		poll();
 		return () => {
 			alive = false;
+			stream?.close();
 			clearTimeout(timer);
 		};
 	}, [cursor, api]);
@@ -82,7 +97,7 @@ export function Operations({ api, admin, user }: Props) {
 				</button>
 			</div>
 			<p>
-				Requests require a different administrator to approve them. Status
+				Configuration requests need independent administrator approval. Status
 				updates automatically.
 			</p>
 			{error && <p role="alert">{error}</p>}
@@ -133,7 +148,8 @@ export function Operations({ api, admin, user }: Props) {
 								</button>
 							</>
 						)}
-						{["pending", "queued"].includes(job.state) && (
+						{(["pending", "queued"].includes(job.state) ||
+							(job.target === "checks/local" && job.state === "running")) && (
 							<button
 								type="button"
 								className="quiet"
@@ -143,7 +159,7 @@ export function Operations({ api, admin, user }: Props) {
 								Cancel request
 							</button>
 						)}
-						{job.state === "succeeded" && (
+						{job.state === "succeeded" && job.target.startsWith("helm/") && (
 							<a
 								href={`/api/v1/operations/${job.id}/artifact`}
 								download={`approved-${job.id}.json`}

@@ -402,7 +402,12 @@ function App() {
 				) : view === "database" || view === "checks" ? (
 					<Assurance key={view} database={view === "database"} api={api} />
 				) : view === "runs" || view === "images" ? (
-					<Delivery key={view} images={view === "images"} api={api} />
+					<Delivery
+						canRun={write}
+						key={view}
+						images={view === "images"}
+						api={api}
+					/>
 				) : view === "learn" ? (
 					<Learning />
 				) : view === "services" ? (

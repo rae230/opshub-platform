@@ -1,5 +1,7 @@
 """Durable, two-person operation queue for transactional local executors."""
 
+import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -8,12 +10,15 @@ from threading import Thread
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
-from app.auth import DB, Actor, Form, require
+from app import checks
+from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
 from app.models.operations import Artifact, Event, Operation
@@ -24,10 +29,13 @@ writers = ("operator", "admin")
 log = logging.getLogger(__name__)
 
 
-class Submit(Form):
+class Command(Form):
     key: UUID
-    inputs: Helm
     confirmed: Literal[True]
+
+
+class Submit(Command):
+    inputs: Helm
 
 
 class Decision(Form):
@@ -57,7 +65,12 @@ def submit(db, actor, key, target, payload):
         id=str(key), requester=actor.id, target=target, payload=payload, history=[]
     )
     db.add(job)
-    record(db, job, actor.id, "pending", "Independent administrator review required")
+    if target == "checks/local":
+        record(db, job, actor.id, "queued", "Local verification requested")
+    else:
+        record(
+            db, job, actor.id, "pending", "Independent administrator review required"
+        )
     try:
         db.commit()
     except IntegrityError:
@@ -75,6 +88,20 @@ def submit(db, actor, key, target, payload):
             "Request key already used or another operation is active for this target.",
         ) from None
     return {"id": job.id}
+
+
+@router.get("/checks")
+def check_preview(actor: Actor):
+    require(actor, writers)
+    return {"steps": list(checks.STEPS), "reason": checks.unavailable()}
+
+
+@router.post("/checks")
+def run_checks(data: Command, actor: Actor, db: DB):
+    require(actor, writers)
+    if reason := checks.unavailable():
+        raise HTTPException(424, reason)
+    return submit(db, actor, data.key, "checks/local", {"steps": list(checks.STEPS)})
 
 
 @router.post("/helm")
@@ -96,6 +123,36 @@ def history(actor: Actor, db: DB, offset: int = Query(0, ge=0)):
     ).all()
 
 
+def snapshot(request, offset):
+    with SessionLocal() as db:
+        return jsonable_encoder(history(current(request, db), db, offset))
+
+
+@router.get("/stream")
+def stream(request: Request, actor: Actor, db: DB, offset: int = Query(0, ge=0)):
+    require(actor, writers)
+    db.close()
+
+    async def updates():
+        last = None
+        for _ in range(40):
+            try:
+                rows = await run_in_threadpool(snapshot, request, offset)
+            except (SQLAlchemyError, HTTPException):
+                break
+            if rows != last:
+                yield f"data: {json.dumps(rows)}\n\n"
+                last = rows
+            if not any(row["state"] in ("queued", "running") for row in rows):
+                break
+            await asyncio.sleep(0.5)
+        yield "event: finished\ndata: {}\n\n"
+
+    return StreamingResponse(
+        updates(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
+    )
+
+
 @router.post("/{key}/decision")
 def decide(key: UUID, data: Decision, actor: Actor, db: DB):
     require(actor, writers)
@@ -103,9 +160,11 @@ def decide(key: UUID, data: Decision, actor: Actor, db: DB):
     if not job or (actor.role != "admin" and job.requester != actor.id):
         raise HTTPException(404)
     if data.action == "cancel":
-        if job.state not in ("queued", "pending"):
+        if job.state not in ("queued", "pending") and not (
+            job.target == "checks/local" and job.state == "running"
+        ):
             raise HTTPException(409, "Already executing or completed.")
-        record(db, job, actor.id, "cancelled", "Cancelled before execution")
+        record(db, job, actor.id, "cancelled", "Cancelled by user")
     else:
         require(actor)
         if actor.id == job.requester:
@@ -161,6 +220,46 @@ def execute(db, job, requester):
     return "Approved Helm values saved and read back. No deployment performed."
 
 
+def verify_local(key):
+    # Checks have no side effects. Each completed stage commits separately so
+    # cancellation and role revocation are observed before starting another.
+    for step in checks.STEPS:
+        with SessionLocal.begin() as db:
+            job = db.get(Operation, key, with_for_update=True)
+            if not job or job.state != "running":
+                return
+            actor = db.get(User, job.requester)
+            if (
+                not actor
+                or not actor.is_active
+                or actor.role not in writers
+                or job.payload != {"steps": list(checks.STEPS)}
+                or checks.unavailable()
+            ):
+                record(
+                    db,
+                    job,
+                    job.requester,
+                    "blocked",
+                    "Runner, inputs or permissions changed",
+                )
+                return
+            record(db, job, actor.id, "running", f"Started {step}")
+        status = checks.run_step(step)
+        with SessionLocal.begin() as db:
+            job = db.get(Operation, key, with_for_update=True)
+            if not job or job.state != "running":
+                return
+            if status != "passed":
+                record(db, job, job.requester, "failed", f"{step}: {status}")
+                return
+            record(db, job, job.requester, "running", f"{step}: passed")
+    with SessionLocal.begin() as db:
+        job = db.get(Operation, key, with_for_update=True)
+        if job and job.state == "running":
+            record(db, job, job.requester, "succeeded", "All local checks passed")
+
+
 def work_once():
     # A crashed worker can only leave a claim. All local effects and the final
     # transition commit together. External side effects need separate reconciliation.
@@ -183,7 +282,11 @@ def work_once():
         if not job:
             return False
         key = job.id
+        local = job.target == "checks/local"
         record(db, job, job.requester, "running", "Worker claimed request")
+    if local:
+        verify_local(key)
+        return True
     with SessionLocal.begin() as db:
         job = db.get(Operation, key, with_for_update=True)
         if not job or job.state != "running":

@@ -62,6 +62,7 @@ def test_queue():
     viewer, _ = account("viewer")
     data = request()
     path = "operations/helm"
+    assert viewer.get("operations/stream").status_code == 403
     assert viewer.get("operations").status_code == 403
     assert viewer.post(path, json=data).status_code == 403
     assert operator.post(path, json=data | {"confirmed": False}).status_code == 422
@@ -85,6 +86,9 @@ def test_queue():
     assert decide(admin, data).status_code == 409
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(lambda _: work_once(), range(2))) == [False, True]
+    updates = operator.get("operations/stream")
+    assert updates.headers["content-type"].startswith("text/event-stream")
+    assert "succeeded" in updates.text and "event: finished" in updates.text
     job = operator.get("operations").json()[0]
     assert [step["state"] for step in job["history"]] == [
         "pending",
@@ -129,3 +133,29 @@ def test_recovery_and_revocation():
         with SessionLocal.begin() as db:
             assert db.get(Operation, key).state == outcome
             assert (db.get(Artifact, key) is not None) == (outcome == "succeeded")
+
+
+def test_local_pipeline(monkeypatch):
+    from app import checks
+
+    operator, _ = account("operator")
+    data = {"key": str(uuid4()), "confirmed": True}
+    path = "operations/checks"
+    monkeypatch.setattr(checks.settings, "LOCAL_CHECKS", False)
+    assert operator.post(path, json=data).status_code == 424
+    monkeypatch.setattr(checks, "unavailable", lambda: None)
+    assert operator.post(path, json=data | {"command": "unexpected"}).status_code == 422
+    monkeypatch.setattr(checks, "run_step", lambda name: "failed")
+    assert operator.post(path, json=data).status_code == 200
+    assert work_once()
+    assert operator.get("operations").json()[0]["state"] == "failed"
+    data["key"] = str(uuid4())
+    assert operator.post(path, json=data).status_code == 200
+
+    def cancel(name):
+        assert decide(operator, data, "cancel").status_code == 200
+        return "passed"
+
+    monkeypatch.setattr(checks, "run_step", cancel)
+    assert work_once()
+    assert operator.get("operations").json()[0]["state"] == "cancelled"

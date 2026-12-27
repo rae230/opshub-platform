@@ -15,3 +15,7 @@ A UUID identifies one submission. Reuse with the same owner and payload returns 
 If a worker exits after claiming, another can reclaim after two minutes. The worker rolls back incomplete local execution before retry. The runtime role cannot update an artifact or change the original payload. A successful Helm operation reads the stored JSON back and compares it to independently regenerated values. This verifies storage only.
 
 This recovery strategy covers transactional local effects. A remote action requires a provider-side identity, reconciliation and a policy for ambiguous delivery before any retry. Never route arbitrary commands, credentials or provider endpoints through the payload.
+
+## Active jobs
+
+The Operations page opens a bounded server-sent events stream during queued or running work. Each snapshot opens a short database session, rechecks the access token, actor role and ownership, and closes the session before yielding. An idle or interrupted stream returns to normal authenticated requests. The fixed verification pipeline records each transition separately. Its read-only stages can safely repeat after recovery and require no second approver. Cancellation cannot reverse a completed step.

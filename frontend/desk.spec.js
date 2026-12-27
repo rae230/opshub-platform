@@ -274,3 +274,24 @@ test("independent configuration approval survives reload", async ({ page }) => {
 	await page.getByText("Download approved values").click();
 	expect((await download).suggestedFilename()).toContain("approved-");
 });
+
+if (process.env.LOCAL_CHECKS === "true") {
+	test("run the real local source verification pipeline", async ({ page }) => {
+		test.setTimeout(90000);
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "CI/CD Studio" }).click();
+		page.once("dialog", (dialog) => dialog.accept());
+		await page.getByRole("button", { name: "Run local checks" }).click();
+		const job = page
+			.getByRole("article")
+			.filter({ hasText: "checks/local" })
+			.first();
+		await expect(job.getByText("succeeded", { exact: true })).toBeVisible({
+			timeout: 80000,
+		});
+		await expect(job.getByText(/Staging render: passed/)).toBeVisible();
+	});
+}
