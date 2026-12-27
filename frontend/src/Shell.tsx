@@ -1,3 +1,4 @@
+import type { Workspace } from "./Setup";
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 
 export function Shell({
+	workspace,
 	name,
 	role,
 	signOut,
@@ -34,6 +36,7 @@ export function Shell({
 	environment,
 	choose,
 }: {
+	workspace?: Workspace;
 	name: string;
 	role: string;
 	signOut: () => void;
@@ -48,10 +51,16 @@ export function Shell({
 	const commands = [
 		{ id: "incidents", label: "Incidents", icon: CircleAlert },
 		{ id: "services", label: "Service catalogue", icon: Activity },
-		{ id: "repository", label: "Repository", icon: GitBranch },
-		{ id: "runs", label: "CI/CD Studio", icon: Workflow },
-		{ id: "images", label: "Container registry", icon: Package },
-		{ id: "checks", label: "Security centre", icon: ShieldCheck },
+		...(workspace?.repository
+			? [
+					{ id: "repository", label: "Repository", icon: GitBranch },
+					{ id: "runs", label: "CI/CD Studio", icon: Workflow },
+					...(workspace.lab
+						? [{ id: "images", label: "Container registry", icon: Package }]
+						: []),
+					{ id: "checks", label: "Security centre", icon: ShieldCheck },
+				]
+			: []),
 		...(role === "viewer"
 			? []
 			: [
@@ -103,7 +112,10 @@ export function Shell({
 		<>
 			<header data-compact={compact}>
 				<strong>
-					<Layers /> <span>OpsHub</span>
+					<Layers />{" "}
+					<span className="wrap-anywhere">
+						{workspace?.company || "OpsHub"}
+					</span>
 				</strong>
 				<nav aria-label="Workspace">
 					<button

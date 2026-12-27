@@ -64,7 +64,13 @@ export function RunDetails({
 	);
 }
 
-export function Repository({ api }: { api: Api }) {
+export function Repository({
+	api,
+	repository,
+}: {
+	api: Api;
+	repository?: string | null;
+}) {
 	const [view, select] = useState({ tab: "reviews" });
 	const { tab } = view;
 	const [rows, show] = useState<(Review | Release)[]>();
@@ -93,7 +99,7 @@ export function Repository({ api }: { api: Api }) {
 	);
 	return (
 		<>
-			<small>Delivery / OpsHub Platform</small>
+			<small>Delivery / {repository}</small>
 			<div className="row">
 				<h1>Repository</h1>
 				<button

@@ -519,6 +519,8 @@ def download_patch(key: UUID, actor: Actor, db: DB):
 @router.get("/review-status")
 def review_status(actor: Actor):
     require(actor)
+    if not reviews.settings.lab_delivery:
+        return {"reason": "Company repository connections are read-only."}
     if not reviews.enabled():
         return {
             "reason": "Missing REVIEW_TOKEN on the API host. Read-only access remains available."

@@ -1,0 +1,12 @@
+# Optional V4 overlay. Use only with a matching V4 API and web build.
+services:
+  api:
+    env_file:
+      - .env.company
+    environment:
+      COMPANY_MODE: "true"
+      ACTIONS_DISPATCH_TOKEN: ""
+      REVIEW_TOKEN: ""
+      REHEARSAL_ENABLED: "false"
+      LOCAL_CHECKS: "false"
+      LAB_OBSERVE: "false"

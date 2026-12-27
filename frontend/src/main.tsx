@@ -1,6 +1,6 @@
 import { Repository } from "./Repository";
 import { Monitor } from "./Builders";
-import { Setup } from "./Setup";
+import { Setup, type Workspace } from "./Setup";
 import { Release } from "./Release";
 import { Recovery } from "./Recovery";
 import { Operations } from "./Operations";
@@ -178,6 +178,7 @@ async function api<T>(
 }
 function App() {
 	const [environment, choose] = useState("development");
+	const [workspace, configure] = useState<Workspace>();
 	const [me, setMe] = useState<User>();
 	const [busy, setBusy] = useState(true);
 	const [message, setMessage] = useState("");
@@ -199,6 +200,7 @@ function App() {
 	function clear() {
 		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
+		configure(undefined);
 		choose("development");
 		edit(undefined);
 		setReport(undefined);
@@ -234,16 +236,14 @@ function App() {
 		page(start);
 		search(query);
 	}
-	async function route(user: User) {
+	async function route(user: User, profile = workspace) {
 		const hash = location.hash;
 		edit(undefined);
 		const section = hash.slice(1);
 		const allowed = [
 			"services",
-			"repository",
-			"runs",
-			"images",
-			"checks",
+			...(profile?.repository ? ["repository", "runs", "checks"] : []),
+			...(profile?.lab ? ["images"] : []),
 			...(user.role === "viewer"
 				? []
 				: [
@@ -298,10 +298,12 @@ function App() {
 		if (me) run(() => route(me));
 	});
 	async function enter(user: User) {
+		const profile = await api<Workspace>("delivery/workspace/profile");
+		configure(profile);
 		setMe(user);
 		if (user.role !== "viewer") setPeople(await api<User[]>("users"));
 		await list("", 0);
-		await route(user);
+		await route(user, profile);
 	}
 	const initialize = useEffectEvent(() =>
 		run(async () => {
@@ -334,6 +336,7 @@ function App() {
 		<>
 			{me ? (
 				<Shell
+					workspace={workspace}
 					active={view}
 					environment={environment}
 					choose={choose}
@@ -401,7 +404,7 @@ function App() {
 				) : view === "monitor" ? (
 					<Monitor key={environment} api={api} environment={environment} />
 				) : view === "setup" ? (
-					<Setup api={api} environment={environment} />
+					<Setup workspace={workspace} api={api} environment={environment} />
 				) : view === "release" ? (
 					<Release api={api} />
 				) : view === "recovery" ? (
@@ -426,6 +429,7 @@ function App() {
 					<Assurance key={view} database={view === "database"} api={api} />
 				) : view === "runs" || view === "images" ? (
 					<Delivery
+						repository={workspace?.repository}
 						canRun={write}
 						key={view}
 						images={view === "images"}
@@ -434,7 +438,7 @@ function App() {
 				) : view === "learn" ? (
 					<Learning />
 				) : view === "repository" ? (
-					<Repository api={api} />
+					<Repository repository={workspace?.repository} api={api} />
 				) : view === "services" ? (
 					<>
 						<small>Operations / {location.host}</small>

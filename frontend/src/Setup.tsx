@@ -3,13 +3,29 @@ import { useState } from "react";
 type Api = <T>(path: string) => Promise<T>;
 type Probe = { reason?: string; ready?: boolean } | unknown[] | null;
 
-export function Setup({ api, environment }: { api: Api; environment: string }) {
+export type Workspace = {
+	company: string;
+	repository: string | null;
+	lab: boolean;
+	minimum?: string;
+	domain?: string | null;
+	registration?: boolean;
+};
+export function Setup({
+	api,
+	environment,
+	workspace,
+}: {
+	api: Api;
+	environment: string;
+	workspace?: Workspace;
+}) {
 	const probes = [
 		[
 			"Repository reads",
 			"delivery/reviews",
 			"repository",
-			"Check public review history with no personal sign-in.",
+			"Check authorized review history with no personal sign-in.",
 		],
 		[
 			"Review requests",
@@ -76,8 +92,35 @@ export function Setup({ api, environment }: { api: Api; environment: string }) {
 		<>
 			<small>Administrator / {environment}</small>
 			<h1>Integration setup</h1>
+			{workspace && (
+				<section className="card wrap-anywhere">
+					<small>Organization</small>
+					<h2>{workspace.company}</h2>
+					<p>Repository · {workspace.repository}</p>
+					<p>Delivery access · {workspace.minimum} and above</p>
+					<p>
+						Registration ·{" "}
+						{workspace.registration
+							? workspace.domain
+								? "Requests from " + workspace.domain
+								: "Requests from any domain"
+							: "Closed"}
+					</p>
+					<p>
+						Administrators must verify identity before activation. Domain
+						matching does not verify email ownership.
+					</p>
+					{!workspace.lab && (
+						<p>
+							Company mode is read-only. Registry, hosted dispatch and
+							repository changes are disabled. The reference workflow is
+							verify.yml on main.
+						</p>
+					)}
+				</section>
+			)}
 			<p>
-				Test each read path before requesting an operation. Public results may
+				Test each read path before requesting an operation. Delivery results may
 				be cached. Configure credentials privately on the API host. A successful
 				read does not verify write permissions.
 			</p>
