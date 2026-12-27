@@ -1,3 +1,4 @@
+import { Lab } from "./Lab";
 import { Delivery } from "./Delivery";
 import { Shell } from "./Shell";
 import { Learning } from "./Learning";
@@ -168,6 +169,7 @@ async function api<T>(
 	return response.json();
 }
 function App() {
+	const [environment, choose] = useState("development");
 	const [me, setMe] = useState<User>();
 	const [busy, setBusy] = useState(true);
 	const [message, setMessage] = useState("");
@@ -189,6 +191,7 @@ function App() {
 	function clear() {
 		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
+		choose("development");
 		edit(undefined);
 		setReport(undefined);
 		setCounts({});
@@ -231,6 +234,7 @@ function App() {
 			"services",
 			"runs",
 			"images",
+			...(user.role === "viewer" ? [] : ["cluster", "logs", "gitops"]),
 			"learn",
 			...(user.role === "admin" ? ["people", "audit"] : []),
 		];
@@ -308,6 +312,8 @@ function App() {
 			{me ? (
 				<Shell
 					active={view}
+					environment={environment}
+					choose={choose}
 					name={me.full_name}
 					role={me.role}
 					overdue={report ? (report.counts.overdue ?? 0) : undefined}
@@ -369,6 +375,13 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : ["cluster", "gitops", "logs"].includes(view) ? (
+					<Lab
+						key={view + environment}
+						source={view}
+						environment={environment}
+						api={api}
+					/>
 				) : view === "runs" || view === "images" ? (
 					<Delivery key={view} images={view === "images"} api={api} />
 				) : view === "learn" ? (

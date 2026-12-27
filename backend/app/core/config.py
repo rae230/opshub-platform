@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr = Field(min_length=48)
     RUNTIME_PASSWORD: SecretStr | None = None
     COOKIE_SECURE: bool = True
+    LAB_OBSERVE: bool = False
     SLA_HOURS: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (
         1,
         4,

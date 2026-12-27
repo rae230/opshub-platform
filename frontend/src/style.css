@@ -491,3 +491,9 @@ button:disabled {
 	opacity: 0.55;
 	cursor: default;
 }
+.toolbar select.environment {
+	width: auto;
+	margin: 0;
+	padding: 10px;
+	font-size: 14px;
+}

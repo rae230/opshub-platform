@@ -158,3 +158,27 @@ if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
 		});
 	});
 }
+if (process.env.LAB_OBSERVE === "true") {
+	test("local lab snapshots and environment switching", async ({ page }) => {
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Kubernetes & SRE" }).click();
+		await expect(page.getByText("All targets up")).toBeVisible();
+		await expect(page.getByText("1 / 1", { exact: true })).toHaveCount(2);
+		await page.getByRole("button", { name: "GitOps centre" }).click();
+		await expect(page.getByText("Synced · Healthy")).toBeVisible();
+		await page.getByLabel("Lab environment").selectOption("staging");
+		await expect(page.getByText("Local lab / staging")).toBeVisible();
+		await expect(page.getByText("Synced · Healthy")).toBeVisible();
+		await page.getByRole("button", { name: "Log explorer" }).click();
+		await expect(page.getByRole("alert")).toContainText(
+			"only monitors development",
+		);
+		await page.getByLabel("Lab environment").selectOption("development");
+		await expect(page.locator("article").first()).toBeVisible();
+		await page.getByRole("searchbox").fill("no-match");
+		await expect(page.locator("article")).toHaveCount(0);
+	});
+}

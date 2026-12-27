@@ -27,6 +27,7 @@ See the [validation register](docs/validation-report.md) for verification result
 
 ## GUI programme · separate from published release tags
 
-- V3.0–3.1 in progress. Shell, incident filters, local service snapshot, admin events and learning content. Multi-environment routing and external integrations remain open.
-- V3.2–3.6 pending. GitHub delivery, registry, namespace-scoped workloads, GitOps, telemetry, security, recovery and infrastructure previews.
+- V3.0–3.1 in progress. Shell, filters, local diagnostics, admin events and learning content are available. Search covers commands and incident filters.
+- V3.2–3.4 partially implemented. Public Actions and GHCR reads, lab environment selection, Kubernetes replica counts, Argo CD health, request metrics and development log search. Write workflows and broader integration coverage remain open.
+- V3.5–3.6 pending. Security reporting, controlled recovery and infrastructure previews.
 - V3.7–3.9 pending. Persisted jobs, approvals, onboarding and final verification. Require an independently checked execution record before claiming any privileged integration works.

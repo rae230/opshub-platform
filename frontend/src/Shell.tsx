@@ -1,6 +1,9 @@
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	Server,
+	GitBranch,
+	ScrollText,
 	Workflow,
 	Package,
 	BookOpen,
@@ -21,12 +24,16 @@ export function Shell({
 	signOut,
 	overdue,
 	active,
+	environment,
+	choose,
 }: {
 	name: string;
 	role: string;
 	signOut: () => void;
 	overdue?: number;
 	active: string;
+	environment: string;
+	choose: (value: string) => void;
 }) {
 	const [compact, toggle] = useState(false);
 	const [query, search] = useState("");
@@ -36,6 +43,13 @@ export function Shell({
 		{ id: "services", label: "Service catalogue", icon: Activity },
 		{ id: "runs", label: "CI/CD Studio", icon: Workflow },
 		{ id: "images", label: "Container registry", icon: Package },
+		...(role === "viewer"
+			? []
+			: [
+					{ id: "cluster", label: "Kubernetes & SRE", icon: Server },
+					{ id: "gitops", label: "GitOps centre", icon: GitBranch },
+					{ id: "logs", label: "Log explorer", icon: ScrollText },
+				]),
 		...(role === "admin"
 			? [
 					{ id: "people", label: "People", icon: Users },
@@ -103,6 +117,17 @@ export function Shell({
 				<button type="button" onClick={open}>
 					<Search /> Search <kbd>Ctrl K</kbd>
 				</button>
+				{role !== "viewer" && (
+					<select
+						aria-label="Lab environment"
+						className="environment"
+						value={environment}
+						onChange={(e) => choose(e.target.value)}
+					>
+						<option value="development">Lab · Development</option>
+						<option value="staging">Lab · Staging</option>
+					</select>
+				)}
 				<span className="grow" />
 				<details>
 					<summary>

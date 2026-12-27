@@ -66,3 +66,4 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Add a dark browser workspace, keyboard navigation, team status filters, administrator event history, access confirmation and learning guides.
 - Expose an authenticated worker and database snapshot at GET /api/v1/services.
 - Inspect public Verify runs and GHCR digests for the latest successful main push.
+- Add opt-in lab monitoring for operators and administrators, including namespace-scoped deployment counts, Argo CD status and filtered development logs.
