@@ -1,6 +1,7 @@
 """Bounded, read-only access to the public project. No user-supplied URLs."""
 
 import re
+from functools import lru_cache
 from threading import Lock
 from time import monotonic
 from typing import Literal
@@ -31,6 +32,7 @@ def workflows(client: httpx.Client) -> list[dict]:
     return [
         {
             "id": int(run["id"]),
+            "attempt": int(run.get("run_attempt", 1)),
             "sha": revision(run["head_sha"]),
             "branch": run["head_branch"],
             "state": run["conclusion"] or run["status"],
@@ -174,7 +176,91 @@ class Snapshot:
             self.lock.release()
 
 
+def reviews(client: httpx.Client) -> list[dict]:
+    repo = ACTIONS.removesuffix("/actions")
+    pulls = (
+        client.get(
+            f"{repo}/pulls", params={"state": "all", "sort": "updated", "per_page": 12}
+        )
+        .raise_for_status()
+        .json()
+    )
+    return [
+        {
+            "number": int(p["number"]),
+            "title": str(p["title"])[:200],
+            "sha": revision(p["head"]["sha"]),
+            "branch": str(p["head"]["ref"])[:120],
+            "base": str(p["base"]["ref"])[:120],
+            "state": "merged"
+            if p["merged_at"]
+            else ("draft" if p["draft"] and p["state"] == "open" else p["state"]),
+            "updated": p["updated_at"],
+        }
+        for p in pulls[:12]
+    ]
+
+
+def releases(client: httpx.Client) -> list[dict]:
+    repo = ACTIONS.removesuffix("/actions")
+    rows = (
+        client.get(f"{repo}/releases", params={"per_page": 6}).raise_for_status().json()
+    )
+    return [
+        {
+            "tag": str(r["tag_name"])[:100],
+            "name": str(r["name"])[:150],
+            "date": r["published_at"],
+            "preview": bool(r["prerelease"]),
+        }
+        for r in rows[:6]
+        if not r["draft"]
+    ]
+
+
+def jobs(client: httpx.Client, run_id: int, attempt: int) -> list[dict]:
+    data = (
+        client.get(
+            f"{ACTIONS}/runs/{run_id}/attempts/{attempt}/jobs", params={"per_page": 30}
+        )
+        .raise_for_status()
+        .json()
+    )
+    return [
+        {
+            "name": str(j["name"])[:120],
+            "state": j["conclusion"] or j["status"],
+            "steps": [
+                {"name": str(s["name"])[:150], "state": s["conclusion"] or s["status"]}
+                for s in j.get("steps", [])[:60]
+            ],
+        }
+        for j in data["jobs"][:30]
+    ]
+
+
+@router.get("/runs/{run_id}/{attempt}")
+def run_details(run_id: int, attempt: int, actor: Actor, db: DB):
+    db.close()
+    for source in ("runs", "checks"):
+        if any(
+            r["id"] == run_id and r["attempt"] == attempt
+            for r in sources[source].read()
+        ):
+            return job_snapshot(run_id, attempt).read()
+    raise HTTPException(
+        404, "Run outside the current history window. Refresh CI/CD Studio."
+    )
+
+
+@lru_cache(maxsize=16)
+def job_snapshot(run_id: int, attempt: int):
+    return Snapshot(lambda client: jobs(client, run_id, attempt))
+
+
 sources = {
+    "reviews": Snapshot(reviews),
+    "releases": Snapshot(releases),
     "runs": Snapshot(workflows),
     "images": Snapshot(registry),
     "checks": Snapshot(checks),
@@ -182,7 +268,11 @@ sources = {
 
 
 @router.get("/{source}")
-def delivery(source: Literal["runs", "images", "checks"], actor: Actor, db: DB):
+def delivery(
+    source: Literal["runs", "images", "checks", "reviews", "releases"],
+    actor: Actor,
+    db: DB,
+):
     # Release the read transaction before waiting for external services.
     db.close()
     return sources[source].read()

@@ -35,7 +35,7 @@ Use the lab selector to choose development or staging. Open Helm values as an op
 
 Download values.json to a temporary directory. For a staging review, render with `helm template opshub deploy/chart -n opshub-staging -f deploy/chart/values-staging.yaml -f /path/to/values.json`. Development uses namespace opshub and the chart defaults with the downloaded overlay. Check the rendered HPA and SLA_HOURS. Retain the reviewed environment's image pins. An exported file creates no Git change and does not modify a cluster.
 
-Infrastructure studio is administrator-only. It generates opshub.tfvars.json for the reference module with environment dev or stage, a choice of London or Ireland and a Kubernetes minor version. The API validates shape and allowed fields. Verify regional version availability before considering any plan. There is no execution endpoint. Downloaded files should stay outside the repository.
+Infrastructure studio is administrator-only. It generates opshub.tfvars.json for the reference module with environment dev or stage, a choice of London or Ireland and a Kubernetes minor version. The API validates shape and allowed fields. Verify regional version availability before considering any plan. The [offline preview](gui-operations.md#review-infrastructure) uses a mock provider. Cloud execution is disabled. Downloaded files should stay outside the repository.
 
 ## Operations
 

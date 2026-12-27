@@ -167,13 +167,32 @@ if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
 		await expect(page.getByText("unreported", { exact: true })).toHaveCount(0);
 		await page.getByRole("button", { name: "CI/CD Studio" }).click();
 		await expect(
-			page.getByRole("link", { name: /Verify #\d+/ }).first(),
+			page
+				.locator("summary")
+				.filter({ hasText: /Verify #\d+/ })
+				.first(),
 		).toBeVisible({ timeout: 12000 });
+		await page
+			.locator("summary")
+			.filter({ hasText: /Verify #\d+/ })
+			.first()
+			.click();
+		await expect(page.locator(".run-details h3").first()).toBeVisible({
+			timeout: 15000,
+		});
 		const refreshed = page.waitForResponse(
 			(r) => r.url().endsWith("/delivery/runs") && r.status() === 200,
 		);
 		await page.getByRole("button", { name: "Refresh" }).click();
 		await refreshed;
+		await page.getByRole("button", { name: "Repository", exact: true }).click();
+		await expect(page.locator("article h2").first()).toBeVisible({
+			timeout: 12000,
+		});
+		await page.getByRole("button", { name: "Releases", exact: true }).click();
+		await expect(page.getByText("v3.3.0", { exact: true })).toBeVisible({
+			timeout: 12000,
+		});
 		await page.getByRole("button", { name: "Container registry" }).click();
 		await expect(page.getByText(/^sha256:[a-f0-9]{64}$/)).toHaveCount(2, {
 			timeout: 30000,
@@ -235,6 +254,16 @@ test("validate environment-specific infrastructure and chart previews", async ({
 	await page.getByLabel("Kubernetes version").fill("1.33");
 	await click("Validate inputs");
 	await expect(page.locator("pre")).toContainText('"environment": "stage"');
+	if (process.env.OPSHUB_PLAN_TEST === "1") {
+		test.setTimeout(100000);
+		await click("Run mock plan");
+		await expect(page.getByText(/Mock plan · 36 proposed/)).toBeVisible({
+			timeout: 85000,
+		});
+		await expect(
+			page.getByText("aws_db_instance", { exact: true }),
+		).toBeVisible();
+	}
 });
 
 test("independent configuration approval survives reload", async ({ page }) => {
@@ -293,6 +322,8 @@ test("independent configuration approval survives reload", async ({ page }) => {
 		expect((await alert).message()).toContain("Reviewed chart unavailable");
 		return;
 	}
+	await click("Preview repository change");
+	await expect(page.getByText(/Repository reviews need/)).toBeVisible();
 	const patch = page.waitForEvent("download");
 	await click("Download Git patch");
 	expect((await patch).suggestedFilename()).toMatch(/\.patch$/);
@@ -320,6 +351,32 @@ if (process.env.LOCAL_CHECKS === "true") {
 			timeout: 80000,
 		});
 		await expect(job.getByText(/Staging render: passed/)).toBeVisible();
+	});
+}
+
+if (process.env.OPSHUB_MONITOR_TEST === "1") {
+	test("submit and cancel a monitoring proposal in the GUI", async ({
+		page,
+	}) => {
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		await click("Sign in");
+		await click("Monitoring setup");
+		await click("Validate monitoring inputs");
+		page.on("dialog", (dialog) => dialog.accept());
+		await click("Request monitoring review");
+		const proposal = page
+			.getByRole("article")
+			.filter({ hasText: "monitor/development" })
+			.first();
+		await expect(proposal).toContainText("OpsHubApiErrorThreshold");
+		await proposal.getByRole("button", { name: "Cancel request" }).click();
+		await expect(
+			proposal.getByText("cancelled", { exact: true }),
+		).toBeVisible();
 	});
 }
 
@@ -361,6 +418,18 @@ if (process.env.OPSHUB_TEST_RECOVERY === "1") {
 			).toBeVisible();
 			await click("Sign out");
 		}
+		await login("archive@example.org");
+		await click("Backup and recovery");
+		await page.getByLabel("Backup frequency").selectOption("weekly");
+		await click("Request backup schedule");
+		await expect(page.getByText("pending", { exact: true })).toBeVisible();
+		await click("Sign out");
+		await login("lead@example.org");
+		await click("Operations");
+		await click("Approve");
+		await expect(page.getByText("scheduled", { exact: true })).toBeVisible();
+		await click("Cancel request");
+		await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
 	});
 }
 

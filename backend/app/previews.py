@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from app.auth import Actor, Form, require
+from app.auth import DB, Actor, Form, require
 
 router = APIRouter(prefix="/api/v1/previews")
 Environment = Literal["development", "staging"]
@@ -103,3 +103,12 @@ def monitor(data: Monitor, actor: Actor):
             },
         ],
     }
+
+
+@router.post("/plan")
+def offline_plan(data: Terraform, actor: Actor, db: DB):
+    from app.planning import run
+
+    inputs = terraform(data, actor)
+    db.close()
+    return run(inputs)

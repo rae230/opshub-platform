@@ -22,7 +22,7 @@ BASES = {
 }
 
 
-def patch(values: dict) -> str:
+def change(values: dict, files: dict[str, bytes] | None = None) -> tuple[str, str, str]:
     data = Helm(
         environment=values["environment"],
         targets=values["slaHours"],
@@ -32,7 +32,7 @@ def patch(values: dict) -> str:
     sources = {}
     for env, (name, digest) in BASES.items():
         try:
-            raw = (CHART / name).read_bytes()
+            raw = (CHART / name).read_bytes() if files is None else files[name]
         except OSError:
             raw = b""
         if hashlib.sha256(raw).hexdigest() != digest:
@@ -52,6 +52,11 @@ def patch(values: dict) -> str:
     if before == after:
         raise HTTPException(409, "Already matches the reviewed chart.")
     path = "deploy/chart/" + BASES[data.environment][0]
+    return path, before, after
+
+
+def patch(values: dict, files: dict[str, bytes] | None = None) -> str:
+    path, before, after = change(values, files)
     return "".join(
         unified_diff(
             before.splitlines(True), after.splitlines(True), "a/" + path, "b/" + path

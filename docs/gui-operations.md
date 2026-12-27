@@ -1,0 +1,38 @@
+# Work in OpsHub without a repository account
+
+After the host is configured, sign in with your OpsHub account. Use the sidebar or Ctrl+K. People and Integration setup are administrator tools. Viewers can inspect public delivery information. Operators can request changes. An administrator who submits a request also needs a different administrator to approve it.
+
+## Find a result
+
+- **CI/CD Studio** lists the eight recent Verify runs. Expand a run to inspect the attempt, jobs and individual step results. Security centre uses the completed main push. Raw logs and credentials stay outside OpsHub.
+- **Repository** lists up to twelve recent reviews and six published releases. Filter by number, title, branch, revision or tag. These public snapshots and job details can lag by five minutes. If an API limit is reached, wait for the cache interval before retrying.
+- **Container registry** shows the latest successful main build. The release selected in the cluster may differ. Use **GitOps centre** to check reconciliation health.
+
+## Request a change
+
+1. Select development or staging. In **Helm values**, validate autoscaling limits and incident targets. Alternatively, use **Monitoring setup** to validate an API scrape and server-error alert. Request review. No file download is required.
+2. A different administrator opens **Operations**, checks the target and values, then approves or rejects. The worker verifies the saved configuration.
+3. On a successful configuration, select **Preview repository change**. Check the main commit, file path and diff. Request approval to open the review.
+4. A different administrator approves that operation. OpsHub checks the revision again, creates a new branch and opens a pull request. Follow the recorded number in **Repository**. No user signs in to a repository. The repository owner retains merge authority and branch protections. A monitoring proposal is a separate file under deploy/sre/proposals. It needs platform review before installation.
+5. If delivery is uncertain, inspect recent reviews and the branch name before retrying. The worker does not retry an ambiguous write. A platform administrator may need to reconcile an orphaned branch.
+
+The isolated **Deployment centre** controls the rehearsal workload only. The GitOps environments remain under change control. The owner still handles merges, release publication and manual staging reconciliation.
+
+## Automate backups
+
+With a recovery database connected, open **Backup and recovery**. Choose daily or weekly and a UTC hour. Inspect all four dates before requesting approval. A different administrator must approve before the first start. This approval covers the then-current incident and timeline data at each of the four runs. It does not authorize restores.
+
+The worker checks every 30 seconds and revalidates both accounts. A missed one-hour start window, a revoked role or an unverified archive stops the schedule. Cancel remaining occurrences in **Operations**. Each occurrence has a stable archive ID. Existing archives are retained. Restores require independent approval and use separate recovery tables. Calendar reminders remain optional.
+
+## Review infrastructure
+
+Administrators can validate inputs in **Infrastructure studio**, then select **Run mock plan**. Terraform uses an empty working directory, a mock AWS provider and a fixed plan-only test. The counts describe a hypothetical new installation. No live state, cloud credentials, prices or apply operation are used.
+
+## One-time host setup
+
+Use [local setup](local-development.md) and a migrated database. On this trusted workstation run `bash scripts/desk.sh --lab` from the project root. The launcher starts the persistent API, local checks, loopback monitoring forwards and UI. Omit `--lab` without the kind lab. Use [the disposable sandbox](local-review.md) for synthetic approvals and recovery exercises. Do not run both launchers on the same ports.
+
+- Open **Integration setup** to check availability. Public reads need outbound HTTPS. For hosted verification, see [dispatch prerequisites](ci-cd.md#reviewed-github-verification).
+- For review creation, provision a dedicated server-only `REVIEW_TOKEN` limited to this repository with Contents and Pull requests read/write. Enforce branch protection on main. Use separate service identities for workflow and review actions. Never put either token in frontend variables, browser storage, screenshots, chat or source control. The read probe cannot establish write permission. See GitHub’s [references](https://docs.github.com/en/rest/git/refs#create-a-reference) and [pull requests](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request) documentation.
+- Configure [isolated recovery](runbooks/incident-archives.md) and [rehearsal access](runbooks/rehearsal.md) separately. Credentials and monitoring forwards are host responsibilities.
+- Local planning requires the project-local Terraform executable at .tools/terraform and the provider installed by `.tools/terraform -chdir=infra init -backend=false -lockfile=readonly`. Only reviewed module files with matching digests are copied. Recheck the template and pins after a module change. Production images omit these tools.

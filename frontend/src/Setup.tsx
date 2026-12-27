@@ -6,6 +6,18 @@ type Probe = { reason?: string; ready?: boolean } | unknown[] | null;
 export function Setup({ api, environment }: { api: Api; environment: string }) {
 	const probes = [
 		[
+			"Repository reads",
+			"delivery/reviews",
+			"repository",
+			"Check public review history with no personal sign-in.",
+		],
+		[
+			"Review requests",
+			"operations/review-status",
+			"operations",
+			"Requires a dedicated server token scoped to this project. The check verifies access to main without creating a branch.",
+		],
+		[
 			"Local pipeline",
 			"operations/checks",
 			"runs",

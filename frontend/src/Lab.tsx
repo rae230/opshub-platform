@@ -97,8 +97,9 @@ function Snapshot({ environment, source, api }: Props) {
 					Synchronise
 				</button>
 				<p>
-					Only controller metrics are connected. Changes require an approved Git
-					revision and Argo CD permissions.
+					Direct sync needs controller permissions.{" "}
+					<a href="#helm">Prepare a change</a> or{" "}
+					<a href="#repository">check review status</a>.
 				</p>
 			</>
 		);
@@ -147,8 +148,9 @@ function Snapshot({ environment, source, api }: Props) {
 				</p>
 			</section>
 			<p>
-				Scaling, restart and rollback require approved GitOps changes. This
-				connection reads Prometheus only.
+				<a href="#helm">Request autoscaling changes</a> for this environment.
+				Use <a href="#release">Deployment centre</a> for scale, restart and
+				rollback in the isolated rehearsal.
 			</p>
 		</>
 	);

@@ -1,6 +1,8 @@
+import { RunDetails } from "./Repository";
 import { useEffect, useState } from "react";
 type Run = {
 	id: number;
+	attempt: number;
 	sha: string;
 	branch: string;
 	state: string;
@@ -8,7 +10,7 @@ type Run = {
 };
 type Image = { image: string; sha: string; digest: string };
 type Result = Run | Image;
-const repo = "https://github.com/rae230/opshub-platform";
+
 type Props = {
 	images: boolean;
 	api: <T>(path: string, body?: unknown) => Promise<T>;
@@ -58,7 +60,7 @@ function Results({
 			<p>
 				{images
 					? "Manifest digests for the latest successful main push. Deployed versions may differ."
-					: "Eight most recent Verify runs. Open a run to inspect its jobs on GitHub."}{" "}
+					: "Eight most recent Verify runs. Expand a run for job and step results."}{" "}
 				Results are cached for five minutes per API worker.
 			</p>
 			{error ? (
@@ -78,7 +80,7 @@ function Results({
 						</article>
 					) : (
 						<article className="card row wrap-anywhere" key={row.id}>
-							<a href={`${repo}/actions/runs/${row.id}`}>Verify #{row.id}</a>
+							<RunDetails api={api} id={row.id} attempt={row.attempt} />
 							<b
 								className={
 									row.state === "success"

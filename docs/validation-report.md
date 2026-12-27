@@ -298,3 +298,12 @@ The owner merged [PR #12](https://github.com/rae230/opshub-platform/pull/12) at 
 - Both database revisions were 91ac4ea13d02. The autoscalers obtained CPU metrics after startup. No database migration or storage replacement was needed during promotion.
 - `OPSHUB_GUI_SMOKE=1 bash scripts/staging-browser.sh --smoke` passed over loopback HTTPS using the existing synthetic operator. The API confirmed the role, denied audit access, returned a retained incident and revoked the session on logout. Chromium opened Operations, received an authenticated history array and signed out. This did not submit an operation.
 - The dedicated dispatch credential was absent. No manual GitHub workflow was dispatched. The release target is the promotion commit above. Tag publication and public hosting are outside this verification.
+
+## 27 December 2026 · V3.4 GUI workflows from b7ebdcd
+
+- Isolated PostgreSQL with Alembic through 91ac4ea13d02 passed 35 backend tests with 73% aggregate coverage. Ruff formatting, lint, security rules, mypy, frontend lint and the production build passed.
+- The separate archive integration suite passed two tests. An injected due time exercised real PostgreSQL archive creation, duplicate suppression and cancellation before the next slot. The test did not wait a calendar week or delete archives.
+- Chromium passed all 13 enabled scenarios with local lab reads, public provider checks, local verification, recovery, monitoring proposals and mock planning enabled. Live public responses supplied workflow steps, reviews, release v3.3.0 and registry digests. The first development run lost the registration alert during edits. Clean reruns passed.
+- The browser submitted and cancelled a monitoring proposal. A separate backend test approved and regenerated a monitoring artifact. Branch and pull request creation used HTTP test doubles. The missing credential state was verified. No live repository change or workflow dispatch was submitted through the application.
+- The Terraform test returned 36 proposed resources using a mock AWS provider. This establishes local template behavior only. It neither read real cloud state nor applied changes.
+- Persistent desk startup on loopback returned 200 for the frontend and readiness and 401 for anonymous review history and review status. Three monitoring forwards listened on loopback. The restricted runtime role cannot read Alembic metadata, so the launcher checks for the required application tables. It does not migrate a database.

@@ -1,3 +1,4 @@
+import { RunDetails } from "./Repository";
 import { useState, useEffect } from "react";
 
 type Gate = {
@@ -64,17 +65,19 @@ export function Assurance({ api, database }: Props) {
 					<>
 						<p>
 							Latest completed main push · five-minute cache. Each status covers
-							a workflow step. Open the run for individual scanner findings.
+							a workflow step. Expand the run for job and step outcomes. Raw
+							scanner logs are excluded.
 						</p>
 						{!result.length ? (
 							<p>No completed runs.</p>
 						) : (
 							<>
-								<a
-									href={`https://github.com/rae230/opshub-platform/actions/runs/${result[0].id}/attempts/${result[0].attempt}`}
-								>
-									Verify #{result[0].id} · {result[0].sha.slice(0, 8)}
-								</a>
+								<code>{result[0].sha.slice(0, 8)}</code>
+								<RunDetails
+									api={api}
+									id={result[0].id}
+									attempt={result[0].attempt}
+								/>
 								{result.map((g) => (
 									<div className="card row" key={g.gate}>
 										<span>{g.gate}</span>

@@ -73,3 +73,46 @@ def test_restore():
         assert not conn.execute(
             "SELECT has_table_privilege(current_user,'recovery.archives','delete')"
         ).fetchone()[0]
+
+
+def test_automatic_backup_policy():
+    from datetime import UTC, datetime, timedelta
+
+    from app.engine import run_schedule
+
+    operator, _ = account("operator")
+    admin, _ = account("admin")
+    cmd = {
+        "key": str(uuid4()),
+        "confirmed": True,
+        "hour": (datetime.now(UTC).hour + 2) % 24,
+        "frequency": "daily",
+    }
+    cmd["first"] = (
+        (datetime.now(UTC) + timedelta(hours=2))
+        .replace(minute=0, second=0, microsecond=0)
+        .isoformat()
+    )
+    path = "operations/schedule"
+    assert (
+        operator.post(
+            path, json=cmd | {"first": datetime.now(UTC).isoformat()}
+        ).status_code
+        == 409
+    )
+    assert operator.post(path, json=cmd | {"hour": 24}).status_code == 422
+    assert operator.post(path, json=cmd).status_code == 200
+    assert decide(operator, cmd).status_code == 403
+    assert decide(admin, cmd).status_code == 200
+    assert operator.post(path, json=cmd | {"key": str(uuid4())}).status_code == 409
+    job = operator.get("operations").json()[0]
+    start = datetime.fromisoformat(job["payload"]["slots_utc"][0])
+    before = len(recovery.recent())
+    run_schedule(start - timedelta(seconds=1))
+    assert len(recovery.recent()) == before
+    run_schedule(start)
+    run_schedule(start)
+    assert len(recovery.recent()) == before + 1
+    assert decide(operator, cmd, "cancel").status_code == 200
+    run_schedule(start + timedelta(days=1))
+    assert len(recovery.recent()) == before + 1

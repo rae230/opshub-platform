@@ -1,3 +1,4 @@
+import { Repository } from "./Repository";
 import { Monitor } from "./Builders";
 import { Setup } from "./Setup";
 import { Release } from "./Release";
@@ -239,6 +240,7 @@ function App() {
 		const section = hash.slice(1);
 		const allowed = [
 			"services",
+			"repository",
 			"runs",
 			"images",
 			"checks",
@@ -431,6 +433,8 @@ function App() {
 					/>
 				) : view === "learn" ? (
 					<Learning />
+				) : view === "repository" ? (
+					<Repository api={api} />
 				) : view === "services" ? (
 					<>
 						<small>Operations / {location.host}</small>
