@@ -1,3 +1,4 @@
+import { Preview } from "./Preview";
 import { Assurance } from "./Assurance";
 import { Lab } from "./Lab";
 import { Delivery } from "./Delivery";
@@ -236,9 +237,11 @@ function App() {
 			"runs",
 			"images",
 			"checks",
-			...(user.role === "viewer" ? [] : ["cluster", "logs", "gitops"]),
+			...(user.role === "viewer" ? [] : ["cluster", "logs", "gitops", "helm"]),
 			"learn",
-			...(user.role === "admin" ? ["people", "audit", "database"] : []),
+			...(user.role === "admin"
+				? ["people", "audit", "database", "terraform"]
+				: []),
 		];
 		setView(allowed.includes(section) ? section : "incidents");
 		setAudit([]);
@@ -377,6 +380,13 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "helm" || view === "terraform" ? (
+					<Preview
+						key={view + environment}
+						environment={environment}
+						cloud={view === "terraform"}
+						api={api}
+					/>
 				) : ["cluster", "gitops", "logs"].includes(view) ? (
 					<Lab
 						key={view + environment}

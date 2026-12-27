@@ -190,3 +190,35 @@ if (process.env.LAB_OBSERVE === "true") {
 		await expect(page.locator("article")).toHaveCount(0);
 	});
 }
+
+test("validate environment-specific infrastructure and chart previews", async ({
+	page,
+}) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"Pinned image predates the workspace",
+	);
+	const click = (name) =>
+		page.getByRole("button", { name, exact: true }).click();
+	await page.goto("/");
+	await page.getByLabel("Email").fill("lead@example.org");
+	await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	await click("Sign in");
+	await click("Helm values");
+	await page.getByLabel("Minimum replicas").fill("2");
+	await page.getByLabel("Maximum replicas").fill("1");
+	await click("Validate inputs");
+	await expect(page.getByRole("alert")).toContainText("exceed");
+	await page.getByLabel("Maximum replicas").fill("3");
+	await click("Validate inputs");
+	await expect(page.locator("pre")).toContainText('"minimum": 2');
+	const download = page.waitForEvent("download");
+	await page.getByRole("link", { name: "Download values.json" }).click();
+	expect((await download).suggestedFilename()).toBe("values.json");
+	await page.getByLabel("Lab environment").selectOption("staging");
+	await expect(page.locator("pre")).toHaveCount(0);
+	await click("Infrastructure studio");
+	await page.getByLabel("Kubernetes version").fill("1.33");
+	await click("Validate inputs");
+	await expect(page.locator("pre")).toContainText('"environment": "stage"');
+});

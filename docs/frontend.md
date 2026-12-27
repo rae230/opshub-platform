@@ -28,3 +28,11 @@ Open Service catalogue and select Check again to query the API worker and databa
 See [workspace boundaries](architecture-decisions/004-workspace.md). The pinned release predates these changes. Use a source build for this walkthrough.
 
 Database manager is administrator-only. It reports the current PostgreSQL database size, connection count, cumulative deadlocks, statistics reset time, recovery state and transaction mode from a fixed read query. Statistics do not prove backup recoverability. Use the recovery runbooks for an isolated restore.
+
+## Configuration previews
+
+Use the lab selector to choose development or staging. Open Helm values as an operator or administrator. Choose the API autoscaler range within 1–3 replicas and four positive SLA hour targets in nondecreasing order. Validate inputs and review the generated JSON. Editing the form or changing environments discards the preview. The initial form uses chart defaults. It does not query running values.
+
+Download values.json to a temporary directory. For a staging review, render with `helm template opshub deploy/chart -n opshub-staging -f deploy/chart/values-staging.yaml -f /path/to/values.json`. Development uses namespace opshub and the chart defaults with the downloaded overlay. Check the rendered HPA and SLA_HOURS. Retain the reviewed environment's image pins. An exported file creates no Git change and does not modify a cluster.
+
+Infrastructure studio is administrator-only. It generates opshub.tfvars.json for the reference module with environment dev or stage, a choice of London or Ireland and a Kubernetes minor version. The API validates shape and allowed fields. Verify regional version availability before considering any plan. There is no execution endpoint. Downloaded files should stay outside the repository.

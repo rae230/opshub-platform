@@ -1,6 +1,8 @@
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	SlidersHorizontal,
+	Cloud,
 	ShieldCheck,
 	Database,
 	Server,
@@ -50,6 +52,7 @@ export function Shell({
 			? []
 			: [
 					{ id: "cluster", label: "Kubernetes & SRE", icon: Server },
+					{ id: "helm", label: "Helm values", icon: SlidersHorizontal },
 					{ id: "gitops", label: "GitOps centre", icon: GitBranch },
 					{ id: "logs", label: "Log explorer", icon: ScrollText },
 				]),
@@ -57,6 +60,7 @@ export function Shell({
 			? [
 					{ id: "people", label: "People", icon: Users },
 					{ id: "database", label: "Database manager", icon: Database },
+					{ id: "terraform", label: "Infrastructure studio", icon: Cloud },
 					{ id: "audit", label: "Audit history", icon: ClipboardList },
 				]
 			: []),

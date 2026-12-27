@@ -7,8 +7,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: api
-  minReplicas: 1
-  maxReplicas: 3
+  minReplicas: {{ .Values.autoscaling.minimum }}
+  maxReplicas: {{ .Values.autoscaling.maximum }}
   metrics:
     - type: Resource
       resource:

@@ -51,7 +51,7 @@ Use the local kind lab described above on a trusted, single-user machine. The AP
 
 1. From the repository root run `bash scripts/lab-observe.sh`. The script requires the existing .tools/kubeconfig with context kind-opshub-lab. It binds Prometheus on 19090, Loki on 13100 and Argo CD metrics on 18082, all on 127.0.0.1.
 2. From backend with a migrated development database and an approved operator or administrator, run `LAB_OBSERVE=true COOKIE_SECURE=false .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8011 --no-access-log`. Use this HTTP setting only for loopback development.
-3. From root run `. scripts/node.sh` and `npm run dev --prefix frontend`. Open http://localhost:5173 and sign in. Select a lab environment. The selector scopes only Kubernetes & SRE, GitOps centre and Log explorer. Switching does not redirect incident writes or change the account database.
+3. From root run `. scripts/node.sh` and `npm run dev --prefix frontend`. Open http://localhost:5173 and sign in. Select a lab environment. The selector scopes Kubernetes & SRE, GitOps centre, Log explorer and the configuration preview forms. Switching does not redirect incident writes or change the account database.
 4. Compare available and desired replicas, target availability and the five-minute error ratio. The burn multiple divides that ratio by 0.001. No recorded traffic means the ratio is unavailable. Refresh requests a new snapshot. Argo CD health and sync are reported independently from controller metrics.
 5. Log explorer filters up to 100 recent development API records by route, request ID or status. Only validated fields are returned. The collector excludes staging. No browser input becomes LogQL, PromQL, a namespace name or a control-plane command.
 

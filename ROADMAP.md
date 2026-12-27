@@ -29,5 +29,5 @@ See the [validation register](docs/validation-report.md) for verification result
 
 - V3.0–3.1 in progress. Shell, filters, local diagnostics, admin events and learning content are available. Search covers commands and incident filters.
 - V3.2–3.4 partially implemented. Public Actions and GHCR reads, lab environment selection, Kubernetes replica counts, Argo CD health, request metrics and development log search. Write workflows and broader integration coverage remain open.
-- V3.5–3.6 pending. Security reporting, controlled recovery and infrastructure previews.
+- V3.5–3.6 partially implemented. Security step results, database statistics and downloadable Helm and Terraform input previews. Recovery, Git change generation, approved plan execution and other builders remain open.
 - V3.7–3.9 pending. Persisted jobs, approvals, onboarding and final verification. Require an independently checked execution record before claiming any privileged integration works.

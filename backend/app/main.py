@@ -6,6 +6,7 @@ from app.auth import DB
 from app.delivery import router as delivery_router
 from app.incidents import router
 from app.lab import router as lab_router
+from app.previews import router as previews_router
 from app.services import router as services_router
 from app.telemetry import install
 
@@ -60,6 +61,7 @@ app.include_router(router)
 app.include_router(services_router)
 app.include_router(delivery_router)
 app.include_router(lab_router)
+app.include_router(previews_router)
 
 
 @app.get("/ready")
