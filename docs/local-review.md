@@ -1,6 +1,6 @@
 # Test the GUI branch locally
 
-Use a trusted Linux or WSL2 checkout of `feature/opshub-full-platform`. The published release and the two Argo CD applications still use earlier images.
+Use a trusted Linux or WSL2 checkout of the GUI source. See the [release guide](gui-release.md) for the image pins and rollout gates.
 
 ## Start the sandbox
 

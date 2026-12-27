@@ -1,0 +1,14 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migration-91ac4ea13d02
+spec:
+  podSelector:
+    matchLabels: {app: db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {batch.kubernetes.io/job-name: migrate-91ac4ea13d02}
+      ports:
+        - {protocol: TCP, port: 5432}

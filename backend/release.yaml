@@ -1,7 +1,7 @@
 services:
   api:
     build: !reset null
-    image: ghcr.io/rae230/opshub-api@sha256:1b3cfcea03668ee7d22fa8e6b34c8810850ada43a4489e91a2656e40e7a89b31
+    image: ghcr.io/rae230/opshub-api@sha256:4c286fa93d86b59e62c4796bbd517978a50868920fb64022e23a75c29e579dbf
   web:
     build: !reset null
-    image: ghcr.io/rae230/opshub-web@sha256:8847278f66510e70e69d812d6902af73ec981e916a783476d7902faf87d396f4
+    image: ghcr.io/rae230/opshub-web@sha256:ef446bf012a768ff9faad0c7bb32e9080040e9538e6eebfefc1ea1440fde23c3

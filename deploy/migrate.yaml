@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: migrate-16b8fa6f65ae
+  name: migrate-91ac4ea13d02
 spec:
   backoffLimit: 2
   template:
@@ -16,7 +16,7 @@ spec:
         - {name: tmp, emptyDir: {sizeLimit: 16Mi}}
       containers:
         - name: migrate
-          image: ghcr.io/rae230/opshub-api@sha256:1b3cfcea03668ee7d22fa8e6b34c8810850ada43a4489e91a2656e40e7a89b31
+          image: ghcr.io/rae230/opshub-api@sha256:4c286fa93d86b59e62c4796bbd517978a50868920fb64022e23a75c29e579dbf
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -48,9 +48,13 @@ spec:
               from app.db.database import DATABASE_URL
               with create_engine(DATABASE_URL).begin() as conn:
                   with conn.connection.driver_connection.cursor() as cur:
-                      cur.execute(sql.SQL("CREATE ROLE opshub_runtime LOGIN PASSWORD {}").format(sql.Literal(os.environ["RUNTIME_PASSWORD"])))
+                      cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'opshub_runtime'")
+                      if not cur.fetchone():
+                          cur.execute(sql.SQL("CREATE ROLE opshub_runtime LOGIN PASSWORD {}").format(sql.Literal(os.environ["RUNTIME_PASSWORD"])))
                       cur.execute("GRANT SELECT,INSERT,UPDATE ON users,incidents TO opshub_runtime")
                       cur.execute("GRANT SELECT,INSERT ON events TO opshub_runtime")
+                      cur.execute("GRANT SELECT, INSERT, UPDATE(state, reviewer, history, updated_at) ON operations TO opshub_runtime")
+                      cur.execute("GRANT SELECT, INSERT ON artifacts TO opshub_runtime")
                       cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON logins TO opshub_runtime")
                       cur.execute("GRANT USAGE ON SEQUENCE users_id_seq, incidents_id_seq, events_id_seq TO opshub_runtime")
               PY

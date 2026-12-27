@@ -8,7 +8,7 @@ docker build -t opshub-postgres:17.12-runtime database
 # lab-db.sh uses .tools/trivy to verify the imported node manifest before bootstrap.
 bash scripts/lab-db.sh
 kubectl -n opshub apply -f deploy/migrate.yaml
-kubectl -n opshub wait --for=condition=complete job/migrate-16b8fa6f65ae --timeout=90s
+kubectl -n opshub wait --for=condition=complete job/migrate-91ac4ea13d02 --timeout=90s
 helm lint deploy/chart
 helm upgrade --install opshub deploy/chart -n opshub --wait
 kubectl -n opshub apply -f deploy/policies.yaml

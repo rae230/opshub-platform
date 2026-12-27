@@ -10,5 +10,5 @@ printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 48)" "$(open
 kubectl -n opshub-staging apply -f .tools/bootstrap-db.yaml
 kubectl -n opshub-staging rollout status statefulset/db --timeout=120s
 kubectl -n opshub-staging apply -f deploy/migrate.yaml
-kubectl -n opshub-staging wait --for=condition=complete job/migrate-16b8fa6f65ae --timeout=120s
+kubectl -n opshub-staging wait --for=condition=complete job/migrate-91ac4ea13d02 --timeout=120s
 kubectl -n opshub-staging apply -f deploy/policies.yaml

@@ -38,7 +38,7 @@ printf 'POSTGRES_USER=owner\nPOSTGRES_DB=opshub\nPOSTGRES_PASSWORD=%s\n' "$(open
 printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 32)" | kubectl -n "$data" create secret generic runtime --from-env-file=/dev/stdin
 kubectl -n "$data" create -f deploy/db.yaml
 kubectl -n "$data" rollout status statefulset/db --timeout=120s
-kubectl -n "$data" create -f deploy/migrate.yaml
+kubectl -n "$data" create -f deploy/rehearsal/migrate.yaml
 kubectl -n "$data" wait --for=condition=complete job/migrate-16b8fa6f65ae --timeout=120s
 render "$data" api | kubectl -n "$data" create -f -
 kubectl -n "$data" rollout status deployment/api --timeout=120s
