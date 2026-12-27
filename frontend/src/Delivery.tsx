@@ -12,6 +12,7 @@ type Image = { image: string; sha: string; digest: string };
 type Result = Run | Image;
 
 type Props = {
+	repository?: string | null;
 	images: boolean;
 	api: <T>(path: string, body?: unknown) => Promise<T>;
 	canRun: boolean;
@@ -23,6 +24,7 @@ export function Delivery(props: Props) {
 	);
 }
 function Results({
+	repository,
 	images,
 	api,
 	canRun,
@@ -49,7 +51,7 @@ function Results({
 	}, [path, api]);
 	return (
 		<>
-			<small>GitHub / rae230 / opshub-platform</small>
+			<small>GitHub / {repository}</small>
 			<div className="row">
 				<h1>{images ? "Container registry" : "CI/CD Studio"}</h1>
 				<button type="button" disabled={!rows && !error} onClick={refresh}>
@@ -116,7 +118,7 @@ function Results({
 			<details className="card">
 				<summary>Technical details</summary>
 				<p>
-					GET /api/v1/{path} reads public GitHub Actions data.
+					GET /api/v1/{path} reads authorized GitHub Actions data.
 					{images &&
 						" The API uses anonymous pull access to check both manifests on GHCR."}
 				</p>

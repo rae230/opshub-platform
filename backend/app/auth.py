@@ -121,6 +121,17 @@ def require(user, roles=("admin",)):
 
 @router.post("/register", status_code=201)
 def register(data: Registration, db: DB):
+    if not settings.REGISTRATION_OPEN:
+        raise HTTPException(
+            403, "New registrations are closed. Contact your administrator."
+        )
+    if (
+        settings.REGISTRATION_DOMAIN
+        and data.email.lower().rsplit("@", 1)[-1] != settings.REGISTRATION_DOMAIN
+    ):
+        raise HTTPException(
+            403, "Use an email address from the approved company domain."
+        )
     u = User(
         email=data.email.lower(),
         full_name=data.full_name.strip(),

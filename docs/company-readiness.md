@@ -22,3 +22,7 @@ The [GUI guide](gui-operations.md) covers the supported workflows. Public delive
 ## Scope of the release decision
 
 V3.4 acceptance covers the [recorded lab checks](validation-report.md). The platform owner should assess the evidence above against the intended user count, data sensitivity, hosting location and business obligations before accepting live workloads. A production pilot requires its own approval. Nothing in this guide authorizes cloud spending, public exposure or migration of business data.
+
+## V4 development update
+
+The [company workspace pilot](company-setup.md) adds a configurable repository, role restrictions and registration controls. Private reads still require acceptance against an approved company repository. The company profile applies to the whole installation. Separate teams still need separate deployments and databases for isolation.

@@ -26,7 +26,7 @@ class Change(Form):
 
 @contextmanager
 def client():
-    if not settings.REHEARSAL_ENABLED:
+    if not settings.lab_delivery or not settings.REHEARSAL_ENABLED:
         raise ValueError(
             "Rehearsal disabled. Enable REHEARSAL_ENABLED on the local API after setup."
         )

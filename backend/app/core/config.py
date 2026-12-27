@@ -1,8 +1,73 @@
-from pydantic import Field, PositiveInt, SecretStr
+import re
+from typing import Literal
+
+from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LAB_REPOSITORY = "rae230/opshub-platform"
 
 
 class Settings(BaseSettings):
+    COMPANY_MODE: bool = False
+    COMPANY_NAME: str = Field(
+        "OpsHub", min_length=1, max_length=48, pattern=r"^[^\x00-\x1f\x7f]+$"
+    )
+    REGISTRATION_OPEN: bool = True
+    REGISTRATION_DOMAIN: str | None = None
+    DELIVERY_REPOSITORY: str = LAB_REPOSITORY
+    DELIVERY_READ_TOKEN: SecretStr | None = None
+    DELIVERY_ACCESS: Literal["admin", "operator", "viewer"] | None = None
+
+    @field_validator("DELIVERY_REPOSITORY")
+    @classmethod
+    def valid_repository(cls, value: str) -> str:
+        if not re.fullmatch(
+            r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}", value
+        ):
+            raise ValueError("Expected an owner and repository name")
+        return value.lower()
+
+    @field_validator("REGISTRATION_DOMAIN")
+    @classmethod
+    def valid_domain(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        if len(value) > 253 or not re.fullmatch(
+            r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}", value
+        ):
+            raise ValueError("Expected one exact email domain")
+        return value.lower()
+
+    @model_validator(mode="after")
+    def validate_company(self):
+        if not self.COMPANY_NAME.strip():
+            raise ValueError("Company name cannot be blank")
+        if self.COMPANY_MODE and self.DELIVERY_REPOSITORY == LAB_REPOSITORY:
+            raise ValueError("Company mode requires a separate repository")
+        if (
+            self.DELIVERY_READ_TOKEN
+            and self.DELIVERY_READ_TOKEN.get_secret_value()
+            and self.DELIVERY_REPOSITORY == LAB_REPOSITORY
+        ):
+            raise ValueError(
+                "Provide a separate company repository for authenticated reads"
+            )
+        return self
+
+    @property
+    def lab_delivery(self) -> bool:
+        return self.DELIVERY_REPOSITORY == LAB_REPOSITORY and not (
+            self.DELIVERY_READ_TOKEN and self.DELIVERY_READ_TOKEN.get_secret_value()
+        )
+
+    @property
+    def minimum_access(self) -> str:
+        return self.DELIVERY_ACCESS or ("viewer" if self.lab_delivery else "admin")
+
+    def can_read_delivery(self, role: str) -> bool:
+        levels = {"viewer": 0, "operator": 1, "admin": 2}
+        return role in levels and levels[role] >= levels[self.minimum_access]
+
     POSTGRES_USER: str
     POSTGRES_PASSWORD: SecretStr = Field(min_length=1)
     JWT_SECRET: SecretStr = Field(min_length=48)

@@ -44,3 +44,7 @@ The GUI milestones below are independent of release tags. Start with the [local 
 ## V3.4 lab acceptance
 
 [In-app workflows](docs/gui-operations.md) cover Verify job inspection, reviews, releases, configuration proposals, recurring archives and mock planning. Live repository writes require service credentials. Owner merges, automatic archive deletion and cloud apply remain outside the GUI.
+
+## V4 company pilot
+
+The [first milestone](docs/company-setup.md) covers one installation, registration policy and role-restricted repository reads. Next, verify the company's identity provider, MFA enforcement and account removal. Test isolation between teams before sharing an installation. Track recovery, availability and operational acceptance in [company readiness](docs/company-readiness.md).

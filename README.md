@@ -1,10 +1,10 @@
 # OpsHub Platform
 
-**[Company pilot readiness](docs/company-readiness.md)** · **[Use OpsHub without a repository account](docs/gui-operations.md)** · **[Test the GUI locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
+**[V4 company setup](docs/company-setup.md)** · **[Company pilot readiness](docs/company-readiness.md)** · **[Use OpsHub without a repository account](docs/gui-operations.md)** · **[Test the GUI locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
 
 For existing accounts, use [the persistent source workspace](docs/frontend.md) or [the Compose release](#run-locally). For a separate test database, stop the source workspace first. From this prepared workspace, run `bash scripts/workspace.sh --checks` and open [the sandbox](http://127.0.0.1:5173). Create a disposable administrator at the prompt. Ctrl+C discards the sandbox. The [GUI release guide](docs/gui-release.md) covers the pinned images, migration and rollout.
 
-[Stable release v3.3.0](https://github.com/rae230/opshub-platform/releases/tag/v3.3.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
+[Stable release v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 

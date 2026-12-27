@@ -1,4 +1,4 @@
-"""Bounded, read-only access to the public project. No user-supplied URLs."""
+"""Bounded, read-only access to one host-configured project. No user-supplied URLs."""
 
 import re
 from functools import lru_cache
@@ -10,9 +10,48 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.auth import DB, Actor
+from app.core.config import settings
 
 router = APIRouter(prefix="/api/v1/delivery")
-ACTIONS = "https://api.github.com/repos/rae230/opshub-platform/actions"
+REPOSITORY_URL = f"https://api.github.com/repos/{settings.DELIVERY_REPOSITORY}"
+ACTIONS = f"{REPOSITORY_URL}/actions"
+
+
+def authorize_read(request: httpx.Request):
+    token = settings.DELIVERY_READ_TOKEN
+    if (
+        token
+        and token.get_secret_value()
+        and str(request.url).startswith(REPOSITORY_URL + "/")
+        and request.method == "GET"
+    ):
+        request.headers["Authorization"] = f"Bearer {token.get_secret_value()}"
+
+
+def check_access(actor):
+    if not settings.can_read_delivery(actor.role):
+        raise HTTPException(403, "Delivery access is restricted by your organization.")
+
+
+@router.get("/workspace/profile")
+def profile(actor: Actor):
+    allowed = settings.can_read_delivery(actor.role)
+    result = {
+        "company": settings.COMPANY_NAME,
+        "repository": settings.DELIVERY_REPOSITORY if allowed else None,
+        "lab": settings.lab_delivery and allowed,
+    }
+    if actor.role == "admin":
+        result.update(
+            {
+                "minimum": settings.minimum_access,
+                "registration": settings.REGISTRATION_OPEN,
+                "domain": settings.REGISTRATION_DOMAIN,
+            }
+        )
+    return result
+
+
 RUNS = f"{ACTIONS}/workflows/verify.yml/runs"
 ACCEPT = (
     "application/vnd.oci.image.index.v1+json, "
@@ -152,7 +191,10 @@ class Snapshot:
                 self.until = monotonic() + 300
                 try:
                     with httpx.Client(
-                        timeout=4, trust_env=False, follow_redirects=False
+                        timeout=4,
+                        trust_env=False,
+                        follow_redirects=False,
+                        event_hooks={"request": [authorize_read]},
                     ) as client:
                         self.rows = self.loader(client)
                 except httpx.HTTPStatusError as exc:
@@ -241,6 +283,7 @@ def jobs(client: httpx.Client, run_id: int, attempt: int) -> list[dict]:
 
 @router.get("/runs/{run_id}/{attempt}")
 def run_details(run_id: int, attempt: int, actor: Actor, db: DB):
+    check_access(actor)
     db.close()
     for source in ("runs", "checks"):
         if any(
@@ -273,6 +316,9 @@ def delivery(
     actor: Actor,
     db: DB,
 ):
+    check_access(actor)
+    if source == "images" and not settings.lab_delivery:
+        raise HTTPException(424, "Registry mapping is unavailable for this workspace.")
     # Release the read transaction before waiting for external services.
     db.close()
     return sources[source].read()

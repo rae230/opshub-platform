@@ -1,0 +1,5 @@
+COMPANY_NAME=Example Operations
+DELIVERY_REPOSITORY=example-org/service
+DELIVERY_ACCESS=admin
+REGISTRATION_OPEN=false
+REGISTRATION_DOMAIN=example.org

@@ -330,3 +330,12 @@ The [main workflow for b8fb540](https://github.com/rae230/opshub-platform/action
 - Both databases remained at 91ac4ea13d02. No migration or storage replacement was needed.
 - The staging HTTPS smoke check verified login, role boundaries, incident retention and revocation. Chromium verified operator access to Operations history and sign-out. Repeating with `OPSHUB_GUI_SMOKE=1 OPSHUB_PUBLIC_CHECKS=1 bash scripts/staging-browser.sh --smoke` also loaded public reviews, releases and Verify job details inside OpsHub.
 - No dedicated workflow dispatch, repository write or persistent recovery integration was configured on the local source API. This acceptance covers a single-node lab. See [company pilot readiness](company-readiness.md) for outstanding production requirements.
+
+## 2026-12-27 · V3.4 release and V4 workspace pilot
+
+Published [v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) at bb80e95 after the owner merged the acceptance documentation. The V4 branch starts at a84c571. No schema changes.
+
+- Ruff formatting and lint, mypy, 45 pytest cases with 74% coverage on isolated PostgreSQL, frontend lint and build passed.
+- Chromium passed 13 lab cases including local verification, approval, monitoring and isolated incident recovery. A duplicate Vite startup encountered the active desk on port 5173. The separate OPSHUB_COMPANY_TEST=1 run passed the company policy case with an administrator and operator.
+- Docker Compose validated the company overlay with the sample file and disposable inputs using config --quiet. This checks configuration only. The browser used the development API and web server.
+- Synthetic HTTP requests checked credential scoping. No live private repository, corporate identity provider or production failover was tested.

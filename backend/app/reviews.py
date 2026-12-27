@@ -17,7 +17,11 @@ ERRORS = (httpx.HTTPError, LookupError, ValueError, TypeError, AttributeError)
 
 
 def enabled():
-    return bool(settings.REVIEW_TOKEN and settings.REVIEW_TOKEN.get_secret_value())
+    return bool(
+        settings.lab_delivery
+        and settings.REVIEW_TOKEN
+        and settings.REVIEW_TOKEN.get_secret_value()
+    )
 
 
 def client():
@@ -92,6 +96,8 @@ def plan(session: httpx.Client, key: UUID, values: dict):
 
 
 def preview(key: UUID, values: dict):
+    if not settings.lab_delivery:
+        raise HTTPException(424, "Company repository connections are read-only.")
     if not enabled():
         raise HTTPException(
             424,

@@ -18,7 +18,8 @@ HEADERS = {
 
 def enabled():
     return bool(
-        settings.ACTIONS_DISPATCH_TOKEN
+        settings.lab_delivery
+        and settings.ACTIONS_DISPATCH_TOKEN
         and settings.ACTIONS_DISPATCH_TOKEN.get_secret_value()
     )
 
@@ -36,6 +37,8 @@ def inspect_main(client: httpx.Client):
 
 
 def preview():
+    if not settings.lab_delivery:
+        return {"reason": "Hosted dispatch is disabled for company repositories."}
     if not enabled():
         return {
             "reason": "No dedicated Actions dispatch credential is configured. The reviewed trigger must also be present on main."
@@ -59,7 +62,7 @@ def preview():
 
 def send(client: httpx.Client, sha: str):
     token = settings.ACTIONS_DISPATCH_TOKEN
-    if not token or inspect_main(client) != sha:
+    if not enabled() or not token or inspect_main(client) != sha:
         raise ValueError
     response = client.post(
         f"{WORKFLOW}/dispatches",

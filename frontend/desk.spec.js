@@ -482,3 +482,46 @@ if (
 		}
 	});
 }
+
+if (process.env.OPSHUB_COMPANY_TEST === "1") {
+	test("company workspace limits repository access and registration", async ({
+		page,
+	}) => {
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		const credentials = async (email) => {
+			await page.getByLabel("Email").fill(email);
+			await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		};
+		await page.goto("/");
+		await click("Request access");
+		await page.getByLabel("Full name").fill("Outside user");
+		await credentials("member@outsider.example.org");
+		await click("Register");
+		await expect(page.getByRole("alert")).toContainText(
+			"approved company domain",
+		);
+		await click("Back to sign in");
+		await credentials("archive@example.org");
+		await click("Sign in");
+		await expect(
+			page.getByText("Example Operations", { exact: true }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Repository", exact: true }),
+		).toHaveCount(0);
+		await page.goto("/#repository");
+		await expect(page.getByText("Incident desk")).toBeVisible();
+		await click("Sign out");
+		await credentials("lead@example.org");
+		await click("Sign in");
+		await click("Integration setup");
+		await expect(
+			page.getByText(/Repository · example-org\/service/),
+		).toBeVisible();
+		await expect(page.getByText(/Company mode is read-only/)).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Container registry" }),
+		).toHaveCount(0);
+	});
+}
