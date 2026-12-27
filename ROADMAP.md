@@ -33,3 +33,5 @@ See the [validation register](docs/validation-report.md) for verification result
 - V3.7–3.9 pending. Persisted jobs, approvals, onboarding and final verification. Require an independently checked execution record before claiming any privileged integration works.
 
 V3.7 partial · The queue supports reviewed Helm versions with audit, cancellation, retries of interrupted local work and result checks. Remote provider reconciliation and streaming remain open.
+
+V3.5 · Reviewed incident backup and isolated restoration verified. Full database recovery, scheduling and live cutover remain outside the browser. See [the archive runbook](docs/runbooks/incident-archives.md).

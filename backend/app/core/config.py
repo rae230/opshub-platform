@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = True
     LAB_OBSERVE: bool = False
     LOCAL_CHECKS: bool = False
+    RECOVERY_PASSWORD: SecretStr | None = None
+    RECOVERY_PORT: int = Field(5432, ge=1, le=65535)
     SLA_HOURS: tuple[PositiveInt, PositiveInt, PositiveInt, PositiveInt] = (
         1,
         4,

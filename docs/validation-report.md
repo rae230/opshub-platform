@@ -252,3 +252,10 @@ VERIFIED — Reviewed the staged public documentation against main 8af33c9. Chec
 - VERIFIED — engine [branch run 52116838565](https://github.com/rae230/opshub-platform/actions/runs/52116838565) and [PR run 52116842955](https://github.com/rae230/opshub-platform/actions/runs/52116842955) passed.
 - VERIFIED — isolated PostgreSQL pytest -q --cov=app passed 25 tests at 86% statement coverage, including viewer stream denial and completed snapshot delivery. Failure and cancellation tests use an injected step result. Ruff, mypy, frontend lint and build passed.
 - VERIFIED — LOCAL_CHECKS=true bash scripts/browser.sh passed nine Chromium cases. The browser submitted and observed a successful local run, including staging rendering. Both active workflow tests reached the stream endpoint with HTTP 200. Direct checks of all five real stages passed. No hosted workflow dispatch or image publication from this control.
+
+## Incident recovery · 2026-12-27 · base 82c1311
+
+- VERIFIED — [pipeline push 52117262754](https://github.com/rae230/opshub-platform/actions/runs/52117262754) and [PR 52117268083](https://github.com/rae230/opshub-platform/actions/runs/52117268083) passed.
+- VERIFIED — bash scripts/check-recovery.sh passed one isolated integration case covering stale snapshot rejection, a verified archive, separate restore, replay reconciliation, one retained source incident, one restored incident, two timeline events and denial of DELETE privileges. Added the test to hosted Verify.
+- VERIFIED — standard isolated pytest -q --cov=app passed 26 tests at 82% aggregate statement coverage. Ruff, mypy, npm lint and build passed. OPSHUB_TEST_RECOVERY=1 LOCAL_CHECKS=true bash scripts/browser.sh passed ten Chromium cases including the local pipeline and a two-account archive and restore.
+- PARTIALLY VERIFIED — recovery targets a separate test database on the same disposable PostgreSQL instance. No live recovery or off-host failover. Only incident and timeline content is included. No real recovery login was provisioned.

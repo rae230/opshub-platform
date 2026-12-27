@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	Archive,
 	ListChecks,
 	SlidersHorizontal,
 	Cloud,
@@ -55,6 +56,7 @@ export function Shell({
 					{ id: "cluster", label: "Kubernetes & SRE", icon: Server },
 					{ id: "helm", label: "Helm values", icon: SlidersHorizontal },
 					{ id: "operations", label: "Operations", icon: ListChecks },
+					{ id: "recovery", label: "Backup and recovery", icon: Archive },
 					{ id: "gitops", label: "GitOps centre", icon: GitBranch },
 					{ id: "logs", label: "Log explorer", icon: ScrollText },
 				]),

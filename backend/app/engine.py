@@ -17,7 +17,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app import checks
+from app import checks, recovery
 from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
@@ -88,6 +88,54 @@ def submit(db, actor, key, target, payload):
             "Request key already used or another operation is active for this target.",
         ) from None
     return {"id": job.id}
+
+
+class RecoveryRequest(Command):
+    archive: UUID | None = None
+    fingerprint: str
+
+
+@router.get("/recovery")
+def recovery_status(actor: Actor):
+    require(actor, writers)
+    try:
+        return {"archives": recovery.recent(), "reason": None}
+    except ValueError:
+        return {
+            "archives": [],
+            "reason": "The separate recovery database is disabled or unreachable. Check its role, schema and local connection.",
+        }
+
+
+@router.get("/recovery/preview")
+def recovery_preview(actor: Actor, db: DB, archive: UUID | None = None):
+    require(actor, writers)
+    try:
+        return recovery.preview(db, archive)
+    except ValueError:
+        raise HTTPException(
+            424, "Check the recovery database, archive and size limits."
+        ) from None
+
+
+@router.post("/recovery")
+def request_recovery(data: RecoveryRequest, actor: Actor, db: DB):
+    require(actor, writers)
+    prior = db.get(Operation, str(data.key))
+    if prior:
+        if (
+            prior.requester == actor.id
+            and prior.target == "incident-recovery"
+            and prior.payload["fingerprint"] == data.fingerprint
+            and prior.payload.get("archive")
+            == (str(data.archive) if data.archive else None)
+        ):
+            return {"id": prior.id}
+        raise HTTPException(409, "Request key already used.")
+    plan = recovery_preview(actor, db, data.archive)
+    if plan["fingerprint"] != data.fingerprint:
+        raise HTTPException(409, "Source changed. Preview again.")
+    return submit(db, actor, data.key, "incident-recovery", plan)
 
 
 @router.get("/checks")
@@ -197,6 +245,8 @@ def artifact(key: UUID, actor: Actor, db: DB):
 
 
 def execute(db, job, requester):
+    if job.target == "incident-recovery":
+        return recovery.execute(db, job)
     values = job.payload
     if job.target != "helm/" + values["environment"]:
         raise ValueError
@@ -328,7 +378,9 @@ def work_once():
                     job,
                     owner.id,
                     "failed",
-                    "Execution or verification failed. Changes rolled back.",
+                    "Execution or verification failed. Check the recovery target before retrying."
+                    if job.target == "incident-recovery"
+                    else "Execution or verification failed. Changes rolled back.",
                 )
             else:
                 record(db, job, owner.id, "succeeded", result)

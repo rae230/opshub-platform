@@ -47,6 +47,8 @@ jobs:
           alembic upgrade head
           alembic check
           pytest -q --cov=app
+      - name: Test isolated incident archive and recovery
+        run: bash scripts/check-recovery.sh
       - name: Upgrade with a legacy account
         run: bash scripts/migration-check.sh
       - name: Browser build

@@ -1,0 +1,30 @@
+# Reviewed incident archives
+
+Use a trusted local source API and a separate PostgreSQL 17 database named opshub_recovery on loopback. This optional integration is disabled by default. Choose a dedicated cluster with independently protected storage for meaningful fault isolation. Enable encrypted storage and restrict operator access to the database. The archive contains incident text, identifiers and comments.
+
+## Provision once
+
+Use a database owner on the recovery cluster. Create an empty database and a separate login without administration privileges. Set the login password interactively. Do not put it in a shell command, Git or the browser.
+
+```sql
+CREATE DATABASE opshub_recovery;
+CREATE ROLE opshub_archiver LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password opshub_archiver
+\connect opshub_recovery
+\i database/recovery.sql
+```
+
+Run psql from the repository root for the relative path. The owner creates an isolated schema. The login receives schema usage and SELECT and INSERT only. Provide RECOVERY_PORT and the secret RECOVERY_PASSWORD to the backend through its private environment. Keep local environment files mode 600. Run one OpsHub installation per recovery database. Never configure a shared archive across unrelated workspaces.
+
+## Procedure
+
+1. As an operator, open Backup and recovery. Select Preview backup. Confirm the counts and submit. Only metadata and the content fingerprint reach the browser.
+2. A separate administrator reviews the request in Operations. If incidents or their timelines changed before execution, start again with a fresh preview. An archive is one consistent read of up to 5,000 incidents and 10,000 associated timeline entries. Larger snapshots are refused.
+3. Open the latest archives, select Preview restore and request review. A different administrator must approve. The operation UUID isolates each restored set in recovery.incidents and recovery.events. The worker compares the restored values with the original JSON. The app never overwrites source rows or reconnects the live application to a restored set.
+4. If the worker loses contact during commit, check the operation UUID against recovery.archives or recovery.restores before creating another request. Reprocessing the same UUID reconciles with existing rows.
+
+This is logical recovery of incidents and timelines only. Identity, permissions, sessions and other audit data are excluded. Keep the full private pg_dump and isolated restore procedures in place. The latest 25 archives are listed. There is no automatic pruning. Monitor storage and define retention with the owner.
+
+## Reproduction
+
+Run `bash scripts/check-recovery.sh` and `OPSHUB_TEST_RECOVERY=1 bash scripts/browser.sh` from root. Each creates two separate databases within a single disposable PostgreSQL cluster. The second database is accessed with the restricted role. The tests exercise data consistency and permission boundaries, not off-host disaster recovery.

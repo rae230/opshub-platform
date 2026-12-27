@@ -6,6 +6,7 @@ export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRAR
 cd backend
 . .venv/bin/activate
 . ../scripts/test-db.sh
+if [[ ${OPSHUB_TEST_RECOVERY:-} == 1 ]]; then . ../scripts/recovery-test.sh; fi
 alembic upgrade head
 export TEST_LOGIN=$(openssl rand -hex 24)
 python - <<'PY'
@@ -14,6 +15,13 @@ from unittest.mock import patch
 from app.bootstrap import bootstrap
 with patch('builtins.input',side_effect=['Lead','lead@example.org']), patch('app.bootstrap.getpass',return_value=os.environ['TEST_LOGIN']):
  bootstrap()
+if os.getenv("OPSHUB_TEST_RECOVERY")=="1":
+ from app.db.database import SessionLocal,engine
+ from app.models import User
+ from app.core.security import hash_password
+ assert engine.url.database=="opshub_test" and engine.url.username=="runner"
+ with SessionLocal.begin() as db:
+  db.add(User(full_name="Archive operator",email="archive@example.org",is_active=True,role="operator",hashed_password=hash_password(os.environ["TEST_LOGIN"])))
 PY
 uvicorn app.main:app --port 18011 --no-access-log &
 api_pid=$!

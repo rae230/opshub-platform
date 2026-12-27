@@ -295,3 +295,44 @@ if (process.env.LOCAL_CHECKS === "true") {
 		await expect(job.getByText(/Staging render: passed/)).toBeVisible();
 	});
 }
+
+if (process.env.OPSHUB_TEST_RECOVERY === "1") {
+	test("back up and restore incident rows in a separate database", async ({
+		page,
+	}) => {
+		test.setTimeout(50000);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		async function login(email) {
+			await page.getByLabel("Email").fill(email);
+			await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+			await click("Sign in");
+		}
+		page.on("dialog", (dialog) => dialog.accept());
+		await page.goto("/");
+		for (const action of ["backup", "restore"]) {
+			await login("archive@example.org");
+			await click("Backup and recovery");
+			await click(`Preview ${action}`);
+			await click(`Request ${action}`);
+			await expect(page.getByText("pending", { exact: true })).toBeVisible();
+			await click("Sign out");
+			await login("lead@example.org");
+			await click("Operations");
+			await click("Approve");
+			const row = page
+				.getByRole("article")
+				.filter({ hasText: "incident-recovery" })
+				.first();
+			await expect(row.getByText("succeeded", { exact: true })).toBeVisible({
+				timeout: 10000,
+			});
+			await expect(
+				row.getByText(
+					action === "backup" ? /archive verified/ : /compared every incident/,
+				),
+			).toBeVisible();
+			await click("Sign out");
+		}
+	});
+}

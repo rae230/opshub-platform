@@ -159,3 +159,14 @@ def test_local_pipeline(monkeypatch):
     monkeypatch.setattr(checks, "run_step", cancel)
     assert work_once()
     assert operator.get("operations").json()[0]["state"] == "cancelled"
+
+
+def test_recovery_disabled(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "RECOVERY_PASSWORD", None)
+    viewer, _ = account("viewer")
+    operator, _ = account("operator")
+    assert viewer.get("operations/recovery").status_code == 403
+    assert operator.get("operations/recovery").json()["reason"]
+    assert operator.get("operations/recovery/preview").status_code == 424

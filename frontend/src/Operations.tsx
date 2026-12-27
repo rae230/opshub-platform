@@ -97,8 +97,8 @@ export function Operations({ api, admin, user }: Props) {
 				</button>
 			</div>
 			<p>
-				Configuration requests need independent administrator approval. Status
-				updates automatically.
+				Configuration and recovery requests need independent administrator
+				approval. Status updates automatically.
 			</p>
 			{error && <p role="alert">{error}</p>}
 			{!jobs && !error && <progress aria-label="Loading requests" />}
