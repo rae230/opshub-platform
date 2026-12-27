@@ -60,3 +60,6 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 ## 2026-12-24 · V3.1
 
 - Added the five-minute portfolio demonstration, live Grafana and Argo CD captures, delivery and network diagrams, and the verified V3.0 merge result.
+
+## Unreleased
+- Test the error budget alert against low traffic, readiness failures and unrelated jobs.

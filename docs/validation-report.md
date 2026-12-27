@@ -196,3 +196,10 @@ Source 86363340c4efc46248f5ce1ac753339116b5ea37 (PR #8). Fresh HTTPS checkout on
 ## Documentation review · 2026-12-24
 
 VERIFIED — Reviewed the staged public documentation against main 8af33c9. Checked local Markdown file targets in the edited documents and confirmed operational runbooks and screenshots remain tracked. No runtime changes.
+
+## GUI prerequisite review · 2026-12-27 · base 7b8fa54
+
+- VERIFIED — bash scripts/migration-check.sh retained the inactive legacy viewer. On a separate scripts/test-db.sh instance, alembic upgrade head and pytest -q passed 15 tests. bash scripts/browser.sh passed 5 Playwright cases. Existing PostgreSQL container healthy.
+- VERIFIED — bash scripts/check-environments.sh with local Helm passed both renders and rejected five unsafe cases. kubectl get applications -A showed both applications Synced and Healthy. kubectl top nodes reported 1636m CPU and 2961Mi memory. Terraform fmt -check -recursive infra, terraform -chdir=infra validate and actionlint passed.
+- VERIFIED — bash scripts/drill.sh observed 0 → 1 → 0 in Alertmanager and restored the selector. bash scripts/budget-test.sh passed synthetic firing, recovery and the additional low-volume and excluded traffic case. This does not establish sustained compliance or external paging.
+- VERIFIED — scripts/monitor-check.py initially returned 8/10 nonempty panels. After 50 anonymous development GET /api/v1/me requests (401), rerunning with the Grafana loopback port changed to 13000 returned 10/10 and one Loki stream.
