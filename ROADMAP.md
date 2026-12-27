@@ -27,7 +27,7 @@ See the [validation register](docs/validation-report.md) for verification result
 
 ## GUI programme
 
-The GUI branch has its own milestones, separate from release tags. Start with the [local walkthrough](docs/local-review.md). See the [validation register](docs/validation-report.md) for scope and results.
+The GUI milestones below are independent of release tags. Start with the [local walkthrough](docs/local-review.md). See the [validation register](docs/validation-report.md) for scope and results.
 
 | Milestone | Available | Boundary or remaining work |
 |---|---|---|
@@ -39,4 +39,4 @@ The GUI branch has its own milestones, separate from release tags. Start with th
 | 3.6 | Helm, monitoring and Terraform input builders | No cloud execution or general pipeline editor |
 | 3.7 | Persistent operations, approvals, cancellation, progress events, audit and adapter-specific recovery | Ambiguous hosted dispatch requires manual reconciliation |
 | 3.8 | Learning material and [guided local sandbox](docs/local-review.md) | External credential onboarding remains manual |
-| 3.9 | Isolated tests, Chromium workflows and hosted CI | See the [GUI release guide](docs/gui-release.md) for outstanding deployment checks |
+| 3.9 | Isolated tests, Chromium workflows and hosted CI | [Development and staging rollout](docs/gui-release.md) verified at 54942dd. Live dispatch remains unverified |

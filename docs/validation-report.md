@@ -287,3 +287,14 @@ The isolated backend suite passed 31 tests with 78% aggregate coverage. The char
 - Before upgrading, private dumps of Compose and both kind databases passed checksum and isolated restore tests. Staging and development advanced from 16b8fa6f65ae to 91ac4ea13d02. Both Jobs completed. PVC identities and counts for users, incidents, events and logins matched. The runtime role could update operation state and insert artifacts but could not update payloads or artifacts. Both temporary network policies were removed. A fresh backup and isolated restore of each database then matched revision and all six counts including operations and artifacts.
 - Trivy reported zero high or critical findings on deploy/migrate.yaml. Helm environment checks passed. Comparing renders against development 2e1a077 and staging 5e62348 showed only the release annotations and image references changing. Both existing applications remained Synced and Healthy. The previous staging images passed the HTTPS role, retained incident and logout checks after migration.
 - The public workflow integrity check resolved 2e1a077. No dedicated dispatch credential was configured. Live manual dispatch, the new Argo application rollouts and publication of the proposed v3.3.0 tag remain unverified. See the [release gates](gui-release.md).
+
+## 27 December 2026 · GUI rollout acceptance
+
+The owner merged [PR #12](https://github.com/rae230/opshub-platform/pull/12) at `54942dd4d726d4b03459e8ce656dd597a5b56ae0`. The deployed application source remains `2e1a077fe434304577e6f67c9fa4540320fae3fb`. The [merge workflow](https://github.com/rae230/opshub-platform/actions/runs/52155268796) is separate from the earlier image build.
+
+- Development reconciled through Argo CD. After verifying both development rollouts and the pinned images, staging synced to the same configuration commit with pruning disabled. Both applications reported Synced and Healthy. All four Deployments completed rollout. The running container image IDs matched the full registry digests below.
+- API `sha256:4c286fa93d86b59e62c4796bbd517978a50868920fb64022e23a75c29e579dbf`
+- Web `sha256:ef446bf012a768ff9faad0c7bb32e9080040e9538e6eebfefc1ea1440fde23c3`
+- Both database revisions were 91ac4ea13d02. The autoscalers obtained CPU metrics after startup. No database migration or storage replacement was needed during promotion.
+- `OPSHUB_GUI_SMOKE=1 bash scripts/staging-browser.sh --smoke` passed over loopback HTTPS using the existing synthetic operator. The API confirmed the role, denied audit access, returned a retained incident and revoked the session on logout. Chromium opened Operations, received an authenticated history array and signed out. This did not submit an operation.
+- The dedicated dispatch credential was absent. No manual GitHub workflow was dispatched. The release target is the promotion commit above. Tag publication and public hosting are outside this verification.

@@ -14,13 +14,13 @@ The resolution target depends on severity. The 100% figure in the sample covers 
 
 ## 2. Trace the release
 
-Open the [b988179 build](https://github.com/rae230/opshub-platform/actions/runs/51649301764) and [promotion commit](https://github.com/rae230/opshub-platform/commit/5e62348). Follow three identifiers.
+Open the [2e1a077 build](https://github.com/rae230/opshub-platform/actions/runs/52147180142) and [promotion commit](https://github.com/rae230/opshub-platform/commit/54942dd). Follow three identifiers.
 
 | Identifier | What it proves |
 |---|---|
-| b988179 | Source revision used to build and publish the API and web images |
-| 5e62348 | Reviewed configuration revision selected for staging |
-| 1b3cfcea0366 and 8847278f6651 | API and web manifest digest prefixes. Compare the full values in the [staging file](../deploy/chart/values-staging.yaml) with the running pods |
+| 2e1a077 | Source revision used to build and publish the API and web images |
+| 54942dd | Reviewed configuration revision selected for staging |
+| 4c286fa93d86 and ef446bf012a7 | API and web manifest digest prefixes. Compare the full values in the [staging file](../deploy/chart/values-staging.yaml) with the running pods |
 
 In Argo CD, compare the target revisions. Development tracks main. Staging stays pinned until an explicit sync. Both can be healthy at different Git revisions while running the same application images.
 

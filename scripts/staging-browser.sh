@@ -38,6 +38,7 @@ curl --cacert "$dir/cert" -fsS https://127.0.0.1:18443/ >/dev/null
 export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 if [[ ${1:-} == --smoke ]]; then
   NODE_EXTRA_CA_CERTS="$dir/cert" node scripts/staging-smoke.mjs
+  if [[ ${OPSHUB_GUI_SMOKE:-} == 1 ]]; then (cd frontend && node staging-operations.mjs); fi
   exit 0
 fi
 export TEST_LOGIN=$(cat .tools/stage-admin)
