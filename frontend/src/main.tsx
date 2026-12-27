@@ -19,6 +19,7 @@ type User = {
 	role: string;
 	email: string;
 	is_active: boolean;
+	sessions?: number;
 };
 const levels = {
 	on_track: "On track",
@@ -517,6 +518,35 @@ function App() {
 								<button type="submit" disabled={busy || p.id === me.id}>
 									Save access
 								</button>
+								{p.sessions !== undefined && (
+									<small>Active sessions · {p.sessions}</small>
+								)}
+								{p.id !== me.id && !!p.sessions && (
+									<button
+										type="button"
+										className="quiet"
+										disabled={busy}
+										onClick={() => {
+											if (
+												!window.confirm(
+													`End all sessions for ${p.email}? They can sign in again. Their role and access will stay the same.`,
+												)
+											)
+												return;
+											run(async () => {
+												const result = await api<{ ended: number }>(
+													`users/${p.id}/sessions`,
+													undefined,
+													"DELETE",
+												);
+												setPeople(await api<User[]>("users"));
+												setMessage(`Sessions ended: ${result.ended}`);
+											});
+										}}
+									>
+										End all sessions
+									</button>
+								)}
 							</form>
 						))}
 					</>

@@ -381,6 +381,35 @@ if (process.env.OPSHUB_MONITOR_TEST === "1") {
 }
 
 if (process.env.OPSHUB_TEST_RECOVERY === "1") {
+	test("People ends another user's sessions without disabling login", async ({
+		browser,
+		page,
+	}) => {
+		const member = await browser.newPage();
+		async function login(tab, email) {
+			await tab.goto("/");
+			await tab.getByLabel("Email").fill(email);
+			await tab.getByLabel("Password").fill(process.env.TEST_LOGIN);
+			await tab.getByRole("button", { name: "Sign in" }).click();
+			await expect(tab.getByRole("button", { name: "Sign out" })).toBeVisible();
+		}
+		await login(member, "archive@example.org");
+		await login(page, "lead@example.org");
+		await page.getByRole("button", { name: "People" }).click();
+		const row = page.locator("form").filter({ hasText: "archive@example.org" });
+		const end = row.getByRole("button", { name: "End all sessions" });
+		page.once("dialog", (d) => d.dismiss());
+		await end.click();
+		await expect(end).toBeVisible();
+		page.once("dialog", (d) => d.accept());
+		await end.click();
+		await expect(row).toContainText("Active sessions · 0");
+		await member.reload();
+		await expect(member.getByRole("button", { name: "Sign in" })).toBeVisible();
+		await login(member, "archive@example.org");
+		await member.close();
+	});
+
 	test("back up and restore incident rows in a separate database", async ({
 		page,
 	}) => {
