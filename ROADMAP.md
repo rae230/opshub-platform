@@ -31,12 +31,16 @@ The GUI milestones below are independent of release tags. Start with the [local 
 
 | Milestone | Available | Boundary or remaining work |
 |---|---|---|
-| 3.0–3.1 | Role-aware workspace, incident desk, catalogue, diagnostics and nine integration checks | Integration setup still needs host configuration |
+| 3.0–3.1 | Role-aware workspace, incident desk, catalogue, diagnostics and integration checks | Integration setup still needs host configuration |
 | 3.2 | Public Actions and GHCR reads, three local pipeline presets, reviewed Verify dispatch | Default-branch trigger merged. Hosted dispatch still needs a dedicated credential. Publication stays in CI |
 | 3.3 | Lab and Argo CD views, approved Git patches, [rehearsal deployment](docs/runbooks/rehearsal.md), scaling, restart and rollback | Review patches in Git. No direct writes to GitOps environments |
 | 3.4 | Metrics, development log search and health | Monitoring and alert drafts require Git review and external deployment |
-| 3.5 | Security step outcomes, database statistics, calendar reminders, [incident backup and isolated restore](docs/runbooks/incident-archives.md) | Full database recovery and cutover remain operator procedures |
-| 3.6 | Helm, monitoring and Terraform input builders | No cloud execution or general pipeline editor |
+| 3.5 | Security step outcomes, database statistics, approved four-run backup schedules, calendar reminders, [incident backup and isolated restore](docs/runbooks/incident-archives.md) | Full database recovery and cutover remain operator procedures |
+| 3.6 | Helm and alert reviews, Terraform input builder and offline mock plan | No cloud execution or general pipeline editor |
 | 3.7 | Persistent operations, approvals, cancellation, progress events, audit and adapter-specific recovery | Ambiguous hosted dispatch requires manual reconciliation |
 | 3.8 | Learning material and [guided local sandbox](docs/local-review.md) | External credential onboarding remains manual |
 | 3.9 | Isolated tests, Chromium workflows and hosted CI | [Development and staging rollout](docs/gui-release.md) verified at 54942dd. Live dispatch remains unverified |
+
+## V3.4 candidate
+
+[In-app workflows](docs/gui-operations.md) cover Verify job inspection, reviews, releases, configuration proposals, recurring archives and mock planning. Live repository writes require service credentials. Owner merges, automatic archive deletion and cloud apply remain outside the GUI.

@@ -48,6 +48,7 @@ export function Shell({
 	const commands = [
 		{ id: "incidents", label: "Incidents", icon: CircleAlert },
 		{ id: "services", label: "Service catalogue", icon: Activity },
+		{ id: "repository", label: "Repository", icon: GitBranch },
 		{ id: "runs", label: "CI/CD Studio", icon: Workflow },
 		{ id: "images", label: "Container registry", icon: Package },
 		{ id: "checks", label: "Security centre", icon: ShieldCheck },

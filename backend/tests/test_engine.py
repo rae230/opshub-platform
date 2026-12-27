@@ -241,3 +241,93 @@ def test_scoped_templates(monkeypatch):
     assert operator.post("operations/checks", json=cmd).status_code == 200
     assert work_once()
     assert ran == ["Helm chart lint", "Development render", "Staging render"]
+
+
+def test_review_from_approved_helm(monkeypatch):
+    from app import reviews
+
+    actor, _ = account("operator")
+    admin, _ = account("admin")
+    other, _ = account("operator")
+    data = request()
+    path = "operations/" + data["key"] + "/review"
+    assert actor.post("operations/helm", json=data).status_code == 200
+    assert actor.get(path).status_code == 404
+    assert decide(admin, data).status_code == 200
+    assert work_once()
+    monkeypatch.setattr(reviews.settings, "REVIEW_TOKEN", None)
+    assert actor.get(path).status_code == 424
+    assert other.get(path).status_code == 404
+    sha = "a" * 40
+    monkeypatch.setattr(
+        reviews, "preview", lambda key, values: {"base": sha, "artifact": str(key)}
+    )
+    cmd = {"confirmed": True, "key": str(uuid4()), "base": sha}
+    assert actor.post(path, json=cmd | {"base": "b" * 40}).status_code == 409
+    assert actor.post(path, json=cmd | {"branch": "main"}).status_code == 422
+    assert actor.post(path, json=cmd).status_code == 200
+    assert actor.post(path, json=cmd).status_code == 200
+    assert decide(actor, cmd).status_code == 403
+    assert decide(admin, cmd).status_code == 200
+    monkeypatch.setattr(reviews, "execute", lambda payload, values: 123)
+    assert work_once()
+    assert actor.get("operations").json()[0]["state"] == "succeeded"
+
+
+def test_plan_limits(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "LOCAL_CHECKS", False)
+    admin, _ = account("admin")
+    actor, _ = account("operator")
+    inputs = {
+        "region": "eu-west-2",
+        "environment": "development",
+        "kubernetes_version": "1.33",
+    }
+    assert actor.post("previews/plan", json=inputs).status_code == 403
+    assert (
+        admin.post("previews/plan", json=inputs | {"command": "apply"}).status_code
+        == 422
+    )
+    assert admin.post("previews/plan", json=inputs).status_code == 424
+    assert actor.get("operations/review-status").status_code == 403
+
+
+def test_monitor_approval():
+    from uuid import UUID
+
+    import httpx
+
+    from app import reviews
+
+    actor, _ = account("operator")
+    admin, _ = account("admin")
+    data = {
+        "key": str(uuid4()),
+        "confirmed": True,
+        "inputs": {
+            "environment": "staging",
+            "interval": "15s",
+            "errors": 4,
+            "duration": "1m",
+        },
+    }
+    assert actor.post("operations/monitor", json=data).status_code == 200
+    assert decide(admin, data).status_code == 200
+    assert work_once()
+    values = actor.get("operations/" + data["key"] + "/artifact").json()
+    assert values["manifest"]["items"][1]["kind"] == "PrometheusRule"
+
+    def read(req):
+        assert req.method == "GET"
+        if req.url.path.endswith("/main"):
+            return httpx.Response(
+                200, json={"sha": "a" * 40, "commit": {"tree": {"sha": "b" * 40}}}
+            )
+        return httpx.Response(200, json={"truncated": False, "tree": []})
+
+    with httpx.Client(transport=httpx.MockTransport(read)) as session:
+        plan, _, content = reviews.plan(session, UUID(data["key"]), values)
+        assert plan["path"] == "deploy/sre/proposals/staging-" + data["key"] + ".json"
+        assert "OpsHubApiErrorThreshold" in content

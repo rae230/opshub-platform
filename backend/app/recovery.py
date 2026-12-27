@@ -137,3 +137,19 @@ def execute(db, job):
         if not restored or restored[0] != document:
             raise ValueError("Restore mismatch")
         return "Restored and compared every incident and timeline entry in isolation"
+
+
+def scheduled_archive(db, key: UUID):
+    """A pre-approved occurrence always reconciles to the same archive ID."""
+    with archive_db() as conn:
+        doc = fetch(conn, key)
+        if doc is None:
+            doc = capture(db)
+            metadata(doc)
+            conn.execute(
+                "INSERT INTO recovery.archives(id,document) VALUES(%s,%s)",
+                (key, Jsonb(doc)),
+            )
+        if fetch(conn, key) != doc:
+            raise ValueError("Scheduled archive verification failed")
+        return metadata(doc)

@@ -41,7 +41,14 @@ def test_public_data_projection():
         )
 
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        assert set(workflows(client)[0]) == {"id", "sha", "branch", "state", "created"}
+        assert set(workflows(client)[0]) == {
+            "id",
+            "sha",
+            "branch",
+            "state",
+            "created",
+            "attempt",
+        }
         images = registry(client)
         assert len(images) == 2
         assert all(set(i) == {"image", "sha", "digest"} for i in images)
@@ -133,3 +140,67 @@ def test_dispatch_contract(monkeypatch):
         assert "POST" not in calls
         assert dispatch.send(client, sha) == 123
         assert calls.count("POST") == 1
+
+
+def test_repository_writes_are_bound_to_reviewed_chart():
+    import json
+    from uuid import uuid4
+
+    from app import gitops, reviews
+
+    key = uuid4()
+    base = "a" * 40
+    commit = "c" * 40
+    values = {
+        "environment": "staging",
+        "autoscaling": {"minimum": 2, "maximum": 3},
+        "slaHours": [1, 4, 24, 72],
+    }
+    writes = []
+
+    def respond(req):
+        path = req.url.path
+        if path.endswith("/commits/main"):
+            return httpx.Response(
+                200, json={"sha": base, "commit": {"tree": {"sha": "b" * 40}}}
+            )
+        if "/contents/" in path:
+            assert req.url.params["ref"] == base
+            return httpx.Response(
+                200, content=(gitops.CHART / path.split("/")[-1]).read_bytes()
+            )
+        if req.method == "GET":
+            assert path.endswith("/pulls/41")
+            return httpx.Response(
+                200,
+                json={
+                    "head": {"sha": commit},
+                    "base": {"sha": base, "ref": "main"},
+                    "state": "open",
+                },
+            )
+        assert req.method == "POST"
+        body = json.loads(req.content)
+        writes.append(path.split("/")[-1])
+        if path.endswith("/trees"):
+            assert [t["path"] for t in body["tree"]] == [
+                "deploy/chart/values-staging.yaml"
+            ]
+            assert "minimum: 2" in body["tree"][0]["content"]
+            return httpx.Response(201, json={"sha": "d" * 40})
+        if path.endswith("/commits"):
+            assert body["parents"] == [base]
+            return httpx.Response(201, json={"sha": commit})
+        if path.endswith("/refs"):
+            assert body["ref"] == "refs/heads/opshub/helm-" + str(key)
+            return httpx.Response(201, json={"object": {"sha": commit}})
+        assert path.endswith("/pulls") and body["base"] == "main"
+        return httpx.Response(201, json={"number": 41})
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        plan, _, _ = reviews.plan(client, key, values)
+        with pytest.raises(ValueError):
+            reviews.publish(client, plan | {"diff": "changed"}, values)
+        assert not writes
+        assert reviews.publish(client, plan, values) == 41
+        assert writes == ["trees", "commits", "refs", "pulls"]

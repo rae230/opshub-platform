@@ -49,7 +49,7 @@ export function Preview({ api, environment, cloud }: Props) {
 							cloud ? "previews/terraform" : "previews/helm",
 							data,
 						);
-						if (!cloud) prepare({ inputs: data, key: crypto.randomUUID() });
+						prepare({ inputs: data, key: crypto.randomUUID() });
 						show(JSON.stringify(result, null, 2));
 					} catch (e) {
 						fail(e instanceof Error ? e.message : "Preview unavailable");
@@ -131,7 +131,7 @@ export function Preview({ api, environment, cloud }: Props) {
 					<pre>{output}</pre>
 					<p>
 						{cloud
-							? "Review the target environment, region and cluster version. No plan or apply was run."
+							? "Review the target environment, region and cluster version."
 							: "Review the API replica limits and resolution targets against the target branch. No release was changed."}
 					</p>
 					<a
@@ -140,6 +140,13 @@ export function Preview({ api, environment, cloud }: Props) {
 					>
 						Download {filename}
 					</a>
+					{cloud && submission && (
+						<OfflinePlan
+							key={submission.key}
+							api={api}
+							inputs={submission.inputs}
+						/>
+					)}
 					{!cloud && submission && (
 						<div>
 							<p>
@@ -178,5 +185,63 @@ export function Preview({ api, environment, cloud }: Props) {
 				</section>
 			)}
 		</>
+	);
+}
+
+function OfflinePlan({ api, inputs }: { api: Props["api"]; inputs: unknown }) {
+	const [result, show] = useState<{
+		resources: Record<string, number>;
+		total: number;
+	}>();
+	const [error, fail] = useState("");
+	const [busy, lock] = useState(false);
+	return (
+		<section className="card">
+			<h2>Offline Terraform plan</h2>
+			<p>
+				Uses a mock AWS provider and empty state. These are proposed resource
+				counts, not a comparison with your cloud account. No cloud changes or
+				price estimates.
+			</p>
+			<button
+				type="button"
+				disabled={busy}
+				onClick={async () => {
+					lock(true);
+					fail("");
+					show(undefined);
+					try {
+						show(
+							await api<{ resources: Record<string, number>; total: number }>(
+								"previews/plan",
+								inputs,
+							),
+						);
+					} catch (e) {
+						fail(e instanceof Error ? e.message : "Preview unavailable");
+					} finally {
+						lock(false);
+					}
+				}}
+			>
+				{busy ? "Planning…" : "Run mock plan"}
+			</button>
+			{error && <p role="alert">{error}</p>}
+			{result && (
+				<>
+					<h3>Mock plan · {result.total} proposed resources</h3>
+					<p>
+						Before provisioning, review recurring costs for EKS, compute,
+						databases, NAT, data transfer and logs. Cloud apply is disabled.
+					</p>
+					{Object.entries(result.resources).map(([name, count]) => (
+						<div className="row wrap-anywhere" key={name}>
+							<code>{name}</code>
+							<strong>{count}</strong>
+						</div>
+					))}
+				</>
+			)}
+		</section>
 	);
 }

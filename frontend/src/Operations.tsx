@@ -1,3 +1,4 @@
+import { ReviewAction } from "./Repository";
 import { useEffect, useState } from "react";
 
 type Step = { at: string; state: string; message: string; actor: number };
@@ -7,7 +8,7 @@ type Job = {
 	state: string;
 	requester: number;
 	reviewer: number | null;
-	payload: unknown;
+	payload: Record<string, unknown>;
 	history: Step[];
 };
 type Props = {
@@ -118,7 +119,18 @@ export function Operations({ api, admin, user }: Props) {
 						{job.reviewer && ` · Reviewed by user ${job.reviewer}`}
 					</p>
 					<code>{job.id}</code>
-					<pre>{JSON.stringify(job.payload, null, 2)}</pre>
+					{job.target === "github/review" &&
+					typeof job.payload.diff === "string" ? (
+						<>
+							<p>
+								Open a branch against main at{" "}
+								<code>{String(job.payload.base)}</code>
+							</p>
+							<pre>{job.payload.diff}</pre>
+						</>
+					) : (
+						<pre>{JSON.stringify(job.payload, null, 2)}</pre>
+					)}
 					<ol>
 						{job.history.map((step) => (
 							<li key={step.at}>
@@ -148,7 +160,7 @@ export function Operations({ api, admin, user }: Props) {
 								</button>
 							</>
 						)}
-						{(["pending", "queued"].includes(job.state) ||
+						{(["pending", "queued", "scheduled"].includes(job.state) ||
 							(job.target === "checks/local" && job.state === "running")) && (
 							<button
 								type="button"
@@ -196,6 +208,21 @@ export function Operations({ api, admin, user }: Props) {
 							</>
 						)}
 					</div>
+					{job.state === "succeeded" &&
+						(job.target.startsWith("helm/") ||
+							job.target.startsWith("monitor/")) && (
+							<ReviewAction
+								api={api}
+								id={job.id}
+								done={() => page({ offset: 0 })}
+							/>
+						)}
+					{job.target === "github/review" && (
+						<a href="#repository">Track repository reviews</a>
+					)}
+					{job.target === "github/verify" && (
+						<a href="#runs">Inspect verification results</a>
+					)}
 				</article>
 			))}
 			<div className="row">

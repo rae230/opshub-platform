@@ -7,6 +7,7 @@ export function Monitor({
 	environment: string;
 	api: <T>(path: string, body: unknown) => Promise<T>;
 }) {
+	const [request, prepare] = useState<{ inputs: unknown; key: string }>();
 	const [output, show] = useState("");
 	const [error, fail] = useState("");
 	const [busy, lock] = useState(false);
@@ -32,12 +33,14 @@ export function Monitor({
 					show("");
 					fail("");
 					try {
-						const result = await api("previews/monitor", {
+						const inputs = {
 							environment,
 							interval: data.get("interval"),
 							errors: Number(data.get("errors")),
 							duration: data.get("duration"),
-						});
+						};
+						const result = await api("previews/monitor", inputs);
+						prepare({ inputs, key: crypto.randomUUID() });
 						show(JSON.stringify(result, null, 2));
 					} catch (e) {
 						fail(e instanceof Error ? e.message : "Check failed");
@@ -93,6 +96,35 @@ export function Monitor({
 					>
 						Download monitoring configuration
 					</a>
+					{request && (
+						<button
+							type="button"
+							disabled={busy}
+							onClick={async () => {
+								if (
+									!window.confirm(
+										"Request independent review of this monitor and alert? No cluster resources will be changed.",
+									)
+								)
+									return;
+								lock(true);
+								fail("");
+								try {
+									await api("operations/monitor", {
+										...request,
+										confirmed: true,
+									});
+									location.hash = "operations";
+								} catch (e) {
+									fail(e instanceof Error ? e.message : "Unable to submit");
+								} finally {
+									lock(false);
+								}
+							}}
+						>
+							Request monitoring review
+						</button>
+					)}
 				</section>
 			)}
 		</>

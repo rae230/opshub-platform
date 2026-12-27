@@ -8,6 +8,7 @@ test -x backend/.venv/bin/uvicorn && test -f frontend/node_modules/vite/bin/vite
 }
 unset OPSHUB_TEST_SERVER
 export ACTIONS_DISPATCH_TOKEN="" LOCAL_CHECKS=false REHEARSAL_ENABLED=false LAB_OBSERVE=false
+export REVIEW_TOKEN=""
 case "${1:-}" in
   --checks) export LOCAL_CHECKS=true ;;
   "") ;;

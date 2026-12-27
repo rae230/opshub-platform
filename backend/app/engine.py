@@ -9,21 +9,22 @@ from datetime import UTC, datetime, timedelta
 from threading import Event as Stop
 from threading import Thread
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import PlainTextResponse, StreamingResponse
+from pydantic import Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app import checks, dispatch, gitops, recovery, rollout
+from app import checks, dispatch, gitops, recovery, reviews, rollout
 from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
 from app.models.operations import Artifact, Event, Operation
-from app.previews import Helm, helm
+from app.previews import Helm, Monitor, helm, monitor
 
 router = APIRouter(prefix="/api/v1/operations")
 writers = ("operator", "admin")
@@ -177,6 +178,129 @@ def release_request(data: Release, actor: Actor, db: DB):
     return submit(db, actor, data.key, "rehearsal/web", plan)
 
 
+class ArchiveSchedule(Command):
+    first: datetime
+    hour: int = Field(strict=True, ge=0, le=23)
+    frequency: Literal["daily", "weekly"]
+
+
+@router.post("/schedule")
+def schedule(data: ArchiveSchedule, actor: Actor, db: DB):
+    require(actor, writers)
+    prior = db.get(Operation, str(data.key))
+    if prior:
+        if (
+            prior.requester == actor.id
+            and prior.target == "backup/schedule"
+            and prior.payload["slots_utc"][0] == data.first.isoformat()
+            and prior.payload["hour"] == data.hour
+            and prior.payload["frequency"] == data.frequency
+        ):
+            return {"id": prior.id}
+        raise HTTPException(409, "Request key already used.")
+    recovery_preview(actor, db)
+    if db.scalar(
+        select(Operation.id).where(
+            Operation.target == "backup/schedule", Operation.state == "scheduled"
+        )
+    ):
+        raise HTTPException(409, "Cancel the existing backup schedule first.")
+    now = datetime.now(UTC)
+    first = now.replace(hour=data.hour, minute=0, second=0, microsecond=0)
+    if first <= now:
+        first += timedelta(days=1)
+    if first != data.first:
+        raise HTTPException(
+            409, "Start time changed. Refresh the schedule before confirming."
+        )
+    interval = timedelta(days=1 if data.frequency == "daily" else 7)
+    return submit(
+        db,
+        actor,
+        data.key,
+        "backup/schedule",
+        {
+            "action": "Automatically archive current incidents and timeline entries",
+            "hour": data.hour,
+            "frequency": data.frequency,
+            "slots_utc": [(first + i * interval).isoformat() for i in range(4)],
+        },
+    )
+
+
+def run_schedule(now: datetime):
+    with SessionLocal.begin() as db:
+        job = db.scalar(
+            select(Operation)
+            .where(
+                Operation.target == "backup/schedule", Operation.state == "scheduled"
+            )
+            .with_for_update(skip_locked=True)
+            .limit(1)
+        )
+        if not job:
+            return
+        slots = [datetime.fromisoformat(t) for t in job.payload["slots_utc"]]
+        completed = sum(
+            1 for event in job.history if event["message"].startswith("Archive slot ")
+        )
+        if completed >= len(slots) or now < slots[completed]:
+            return
+        people = {
+            u.id: u
+            for u in db.scalars(
+                select(User)
+                .where(User.id.in_([job.requester, job.reviewer]))
+                .order_by(User.id)
+                .with_for_update(read=True)
+            )
+        }
+        owner = people.get(job.requester)
+        admin = people.get(job.reviewer) if job.reviewer is not None else None
+        if not (
+            owner
+            and owner.is_active
+            and owner.role in writers
+            and admin
+            and admin.is_active
+            and admin.role == "admin"
+            and owner.id != admin.id
+        ):
+            record(db, job, job.requester, "blocked", "Schedule permissions changed")
+            return
+        slot = slots[completed]
+        if now >= slot + timedelta(hours=1):
+            record(
+                db,
+                job,
+                owner.id,
+                "blocked",
+                "Missed backup window. Review a new schedule.",
+            )
+            return
+        key = uuid5(UUID(job.id), slot.isoformat())
+        try:
+            with db.begin_nested():
+                result = recovery.scheduled_archive(db, key)
+        except (ValueError, SQLAlchemyError):
+            record(
+                db,
+                job,
+                owner.id,
+                "failed",
+                "Scheduled archive unconfirmed. Inspect recovery before rescheduling.",
+            )
+            return
+        state = "succeeded" if completed + 1 == len(slots) else "scheduled"
+        record(
+            db,
+            job,
+            owner.id,
+            state,
+            f"Archive slot {completed + 1} verified · {key} · {result['incidents']} incidents · {result['events']} entries",
+        )
+
+
 class RecoveryRequest(Command):
     archive: UUID | None = None
     fingerprint: str
@@ -254,6 +378,21 @@ def run_checks(data: Pipeline, actor: Actor, db: DB):
     )
 
 
+class MonitorRequest(Command):
+    inputs: Monitor
+
+
+@router.post("/monitor")
+def request_monitor(data: MonitorRequest, actor: Actor, db: DB):
+    return submit(
+        db,
+        actor,
+        data.key,
+        "monitor/" + data.inputs.environment,
+        {"inputs": data.inputs.model_dump(), "manifest": monitor(data.inputs, actor)},
+    )
+
+
 @router.post("/helm")
 def request_helm(data: Submit, actor: Actor, db: DB):
     values = jsonable_encoder(helm(data.inputs, actor))
@@ -310,7 +449,7 @@ def decide(key: UUID, data: Decision, actor: Actor, db: DB):
     if not job or (actor.role != "admin" and job.requester != actor.id):
         raise HTTPException(404)
     if data.action == "cancel":
-        if job.state not in ("queued", "pending") and not (
+        if job.state not in ("queued", "pending", "scheduled") and not (
             job.target == "checks/local" and job.state == "running"
         ):
             raise HTTPException(409, "Already executing or completed.")
@@ -323,7 +462,29 @@ def decide(key: UUID, data: Decision, actor: Actor, db: DB):
             raise HTTPException(409, "Request already reviewed.")
         job.reviewer = actor.id
         if data.action == "approve":
-            record(db, job, actor.id, "queued", "Approved for execution")
+            if job.target == "backup/schedule":
+                if db.scalar(
+                    select(Operation.id).where(
+                        Operation.target == job.target, Operation.state == "scheduled"
+                    )
+                ):
+                    raise HTTPException(409, "An active schedule already exists.")
+                if datetime.fromisoformat(job.payload["slots_utc"][0]) <= datetime.now(
+                    UTC
+                ):
+                    raise HTTPException(
+                        409,
+                        "First backup time passed. Reject and request a new schedule.",
+                    )
+                record(
+                    db,
+                    job,
+                    actor.id,
+                    "scheduled",
+                    "Approved four automatic incident backups",
+                )
+            else:
+                record(db, job, actor.id, "queued", "Approved for execution")
         else:
             record(db, job, actor.id, "rejected", "Review declined")
     db.commit()
@@ -355,20 +516,75 @@ def download_patch(key: UUID, actor: Actor, db: DB):
     return PlainTextResponse(gitops.patch(values))
 
 
+@router.get("/review-status")
+def review_status(actor: Actor):
+    require(actor)
+    if not reviews.enabled():
+        return {
+            "reason": "Missing REVIEW_TOKEN on the API host. Read-only access remains available."
+        }
+    try:
+        with reviews.client() as session:
+            session.get(f"{reviews.REPO}/commits/main").raise_for_status()
+        return {"reason": None}
+    except reviews.ERRORS:
+        return {
+            "reason": "Could not confirm repository access. Check token scope and connectivity."
+        }
+
+
+class ReviewRequest(Command):
+    base: str
+
+
+@router.get("/{key}/review")
+def preview_review(key: UUID, actor: Actor, db: DB):
+    values = artifact(key, actor, db)
+    return reviews.preview(key, values)
+
+
+@router.post("/{key}/review")
+def request_review(key: UUID, data: ReviewRequest, actor: Actor, db: DB):
+    values = artifact(key, actor, db)
+    prior = db.get(Operation, str(data.key))
+    if prior:
+        if (
+            prior.requester == actor.id
+            and prior.target == "github/review"
+            and prior.payload["artifact"] == str(key)
+            and prior.payload["base"] == data.base
+        ):
+            return {"id": prior.id}
+        raise HTTPException(409, "Request key already used.")
+    payload = reviews.preview(key, values)
+    if payload["base"] != data.base:
+        raise HTTPException(409, "Main changed. Preview the diff again.")
+    return submit(db, actor, data.key, "github/review", payload)
+
+
 def execute(db, job, requester):
     if job.target == "incident-recovery":
         return recovery.execute(db, job)
     values = job.payload
-    if job.target != "helm/" + values["environment"]:
-        raise ValueError
-    bounds = values["autoscaling"]
-    inputs = Helm(
-        environment=values["environment"],
-        minimum=bounds["minimum"],
-        maximum=bounds["maximum"],
-        targets=values["slaHours"],
-    )
-    regenerated = jsonable_encoder(helm(inputs, requester))
+    if job.target.startswith("monitor/"):
+        config = Monitor.model_validate(values["inputs"])
+        if job.target != "monitor/" + config.environment:
+            raise ValueError
+        regenerated = {
+            "inputs": config.model_dump(),
+            "manifest": monitor(config, requester),
+        }
+    else:
+        if job.target != "helm/" + values["environment"]:
+            raise ValueError
+        bounds = values["autoscaling"]
+        inputs = Helm(
+            environment=values["environment"],
+            minimum=bounds["minimum"],
+            maximum=bounds["maximum"],
+            targets=values["slaHours"],
+        )
+        regenerated = jsonable_encoder(helm(inputs, requester))
     if regenerated != values:
         raise ValueError
     db.add(Artifact(operation_id=job.id, content=regenerated))
@@ -378,7 +594,7 @@ def execute(db, job, requester):
         != values
     ):
         raise ValueError
-    return "Approved Helm values saved and read back. No deployment performed."
+    return "Approved configuration saved and read back. No deployment performed."
 
 
 def verify_local(key):
@@ -482,13 +698,13 @@ def work_once():
         )
         if not job:
             return False
-        if job.target == "github/verify" and job.state == "running":
+        if job.target in ("github/verify", "github/review") and job.state == "running":
             record(
                 db,
                 job,
                 job.requester,
                 "blocked",
-                "Interrupted dispatch. Check GitHub before submitting another request.",
+                "Interrupted request. Inspect CI/CD Studio and Repository before resubmitting.",
             )
             return True
         key = job.id
@@ -529,6 +745,25 @@ def work_once():
                 "blocked",
                 "Request or approval permissions changed",
             )
+        elif job.target == "github/review":
+            item = db.get(Artifact, job.payload["artifact"])
+            number = reviews.execute(job.payload, item.content) if item else None
+            if number:
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "succeeded",
+                    f"Opened review #{number}. Track it in Repository.",
+                )
+            else:
+                record(
+                    db,
+                    job,
+                    owner.id,
+                    "blocked",
+                    "Review unconfirmed. Inspect Repository before retrying. No automatic retry.",
+                )
         elif job.target == "github/verify":
             run_id = dispatch.execute(job.payload)
             if run_id:
@@ -537,7 +772,7 @@ def work_once():
                     job,
                     owner.id,
                     "succeeded",
-                    f"Confirmed dispatch of Verify #{run_id}. Check GitHub for its result.",
+                    f"Confirmed dispatch of Verify #{run_id}. Inspect CI/CD Studio for its result.",
                 )
             else:
                 record(
@@ -545,7 +780,7 @@ def work_once():
                     job,
                     owner.id,
                     "blocked",
-                    "Dispatch unconfirmed. Inspect GitHub before another request. No automatic retry.",
+                    "Dispatch unconfirmed. Inspect CI/CD Studio before another request. No automatic retry.",
                 )
         elif job.target == "rehearsal/web":
             try:
@@ -589,8 +824,12 @@ def work_once():
 
 
 def consume(stop):
+    next_tick = 0.0
     while not stop.is_set():
         try:
+            if time.monotonic() >= next_tick:
+                next_tick = time.monotonic() + 30
+                run_schedule(datetime.now(UTC))
             if not work_once():
                 stop.wait(2)
         except SQLAlchemyError:
