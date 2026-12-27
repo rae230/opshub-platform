@@ -60,3 +60,16 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 ## 2026-12-24 · V3.1
 
 - Added the five-minute portfolio demonstration, live Grafana and Argo CD captures, delivery and network diagrams, and the verified V3.0 merge result.
+
+## Unreleased
+- Test the error budget alert against low traffic, readiness failures and unrelated jobs.
+- Add a dark browser workspace, keyboard navigation, team status filters, administrator event history, access confirmation and learning guides.
+- Expose an authenticated worker and database snapshot at GET /api/v1/services.
+- Inspect public Verify runs and GHCR digests for the latest successful main push.
+- Add opt-in lab monitoring for operators and administrators, including namespace-scoped deployment counts, Argo CD status and filtered development logs.
+- Show completed main workflow checks, including failed and missing steps, and restrict database statistics to administrators.
+- Generate role-restricted Helm and Terraform input previews. Validate API autoscaling limits in Helm while preserving the existing 1–3 default.
+- Add a durable PostgreSQL queue and administrator review for versioned Helm values. Upgrade through 91ac4ea13d02 before starting this API.
+- Stream operation progress and run a fixed local verification pipeline on explicitly enabled source checkouts.
+- Add approved logical incident archives and verified restoration to a separate PostgreSQL database.
+- Deploy, scale, restart, roll back and promote a reviewed web image pair through a dedicated local rehearsal namespace with independent approvals.

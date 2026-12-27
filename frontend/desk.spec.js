@@ -44,6 +44,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	const member = page.locator("form").filter({ hasText: "Member" });
 	await member.getByLabel("Active").check();
 	await member.getByLabel("Role").selectOption("operator");
+	page.once("dialog", (dialog) => dialog.accept());
 	await member.getByRole("button").click();
 	await expect(page.getByRole("alert")).toContainText("updated");
 	await click("Sign out");
@@ -101,5 +102,314 @@ for (const status of [429, 502]) {
 			status === 429 ? "Too many requests" : "temporarily unavailable",
 		);
 		await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+	});
+}
+
+test("workspace navigation and live diagnostics", async ({ page }) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"Pinned image predates the workspace",
+	);
+	await page.goto("/");
+	await page.getByLabel("Email").fill("lead@example.org");
+	await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	await page.getByRole("button", { name: "Sign in" }).click();
+	await expect(page.getByText("Incident desk")).toBeVisible();
+	await page.getByRole("button", { name: "Toggle sidebar" }).click();
+	await page.keyboard.press("Control+k");
+	await page.getByLabel("Find a command").fill("catalogue");
+	await page.keyboard.press("Enter");
+	await expect(page.getByText(/PostgreSQL 17/)).toBeVisible();
+	await page.getByRole("button", { name: "Database manager" }).click();
+	await expect(page.getByText("Outside recovery")).toBeVisible();
+	await page.getByRole("button", { name: "Monitoring setup" }).click();
+	await page
+		.getByRole("button", { name: "Validate monitoring inputs" })
+		.click();
+	await expect(page.locator("pre")).toContainText("PrometheusRule");
+	await page.getByLabel("Minimum 5xx").fill("8");
+	await expect(page.locator("pre")).toHaveCount(0);
+	await page.getByRole("button", { name: "Backup and recovery" }).click();
+	await page.getByText("Schedule a backup review").click();
+	await page.getByRole("button", { name: "Preview reminder" }).click();
+	await expect(page.locator("pre")).toContainText("RRULE:FREQ=DAILY");
+	await page.getByRole("button", { name: "Integration setup" }).click();
+	await page.getByRole("button", { name: "Test GitHub verification" }).click();
+	await expect(page.getByText(/No dedicated Actions/)).toBeVisible();
+	await page.getByRole("button", { name: "Audit history" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Audit history" }),
+	).toBeVisible();
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.getByRole("button", { name: "Learning centre" }).click();
+	await page.getByText("GitOps", { exact: true }).click();
+	await expect(page.getByText(/Argo CD compares/)).toBeVisible();
+	await page.getByRole("button", { name: "Incidents", exact: true }).click();
+	await page.locator('.stats [data-status="open"]').click();
+	await expect(page.getByLabel("Filter status")).toHaveValue("open");
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(375);
+});
+
+if (process.env.OPSHUB_PUBLIC_CHECKS === "1") {
+	test("read live public Actions runs and GHCR digests", async ({ page }) => {
+		test.setTimeout(60000);
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Security centre" }).click();
+		await expect(page.getByText("Dependency and image gates")).toBeVisible({
+			timeout: 12000,
+		});
+		await expect(page.locator("main .card b")).toHaveCount(5);
+		await expect(page.getByText("unreported", { exact: true })).toHaveCount(0);
+		await page.getByRole("button", { name: "CI/CD Studio" }).click();
+		await expect(
+			page.getByRole("link", { name: /Verify #\d+/ }).first(),
+		).toBeVisible({ timeout: 12000 });
+		const refreshed = page.waitForResponse(
+			(r) => r.url().endsWith("/delivery/runs") && r.status() === 200,
+		);
+		await page.getByRole("button", { name: "Refresh" }).click();
+		await refreshed;
+		await page.getByRole("button", { name: "Container registry" }).click();
+		await expect(page.getByText(/^sha256:[a-f0-9]{64}$/)).toHaveCount(2, {
+			timeout: 30000,
+		});
+	});
+}
+if (process.env.LAB_OBSERVE === "true") {
+	test("local lab snapshots and environment switching", async ({ page }) => {
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Kubernetes & SRE" }).click();
+		await expect(page.getByText("All targets up")).toBeVisible();
+		await expect(page.getByText("1 / 1", { exact: true })).toHaveCount(2);
+		await page.getByRole("button", { name: "GitOps centre" }).click();
+		await expect(page.getByText("Synced · Healthy")).toBeVisible();
+		await page.getByLabel("Lab environment").selectOption("staging");
+		await expect(page.getByText("Local lab / staging")).toBeVisible();
+		await expect(page.getByText("Synced · Healthy")).toBeVisible();
+		await page.getByRole("button", { name: "Log explorer" }).click();
+		await expect(page.getByRole("alert")).toContainText(
+			"only monitors development",
+		);
+		await page.getByLabel("Lab environment").selectOption("development");
+		await expect(page.locator("article").first()).toBeVisible();
+		await page.getByRole("searchbox").fill("no-match");
+		await expect(page.locator("article")).toHaveCount(0);
+	});
+}
+
+test("validate environment-specific infrastructure and chart previews", async ({
+	page,
+}) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"Pinned image predates the workspace",
+	);
+	const click = (name) =>
+		page.getByRole("button", { name, exact: true }).click();
+	await page.goto("/");
+	await page.getByLabel("Email").fill("lead@example.org");
+	await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	await click("Sign in");
+	await click("Helm values");
+	await page.getByLabel("Minimum replicas").fill("2");
+	await page.getByLabel("Maximum replicas").fill("1");
+	await click("Validate inputs");
+	await expect(page.getByRole("alert")).toContainText("exceed");
+	await page.getByLabel("Maximum replicas").fill("3");
+	await click("Validate inputs");
+	await expect(page.locator("pre")).toContainText('"minimum": 2');
+	const download = page.waitForEvent("download");
+	await page.getByRole("link", { name: "Download values.json" }).click();
+	expect((await download).suggestedFilename()).toBe("values.json");
+	await page.getByLabel("Lab environment").selectOption("staging");
+	await expect(page.locator("pre")).toHaveCount(0);
+	await click("Infrastructure studio");
+	await page.getByLabel("Kubernetes version").fill("1.33");
+	await click("Validate inputs");
+	await expect(page.locator("pre")).toContainText('"environment": "stage"');
+});
+
+test("independent configuration approval survives reload", async ({ page }) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"The pinned release predates the operation queue",
+	);
+	test.setTimeout(35000);
+	const click = (name) =>
+		page.getByRole("button", { name, exact: true }).click();
+	async function credentials(email) {
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	}
+	await page.goto("/");
+	await click("Request access");
+	await page.getByLabel("Full name").fill("Release operator");
+	await credentials("review@example.org");
+	await click("Register");
+	await expect(page.getByRole("alert")).toContainText("approval");
+	await credentials("lead@example.org");
+	await click("Sign in");
+	await click("People");
+	const member = page.locator("form").filter({ hasText: "Release operator" });
+	await member.getByLabel("Active").check();
+	await member.getByLabel("Role").selectOption("operator");
+	page.on("dialog", (dialog) => dialog.accept());
+	await member.getByRole("button").click();
+	await expect(page.getByRole("alert")).toContainText("updated");
+	await click("Sign out");
+	await credentials("review@example.org");
+	await click("Sign in");
+	await click("Helm values");
+	await page.getByLabel("Minimum replicas").fill("2");
+	await click("Validate inputs");
+	await click("Request review");
+	await expect(page.getByText("pending", { exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+	await click("Sign out");
+	await credentials("lead@example.org");
+	await click("Sign in");
+	await click("Operations");
+	await expect(page.locator("pre")).toContainText('"minimum": 2');
+	await click("Approve");
+	await expect(page.getByText("succeeded", { exact: true })).toBeVisible({
+		timeout: 12000,
+	});
+	await page.reload();
+	await expect(page.getByText("succeeded", { exact: true })).toBeVisible();
+	const download = page.waitForEvent("download");
+	await page.getByText("Download approved values").click();
+	expect((await download).suggestedFilename()).toContain("approved-");
+	if (process.env.STACK_URL) {
+		const alert = page.waitForEvent("dialog");
+		await click("Download Git patch");
+		expect((await alert).message()).toContain("Reviewed chart unavailable");
+		return;
+	}
+	const patch = page.waitForEvent("download");
+	await click("Download Git patch");
+	expect((await patch).suggestedFilename()).toMatch(/\.patch$/);
+});
+
+if (process.env.LOCAL_CHECKS === "true") {
+	test("run the real local source verification pipeline", async ({ page }) => {
+		test.setTimeout(90000);
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "CI/CD Studio" }).click();
+		await expect(
+			page.getByRole("button", { name: "Dispatch on GitHub" }),
+		).toBeDisabled();
+		await expect(page.getByText(/No dedicated Actions/)).toBeVisible();
+		page.once("dialog", (dialog) => dialog.accept());
+		await page.getByRole("button", { name: "Run local checks" }).click();
+		const job = page
+			.getByRole("article")
+			.filter({ hasText: "checks/local" })
+			.first();
+		await expect(job.getByText("succeeded", { exact: true })).toBeVisible({
+			timeout: 80000,
+		});
+		await expect(job.getByText(/Staging render: passed/)).toBeVisible();
+	});
+}
+
+if (process.env.OPSHUB_TEST_RECOVERY === "1") {
+	test("back up and restore incident rows in a separate database", async ({
+		page,
+	}) => {
+		test.setTimeout(50000);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		async function login(email) {
+			await page.getByLabel("Email").fill(email);
+			await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+			await click("Sign in");
+		}
+		page.on("dialog", (dialog) => dialog.accept());
+		await page.goto("/");
+		for (const action of ["backup", "restore"]) {
+			await login("archive@example.org");
+			await click("Backup and recovery");
+			await click(`Preview ${action}`);
+			await click(`Request ${action}`);
+			await expect(page.getByText("pending", { exact: true })).toBeVisible();
+			await click("Sign out");
+			await login("lead@example.org");
+			await click("Operations");
+			await click("Approve");
+			const row = page
+				.getByRole("article")
+				.filter({ hasText: "incident-recovery" })
+				.first();
+			await expect(row.getByText("succeeded", { exact: true })).toBeVisible({
+				timeout: 10000,
+			});
+			await expect(
+				row.getByText(
+					action === "backup" ? /archive verified/ : /compared every incident/,
+				),
+			).toBeVisible();
+			await click("Sign out");
+		}
+	});
+}
+
+if (
+	process.env.OPSHUB_ROLLOUT_TEST === "1" &&
+	!process.env.STACK_URL &&
+	process.env.REHEARSAL_ENABLED === "true"
+) {
+	test("approved rehearsal web deployment lifecycle", async ({ page }) => {
+		test.setTimeout(480000);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		async function login(email) {
+			await page.getByLabel("Email").fill(email);
+			await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+			await click("Sign in");
+		}
+		page.on("dialog", (dialog) => dialog.accept());
+		await page.goto("/");
+		for (const action of [
+			"deployment",
+			"scaling",
+			"restart",
+			"rollback",
+			"promotion",
+			"scaling",
+		]) {
+			await login("archive@example.org");
+			await click("Deployment centre");
+			if (action === "deployment")
+				await expect(
+					page.getByText("0 available", { exact: true }),
+				).toBeVisible();
+			await click(`Preview ${action}`);
+			await click("Request change");
+			await expect(page.getByText("pending", { exact: true })).toBeVisible();
+			await click("Sign out");
+			await login("lead@example.org");
+			await click("Operations");
+			const job = page
+				.getByRole("article")
+				.filter({ hasText: "rehearsal/web" })
+				.first();
+			await job.getByRole("button", { name: "Approve" }).click();
+			await expect(job.getByText("succeeded", { exact: true })).toBeVisible({
+				timeout: 100000,
+			});
+			await expect(job.getByText(/Verified image/)).toBeVisible();
+			await click("Sign out");
+		}
 	});
 }

@@ -1,3 +1,14 @@
+import { Monitor } from "./Builders";
+import { Setup } from "./Setup";
+import { Release } from "./Release";
+import { Recovery } from "./Recovery";
+import { Operations } from "./Operations";
+import { Preview } from "./Preview";
+import { Assurance } from "./Assurance";
+import { Lab } from "./Lab";
+import { Delivery } from "./Delivery";
+import { Shell } from "./Shell";
+import { Learning } from "./Learning";
 import { useEffectEvent, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -64,6 +75,47 @@ function ServiceReport({ report }: { report: Analytics }) {
 		</section>
 	);
 }
+type Snapshot = {
+	postgres_major: number;
+	requests: number;
+	server_errors: number;
+	mean_ms: number | null;
+};
+function Services({ data }: { data: Snapshot }) {
+	return (
+		<>
+			<section className="card">
+				<small>FastAPI · API responded</small>
+				<h2>OpsHub API</h2>
+				<p>Business requests since this worker started</p>
+				<div className="stats">
+					<div>
+						Requests<h2>{data.requests}</h2>
+					</div>
+					<div>
+						Server errors<h2>{data.server_errors}</h2>
+					</div>
+					<div>
+						Mean latency
+						<h2>{data.mean_ms === null ? "—" : `${data.mean_ms} ms`}</h2>
+					</div>
+				</div>
+			</section>
+			<section className="card">
+				<small>PostgreSQL · Query succeeded</small>
+				<h2>Operations database</h2>PostgreSQL {data.postgres_major}
+			</section>
+			<details className="card">
+				<summary>Technical details</summary>
+				<p>
+					GET /api/v1/services reads the database server version and local HTTP
+					histogram. Each refresh can reach a different replica. Cluster totals
+					require Prometheus.
+				</p>
+			</details>
+		</>
+	);
+}
 type Ticket = {
 	sla?: Level;
 	due_at?: string;
@@ -124,12 +176,17 @@ async function api<T>(
 	return response.json();
 }
 function App() {
+	const [environment, choose] = useState("development");
 	const [me, setMe] = useState<User>();
 	const [busy, setBusy] = useState(true);
 	const [message, setMessage] = useState("");
 	const [register, setRegister] = useState(false);
 	const [people, setPeople] = useState<User[]>([]);
-	const [users, setUsers] = useState(false);
+	const [view, setView] = useState("incidents");
+	const [audit, setAudit] = useState<
+		(Entry & { incident_id: number | null })[]
+	>([]);
+	const [services, setServices] = useState<Snapshot>();
 	const [report, setReport] = useState<Analytics>();
 	const [counts, setCounts] = useState<Record<string, number>>({});
 	const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -141,13 +198,16 @@ function App() {
 	function clear() {
 		window.history.replaceState(null, "", location.pathname);
 		setMe(undefined);
+		choose("development");
 		edit(undefined);
 		setReport(undefined);
 		setCounts({});
 		setTickets([]);
 		setPeople([]);
 		history([]);
-		setUsers(false);
+		setView("incidents");
+		setAudit([]);
+		setServices(undefined);
 		page(0);
 		search("");
 	}
@@ -176,7 +236,40 @@ function App() {
 	async function route(user: User) {
 		const hash = location.hash;
 		edit(undefined);
-		setUsers(hash === "#people" && user.role === "admin");
+		const section = hash.slice(1);
+		const allowed = [
+			"services",
+			"runs",
+			"images",
+			"checks",
+			...(user.role === "viewer"
+				? []
+				: [
+						"cluster",
+						"monitor",
+						"logs",
+						"gitops",
+						"helm",
+						"operations",
+						"recovery",
+						"release",
+					]),
+			"learn",
+			...(user.role === "admin"
+				? ["setup", "people", "audit", "database", "terraform"]
+				: []),
+		];
+		setView(allowed.includes(section) ? section : "incidents");
+		setAudit([]);
+		setServices(undefined);
+		if (section === "audit" && user.role === "admin") {
+			const rows = await api<typeof audit>("audit");
+			if (location.hash === hash) setAudit(rows);
+		}
+		if (section === "services") {
+			const data = await api<Snapshot>("services");
+			if (location.hash === hash) setServices(data);
+		}
 		if (hash === "#new" && user.role !== "viewer") {
 			edit({
 				id: 0,
@@ -237,45 +330,26 @@ function App() {
 	const locked = !write || ticket?.status === "archived";
 	return (
 		<>
-			<header>
-				<strong>◈ OpsHub</strong>
-				{me && (
-					<nav>
-						<button
-							type="button"
-							onClick={() => {
-								location.hash = "#incidents";
-							}}
-						>
-							Incidents
-						</button>
-						{me.role === "admin" && (
-							<button
-								type="button"
-								onClick={() => {
-									location.hash = "#people";
-								}}
-							>
-								People
-							</button>
-						)}
-						<span>
-							{me.full_name} · {me.role}
-						</span>
-						<button
-							type="button"
-							onClick={() =>
-								run(async () => {
-									await api("logout", {});
-									clear();
-								})
-							}
-						>
-							Sign out
-						</button>
-					</nav>
-				)}
-			</header>
+			{me ? (
+				<Shell
+					active={view}
+					environment={environment}
+					choose={choose}
+					name={me.full_name}
+					role={me.role}
+					overdue={report ? (report.counts.overdue ?? 0) : undefined}
+					signOut={() =>
+						run(async () => {
+							await api("logout", {});
+							clear();
+						})
+					}
+				/>
+			) : (
+				<header>
+					<strong>◈ OpsHub</strong>
+				</header>
+			)}
 			<main aria-busy={busy}>
 				{busy && <progress aria-label="Loading" />}
 				{message && <p role="alert">{message}</p>}
@@ -322,7 +396,76 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
-				) : users ? (
+				) : view === "monitor" ? (
+					<Monitor key={environment} api={api} environment={environment} />
+				) : view === "setup" ? (
+					<Setup api={api} environment={environment} />
+				) : view === "release" ? (
+					<Release api={api} />
+				) : view === "recovery" ? (
+					<Recovery api={api} />
+				) : view === "operations" ? (
+					<Operations api={api} admin={me.role === "admin"} user={me.id} />
+				) : view === "helm" || view === "terraform" ? (
+					<Preview
+						key={view + environment}
+						environment={environment}
+						cloud={view === "terraform"}
+						api={api}
+					/>
+				) : ["cluster", "gitops", "logs"].includes(view) ? (
+					<Lab
+						key={view + environment}
+						source={view}
+						environment={environment}
+						api={api}
+					/>
+				) : view === "database" || view === "checks" ? (
+					<Assurance key={view} database={view === "database"} api={api} />
+				) : view === "runs" || view === "images" ? (
+					<Delivery
+						canRun={write}
+						key={view}
+						images={view === "images"}
+						api={api}
+					/>
+				) : view === "learn" ? (
+					<Learning />
+				) : view === "services" ? (
+					<>
+						<small>Operations / {location.host}</small>
+						<div className="row">
+							<h1>Service catalogue</h1>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => run(() => route(me))}
+							>
+								Check again
+							</button>
+						</div>
+						{services && <Services data={services} />}
+					</>
+				) : view === "audit" ? (
+					<>
+						<small>Administration / Latest 100 events</small>
+						<h1>Audit history</h1>
+						{!busy && !message && !audit.length && <p>No events recorded.</p>}
+						{audit.map((e) => (
+							<article className="card event" key={e.id}>
+								<small>
+									{new Date(e.created_at).toLocaleString()} · User {e.actor}
+								</small>
+								<p>{e.action}</p>
+								{e.incident_id && (
+									<a href={`#incidents/${e.incident_id}`}>
+										INC-{e.incident_id}
+									</a>
+								)}
+							</article>
+						))}
+					</>
+				) : view === "people" ? (
 					<>
 						<h1>People</h1>
 						{people.map((p) => (
@@ -331,6 +474,12 @@ function App() {
 								key={p.id}
 								onSubmit={(e) => {
 									const data = form(e);
+									if (
+										!window.confirm(
+											`Update access for ${p.email}?\nRole: ${p.role} → ${data.role}\nActive: ${p.is_active} → ${!!data.active}\nExisting sessions will end.`,
+										)
+									)
+										return;
 									run(async () => {
 										await api(
 											`users/${p.id}`,
@@ -534,10 +683,26 @@ function App() {
 						</div>
 						<div className="stats">
 							{states.map((s) => (
-								<div className="card" data-status={s} key={s}>
+								<button
+									type="button"
+									disabled={busy}
+									className="card"
+									data-status={s}
+									key={s}
+									onClick={() => run(() => list(`status=${s}`, 0))}
+								>
 									<small>{s}</small>
 									<h2>{counts[s] ?? 0}</h2>
-								</div>
+									<meter
+										aria-label={`${s} share`}
+										min={0}
+										max={Math.max(
+											1,
+											Object.values(counts).reduce((a, b) => a + b, 0),
+										)}
+										value={counts[s] ?? 0}
+									/>
+								</button>
 							))}
 						</div>
 						{report && <ServiceReport report={report} />}

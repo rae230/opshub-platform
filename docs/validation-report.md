@@ -196,3 +196,86 @@ Source 86363340c4efc46248f5ce1ac753339116b5ea37 (PR #8). Fresh HTTPS checkout on
 ## Documentation review · 2026-12-24
 
 VERIFIED — Reviewed the staged public documentation against main 8af33c9. Checked local Markdown file targets in the edited documents and confirmed operational runbooks and screenshots remain tracked. No runtime changes.
+
+## GUI prerequisite review · 2026-12-27 · base 7b8fa54
+
+- VERIFIED — bash scripts/migration-check.sh retained the inactive legacy viewer. On a separate scripts/test-db.sh instance, alembic upgrade head and pytest -q passed 15 tests. bash scripts/browser.sh passed 5 Playwright cases. Existing PostgreSQL container healthy.
+- VERIFIED — bash scripts/check-environments.sh with local Helm passed both renders and rejected five unsafe cases. kubectl get applications -A showed both applications Synced and Healthy. kubectl top nodes reported 1636m CPU and 2961Mi memory. Terraform fmt -check -recursive infra, terraform -chdir=infra validate and actionlint passed.
+- VERIFIED — bash scripts/drill.sh observed 0 → 1 → 0 in Alertmanager and restored the selector. bash scripts/budget-test.sh passed synthetic firing, recovery and the additional low-volume and excluded traffic case. This does not establish sustained compliance or external paging.
+- VERIFIED — scripts/monitor-check.py initially returned 8/10 nonempty panels. After 50 anonymous development GET /api/v1/me requests (401), rerunning with the Grafana loopback port changed to 13000 returned 10/10 and one Loki stream.
+
+## Browser workspace · 2026-12-27 · based on 90ddecb
+
+- VERIFIED — [run 52107729161](https://github.com/rae230/opshub-platform/actions/runs/52107729161) passed for 90ddecb, covering the prerequisite changes only.
+- VERIFIED — Ruff format and lint, mypy app, isolated Alembic upgrade and pytest -q --cov=app passed. 15 tests, 88% aggregate statement coverage. Anonymous service access returned 401 and the viewer received the four-field snapshot.
+- VERIFIED — Linux Node 24.24.0, npm 11.21.3, React 19.3.1, Tailwind 4.3.5 and Vite 8.4.5. npm run lint and npm run build passed with nonfatal Lucide client directive bundler warnings. npm audit reported zero vulnerabilities.
+- PARTIALLY VERIFIED — bash scripts/stack-test.sh built both images, passed six checks and retained the incident after API restart. The build began before the final access confirmation change. The pinned release lacks workspace routes and keeps the original five checks.
+- VERIFIED — OPSHUB_DEMO=1 bash scripts/browser.sh passed six cases after scoping the status selector to the card group. First run matched both a badge and a card. The retest covered access confirmation, catalogue, navigation, filters and 375px layout. Screenshots use five synthetic incidents.
+
+## Public delivery adapters · 2026-12-27 · based on 8fda74a
+
+- VERIFIED — [run 52108185508](https://github.com/rae230/opshub-platform/actions/runs/52108185508) passed for the workspace commit. This precedes the new adapters.
+- VERIFIED — Ruff, mypy, isolated Alembic upgrade and pytest -q --cov=app passed 18 tests with 87% coverage. Trivy 0.77.0 fs --scanners vuln --severity HIGH,CRITICAL backend/requirements.txt found zero at these severities. npm run lint and npm run build passed.
+- VERIFIED — OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh passed 7 cases. The live provider test observed a numbered Verify link and two SHA-256 manifests. Direct HEAD checks for main 7b8fa54 returned API 6cfd36d91ba2 and web 433422f01010 (digest prefixes). No publication or deployment performed.
+- VERIFIED — OPSHUB_PUBLIC_CHECKS=1 bash scripts/stack-test.sh passed all seven cases on source images including a second successful run-list fetch, then retained the incident across an API restart.
+
+## Lab snapshots · 2026-12-27 · based on 210f57f · PR #11
+
+- VERIFIED — bash scripts/lab-observe.sh bound three loopback forwards. Direct Prometheus queries returned one available replica each for api and web in both namespaces. Both API scrape jobs reported up. Argo CD metrics returned Synced and Healthy for both applications. Loki returned structured API records.
+- VERIFIED — OPSHUB_DEMO=1 LAB_OBSERVE=true OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh passed eight Chromium cases, including development replicas, both GitOps applications, staging log refusal and development log filtering. The incident screenshots use disposable fixtures. No lab writes or image promotions were made by these views.
+- VERIFIED — isolated scripts/test-db.sh, alembic upgrade head and pytest -q --cov=app passed 21 tests with 86% aggregate coverage. Includes anonymous and viewer denial, missing data, namespace separation and log projection. Ruff format, lint, security checks, mypy, npm run lint and npm run build passed.
+- PARTIALLY VERIFIED — self-review covered route permissions, read-only queries, outgoing destinations and field filtering. No independent security audit. Monitoring is local and opt-in. Long-term SLO compliance, off-host notification, private registry pulls, GUI deployment, job approvals, cloud delivery and recovery via browser remain unverified.
+
+## Security and database views · 2026-12-27 · based on 02f1271
+
+- VERIFIED — [delivery push 52108657994](https://github.com/rae230/opshub-platform/actions/runs/52108657994), [lab push 52108964294](https://github.com/rae230/opshub-platform/actions/runs/52108964294) and [lab PR 52108971085](https://github.com/rae230/opshub-platform/actions/runs/52108971085) succeeded.
+- VERIFIED — isolated pytest -q --cov=app passed 22 tests at 86% coverage. Ruff, mypy, frontend lint and build passed. The new tests preserve a failed step and distinguish missing results. The real projection returned five successful steps from main run 51684591983.
+- VERIFIED — the first security browser assertion matched explanatory prose as well as statuses. After requiring five fields and matching the exact status, the combined live lab, provider and demo suite passed eight tests. Administrator access displayed PostgreSQL recovery state. Viewer access was rejected by the API test.
+
+## Configuration previews · 2026-12-27 · based on 49ab72f
+
+- VERIFIED — corrected security status checks also passed on source Compose (7 Playwright cases, retained incident after restart). Isolated PostgreSQL tests for the preview revision passed 22 cases at 87% coverage with Ruff lint, format, security and mypy checks. npm run lint and npm run build passed.
+- VERIFIED — OPSHUB_DEMO=1 LAB_OBSERVE=true OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh passed nine cases. The preview exercise covered invalid bounds (422), valid input (200), JSON download, clearing stale results when switching environment, and staging Terraform variable generation.
+- VERIFIED — HELM=.tools/linux-amd64/helm bash scripts/check-environments.sh passed both environments, a replica override and three new invalid limit cases. Piping the Helm adapter's JSON into helm template with staging values rendered minimum 2, maximum 3 and SLA hours [2,5,25,73]. Terraform fmt and validate passed on infra. These are separate local checks. The preview API performs input validation only. No cloud plan, apply, GitOps sync or cluster change.
+- PARTIALLY VERIFIED — Trivy config deploy returned zero exit status but reported a parsing error for raw chart/templates/services.yaml. Rendered both environments separately with Helm and ran Trivy config --severity HIGH,CRITICAL --exit-code 1 on the output directory. Both reported zero findings. Added a separate rendered workload gate and retained existing scans. actionlint passed.
+
+## Operation engine · 2026-12-27 · base c3f51eb
+
+- VERIFIED — bash scripts/migration-check.sh preserved the inactive legacy viewer. bash scripts/restore-test.sh restored the fixture and new Alembic head 91ac4ea13d02. The initial test run found the old expected revision. Updated that assertion and added checks for both new foreign keys.
+- VERIFIED — isolated scripts/test-db.sh with alembic upgrade head and pytest -q --cov=app passed 24 tests with 88% statement coverage. Cases included conflicting submissions, concurrent worker claims, stale claim recovery, cancellation, rejection, self-approval denial, revoked approval and failed verification. Ruff format, lint, security, mypy, npm lint and frontend build passed.
+- VERIFIED — bash scripts/stack-test.sh built the source images and passed eight Chromium tests using the restricted runtime role. A separate operator requested review and the administrator approved it. The result persisted through reload and the browser downloaded the approved artifact. Incident retained across API restart.
+- VERIFIED — bash scripts/development-recovery.sh restored Compose and kind dumps in network-isolated temporary PostgreSQL instances. Checksums, revision and four original table counts matched. Compared the local database system identity with the Compose container before applying alembic upgrade 91ac4ea13d02 locally. Alembic check returned no pending changes. Counts of users, incidents, events and logins were unchanged and both new tables were readable. No cluster upgrade.
+- PARTIALLY VERIFIED — transaction recovery is tested with a stale claim fixture. No live process crash, external deployment or protected provider write is claimed.
+
+## Local pipeline and progress stream · 2026-12-27 · base 47092ec
+
+- VERIFIED — engine [branch run 52116838565](https://github.com/rae230/opshub-platform/actions/runs/52116838565) and [PR run 52116842955](https://github.com/rae230/opshub-platform/actions/runs/52116842955) passed.
+- VERIFIED — isolated PostgreSQL pytest -q --cov=app passed 25 tests at 86% statement coverage, including viewer stream denial and completed snapshot delivery. Failure and cancellation tests use an injected step result. Ruff, mypy, frontend lint and build passed.
+- VERIFIED — LOCAL_CHECKS=true bash scripts/browser.sh passed nine Chromium cases. The browser submitted and observed a successful local run, including staging rendering. Both active workflow tests reached the stream endpoint with HTTP 200. Direct checks of all five real stages passed. No hosted workflow dispatch or image publication from this control.
+
+## Incident recovery · 2026-12-27 · base 82c1311
+
+- VERIFIED — [pipeline push 52117262754](https://github.com/rae230/opshub-platform/actions/runs/52117262754) and [PR 52117268083](https://github.com/rae230/opshub-platform/actions/runs/52117268083) passed.
+- VERIFIED — bash scripts/check-recovery.sh passed one isolated integration case covering stale snapshot rejection, a verified archive, separate restore, replay reconciliation, one retained source incident, one restored incident, two timeline events and denial of DELETE privileges. Added the test to hosted Verify.
+- VERIFIED — standard isolated pytest -q --cov=app passed 26 tests at 82% aggregate statement coverage. Ruff, mypy, npm lint and build passed. OPSHUB_TEST_RECOVERY=1 LOCAL_CHECKS=true bash scripts/browser.sh passed ten Chromium cases including the local pipeline and a two-account archive and restore.
+- PARTIALLY VERIFIED — recovery targets a separate test database on the same disposable PostgreSQL instance. No live recovery or off-host failover. Only incident and timeline content is included. No real recovery login was provisioned.
+
+## Isolated GUI release · 2026-12-27 · base b1ac9dd
+
+- VERIFIED — [recovery branch](https://github.com/rae230/opshub-platform/actions/runs/52117705092) and [PR](https://github.com/rae230/opshub-platform/actions/runs/52117710812) runs passed. Local pytest -q --cov=app passed 28 tests at 77% statement coverage excluding the explicit recovery and real lab browser runs. Ruff, mypy, frontend build and lint passed.
+- VERIFIED — scripts/rehearsal-init.sh created two new namespaces in kind-opshub-lab. Initial database policy denied the migration job. Added that job selector and the retry completed. Trivy flagged KSV-0108 on a temporary ExternalName alias. Removed that rehearsal alias and used a Pod DNS search suffix. Trivy config deploy/rehearsal reported zero HIGH or CRITICAL findings on both revised files. Trivy image with the local vulnerability database passed on API 1b3cfcea and both web digests 8847278f and ad5883eb.
+- VERIFIED — the short-lived service account read the rehearsal web Deployment. Direct reads of the development and staging web Deployments and both rehearsal namespaces' Secrets each returned 403.
+- VERIFIED — with scripts/lab-observe.sh running, LAB_OBSERVE=true OPSHUB_PUBLIC_CHECKS=1 OPSHUB_TEST_RECOVERY=1 LOCAL_CHECKS=true OPSHUB_ROLLOUT_TEST=1 REHEARSAL_ENABLED=true OPSHUB_DEMO=1 bash scripts/browser.sh passed 13 Chromium cases after the DNS fix. The operator and administrator exercised deployment from zero, scale to two, restart, rollback to ad5883eb, promotion to 8847278f and scale to one. Six reviewed operations completed. Generation 14, one available replica. A loopback forward to the web Service returned HTTP 200 for / and 401 for /api/v1/me. Both Argo CD applications remained Synced and Healthy. Node sample 1108m CPU and 4221Mi memory.
+- PARTIALLY VERIFIED — bootstrap fixes were applied during the exercise. The complete corrected bootstrap has not been rerun from empty namespaces. The controlled target is the rehearsal web Deployment only. The backend and database stayed on the reviewed old release. This is not a production or GitOps promotion.
+
+## 27 December 2026 · GUI review and local startup
+
+- Isolated PostgreSQL upgraded to 91ac4ea13d02. All 30 pytest tests passed with 77% aggregate coverage. Ruff formatting, lint, security rules, mypy, actionlint, frontend lint and production build passed.
+- Chromium passed 12 source scenarios, including administrator integration checks, live public delivery data, local lab reads, a real local verification run, two-person Helm approval, patch download and isolated incident recovery. The separate Compose browser run passed eight cases including the missing-chart response. The earlier Kubernetes write drill is recorded separately.
+- Generated a patch for each environment in separate temporary Git workspaces. Both passed git apply --check and applied successfully. Compared Helm output before and after each change. Only the requested environment changed. The environment validation script passed.
+- Launched scripts/workspace.sh --checks twice in succession with disposable identities. Each run returned 200 for readiness and the UI, and 401 for the anonymous profile request. Both temporary database containers exited. The existing Compose database and lab remained running.
+- GitHub dispatch used mock HTTP responses for revision changes, workflow integrity and run identity. The browser confirmed the missing-credential state. No manual hosted dispatch occurred. GitHub push and pull request checks are separate evidence.
+
+## 27 December 2026 · Configuration builders
+
+The isolated backend suite passed 31 tests with 78% aggregate coverage. The chart-only worker test used a recording runner to verify the exact selected stages and rejection of an unknown preset. Chromium ran the real full preset. All 12 enabled source browser scenarios passed, including monitoring input changes clearing the preview and a daily calendar recurrence preview. Promtool checked the generated development and staging rule groups in an offline container and accepted one rule in each. No rule was deployed and no calendar import or automatic backup execution was tested. The earlier Compose run also retained its incident after API restart.

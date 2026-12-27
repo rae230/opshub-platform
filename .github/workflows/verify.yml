@@ -1,5 +1,11 @@
 name: Verify
 on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Reviewed main commit (full SHA)
+        required: true
+        type: string
   pull_request:
   push:
     branches: [main, feature/opshub-full-platform]
@@ -7,6 +13,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.sha == inputs.approved_sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -47,6 +54,8 @@ jobs:
           alembic upgrade head
           alembic check
           pytest -q --cov=app
+      - name: Test isolated incident archive and recovery
+        run: bash scripts/check-recovery.sh
       - name: Upgrade with a legacy account
         run: bash scripts/migration-check.sh
       - name: Browser build
@@ -89,6 +98,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   infrastructure:
+    if: github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.sha == inputs.approved_sha)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -114,6 +124,15 @@ jobs:
           linux-amd64/helm lint deploy/chart
           linux-amd64/helm template opshub deploy/chart > rendered.yaml
           HELM=linux-amd64/helm bash scripts/check-environments.sh
+      - name: Scan rendered workloads
+        run: |
+          curl -fsSLo scan.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  scan.tgz' | sha256sum -c -
+          tar xzf scan.tgz trivy
+          mkdir rendered
+          linux-amd64/helm template opshub deploy/chart -n opshub > rendered/development.yaml
+          linux-amd64/helm template opshub deploy/chart -n opshub-staging -f deploy/chart/values-staging.yaml > rendered/staging.yaml
+          ./trivy config --severity HIGH,CRITICAL --exit-code 1 rendered
   publish:
     needs: [verify, infrastructure]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'rae230/opshub-platform' && vars.OPSHUB_PUBLISH == 'true'

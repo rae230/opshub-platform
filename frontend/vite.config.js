@@ -1,4 +1,6 @@
+import tailwindcss from "@tailwindcss/vite";
 export default {
+	plugins: [tailwindcss()],
 	cacheDir:
 		process.env.OPSHUB_TEST_SERVER === "1"
 			? "node_modules/.vite-test"

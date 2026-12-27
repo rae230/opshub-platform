@@ -35,3 +35,12 @@ echo 'Development and staging renders passed, five invalid configurations reject
 local_render=$("$helm" template opshub "$chart" -n opshub-staging -f "$chart/values-local-staging.yaml")
 test "$(grep -c 'imagePullPolicy: Never' <<< "$local_render")" = 2
 reject -n opshub-staging -f "$chart/values-local-staging.yaml" "${pair[@]}"
+scaled=$("$helm" template opshub "$chart" -n opshub --set autoscaling.minimum=2)
+grep -Fq 'minReplicas: 2' <<< "$scaled"
+for limits in 'minimum=3,autoscaling.maximum=2' 'minimum=0' 'maximum=4'; do
+  if "$helm" template opshub "$chart" -n opshub --set "autoscaling.$limits" >/dev/null 2>&1; then
+    echo "Unsafe autoscaling range accepted" >&2
+    exit 1
+  fi
+done
+echo 'Replica override rendered and three unsafe limits rejected'

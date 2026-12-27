@@ -19,3 +19,16 @@ tests:
       - eval_time: 11m
         alertname: OpsHubBudgetBurn
         exp_alerts: []
+  # Low traffic, non-business routes and unrelated jobs must never page.
+  - interval: 15s
+    input_series:
+      - series: 'opshub_http_seconds_count{job="opshub-api",route="/api/v1/me",status="503"}'
+        values: "0+1x20"
+      - series: 'opshub_http_seconds_count{job="opshub-api",route="/ready",status="503"}'
+        values: '0+20x60'
+      - series: 'opshub_http_seconds_count{job="other",route="/api/v1/me",status="503"}'
+        values: '0+20x60'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OpsHubBudgetBurn
+        exp_alerts: []

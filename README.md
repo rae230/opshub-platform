@@ -1,5 +1,9 @@
 # OpsHub Platform
 
+**[Test the GUI branch locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
+
+From this prepared workspace, run `bash scripts/workspace.sh --checks` and open [the sandbox](http://127.0.0.1:5173). Create a disposable administrator at the prompt. Ctrl+C discards the sandbox. The release instructions below run the older published images.
+
 [Portfolio release v3.2.0](https://github.com/rae230/opshub-platform/releases/tag/v3.2.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)

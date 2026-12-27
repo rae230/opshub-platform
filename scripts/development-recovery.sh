@@ -18,7 +18,7 @@ src(){
 image=$(docker image inspect opshub-postgres:hardened --format '{{.Id}}')
 for env in compose kind; do
   original=$(src psql -At -v ON_ERROR_STOP=1 -c "$sql")
-  [[ $original == '16b8fa6f65ae|'* ]]
+  [[ $original == '16b8fa6f65ae|'* || $original == '91ac4ea13d02|'* ]]
   src pg_dump -Fc >"$backup/$env.dump"
   test -s "$backup/$env.dump"
   export POSTGRES_PASSWORD="$(openssl rand -hex 32)"

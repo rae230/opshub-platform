@@ -20,3 +20,29 @@ For promotion, confirm cluster pull access to both digests first. Private packag
 2. For each existing package opshub-api and opshub-web check Package settings → Manage Actions access. Grant rae230/opshub-platform write access if missing. Check that repository or organisation policy permits package creation. The verified pair is currently readable anonymously. For a private deployment, arrange authenticated pulls before restricting visibility. The workflow uses the job-scoped GITHUB_TOKEN.
 3. After owner review and merge inspect the main push in Actions → Verify. Both checks must pass. Confirm publish succeeded, open its summary and compare the two manifest digests with the package versions for the full commit SHA. A skipped job is not publication evidence.
 4. For private pulls arrange a read-only credential in the staging namespace independently, attach it to the service account through reviewed chart configuration and test both pulls before changing the Application. Do not paste credentials into chat, values files or workflow logs. The offline lab needs no package credentials.
+
+## Read-only delivery views
+
+After signing in, open CI/CD Studio to inspect recent Verify runs. The links open the corresponding GitHub run. Container registry resolves the latest successful main push through Actions and checks both commit tags with GHCR HEAD requests. A missing tag fails the check. A published digest is not proof of deployment or provenance.
+
+The API needs outbound HTTPS to api.github.com and ghcr.io. It uses fixed destinations, no redirects, four-second HTTP timeouts, anonymous pull scope and a 300-second cache per source per worker, including failures. Shared NAT or multiple workers can still exhaust GitHub's anonymous rate limit. No account token is required. The browser receives selected public fields only. These public reads are independent of the optional dispatch credential.
+
+Run OPSHUB_PUBLIC_CHECKS=1 bash scripts/browser.sh to include real provider checks. The regular suite stays independent of external network availability.
+
+Security centre queries the latest completed main push, including failed runs. It selects five workflow steps by exact job and step name from that run attempt. A missing step is unreported. These are step outcomes only. Follow the run link to inspect individual tools. The five-minute cache limits the combined anonymous request rate of all three delivery views to approximately 48 GitHub API calls per hour per continuously active worker.
+
+## Local verification pipeline
+
+On a trusted source checkout, enable LOCAL_CHECKS=true for the local API. Use the locked backend virtual environment and the project-local executables .tools/gitleaks and .tools/linux-amd64/helm. Do not enable on a writable untrusted checkout. Container images omit these tools and leave this runner off. The application does not require Docker socket access.
+
+Open CI/CD Studio as an operator or administrator. Choose full verification, API security or chart validation. Review the listed checks and confirm Run local checks. The full preset runs Ruff security checks and a Gitleaks directory scan against backend/app plus Helm lint and both environment renders. Each step has a 15-second timeout. It uses a fixed executable and arguments, a temporary home, minimal environment and no shell. Child output is discarded. The history contains the step name and outcome. Cancellation stops subsequent steps. A step already launched may finish.
+
+The source tree is read at execution time. These results cannot attest to a specific commit. The separate GitHub Verify workflow still runs on push and pull request. It handles image builds and hosted tests. Publication remains restricted to eligible pushes to main.
+
+## Reviewed GitHub verification
+
+After the owner merges the trigger into the default branch, provide a dedicated repository-scoped token with Actions write access to the API as `ACTIONS_DISPATCH_TOKEN`. Keep it out of the frontend, tests and shared logs. Never reuse a developer login. See [GitHub workflow dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+
+CI/CD Studio previews the current main SHA and checks the workflow bytes against the digest in backend/app/dispatch.py. Review any workflow edits before updating that digest. An operator submits the revision and a different administrator approves it. The worker checks again before sending. The workflow also checks main and the approved SHA.
+
+Success confirms the returned run identity. Follow that run in Actions for its conclusion. If delivery is uncertain, inspect recent runs before submitting again. The worker never automatically retries an ambiguous dispatch.

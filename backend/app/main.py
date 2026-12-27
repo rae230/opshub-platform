@@ -3,10 +3,17 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import DB
+from app.delivery import router as delivery_router
+from app.engine import lifespan
+from app.engine import router as operations_router
 from app.incidents import router
+from app.lab import router as lab_router
+from app.previews import router as previews_router
+from app.services import router as services_router
 from app.telemetry import install
 
 app = FastAPI(
+    lifespan=lifespan,
     title="OpsHub API",
     description="Cloud-native IT Operations Management Platform",
     version="0.1.0",
@@ -54,13 +61,18 @@ def database_health_check(db: DB):
 
 install(app)
 app.include_router(router)
+app.include_router(operations_router)
+app.include_router(services_router)
+app.include_router(delivery_router)
+app.include_router(lab_router)
+app.include_router(previews_router)
 
 
 @app.get("/ready")
 def ready(db: DB):
     db.execute(
         text(
-            "SELECT users.role, incidents.id, logins.id, events.id FROM users, incidents, logins, events LIMIT 0"
+            "SELECT users.role, incidents.id, logins.id, events.id, operations.id, artifacts.operation_id FROM users, incidents, logins, events, operations, artifacts LIMIT 0"
         )
     )
     return {"status": "ready"}

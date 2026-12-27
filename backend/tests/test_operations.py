@@ -27,6 +27,8 @@ def test_workflow():
     }
     signup = dict(**creds, full_name="Example")
     assert c.get("incidents").status_code == 401
+    assert c.get("services").status_code == 401
+    assert c.get("lab/development/logs").status_code == 401
     assert c.post("register", json=signup).status_code == 403
     c.headers["x-opshub"] = "1"
     assert c.post("register", json=dict(**signup, role="admin")).status_code == 422
@@ -41,6 +43,19 @@ def test_workflow():
         == 401
     )
     assert c.post("login", json=creds).status_code == 200
+    overlay = {
+        "environment": "staging",
+        "minimum": 2,
+        "maximum": 3,
+        "targets": [1, 4, 24, 72],
+    }
+    assert c.post("previews/helm", json=overlay).status_code == 403
+    snapshot = c.get("services").json()
+    assert c.get("lab/development/logs").status_code == 403
+    assert c.get("database").status_code == 403
+    assert set(snapshot) == {"postgres_major", "requests", "server_errors", "mean_ms"}
+    assert snapshot["postgres_major"] >= 17
+    assert snapshot["requests"] > 0 and snapshot["mean_ms"] >= 0
     t = {
         "title": "Disk pressure",
         "description": "node",
@@ -61,6 +76,26 @@ def test_workflow():
         db.get(User, user["id"]).role = "operator"
     assert c.post("login", json=creds).status_code == 200
     assert c.get("audit").status_code == 403
+    assert c.post("previews/helm", json=overlay).json() == {
+        "environment": "staging",
+        "autoscaling": {"minimum": 2, "maximum": 3},
+        "slaHours": [1, 4, 24, 72],
+    }
+    for change in (
+        {"maximum": 1},
+        {"minimum": 0},
+        {"maximum": 4},
+        {"targets": [5, 4, 24, 72]},
+        {"environment": "prod"},
+        {"images": {}},
+    ):
+        assert c.post("previews/helm", json=overlay | change).status_code == 422
+    cloud = {
+        "environment": "development",
+        "region": "eu-west-2",
+        "kubernetes_version": "1.33",
+    }
+    assert c.post("previews/terraform", json=cloud).status_code == 403
     assert c.post("incidents", json=dict(t, severity=9)).status_code == 422
     i = c.post("incidents", json=t).json()["id"]
     path = f"incidents/{i}"
@@ -117,6 +152,21 @@ def test_admin():
     assert viewer.post("login", json=creds).status_code == 401
     assert admin.get("audit").json()[0]["actor"] != uid
     assert admin.get("users").status_code == 200
+    cloud = {
+        "environment": "development",
+        "region": "eu-west-2",
+        "kubernetes_version": "1.33",
+    }
+    assert admin.post("previews/terraform", json=cloud).json() == cloud | {
+        "environment": "dev"
+    }
+    assert (
+        admin.post("previews/terraform", json=cloud | {"apply": True}).status_code
+        == 422
+    )
+    stats = admin.get("database").json()
+    assert stats["bytes"] > 0 and stats["connections"] >= 1
+    assert stats["recovering"] is False
     assert "opshub_http_seconds" in admin.get("https://testserver/metrics").text
 
 

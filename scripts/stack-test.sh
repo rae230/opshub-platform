@@ -16,6 +16,7 @@ if [[ ${1:-} == --release ]]; then
   test "${EXPORT_CI_IMAGES:-0}" != 1
   overrides=(-f release.yaml)
   mode=--no-build
+  export LEGACY_RELEASE=1
 elif [[ $# != 0 ]]; then
   exit 2
 fi
