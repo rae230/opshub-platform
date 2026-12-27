@@ -215,3 +215,29 @@ def test_dispatch_never_replays_uncertain_request(monkeypatch):
     )
     assert work_once()
     assert actor.get("operations").json()[0]["state"] == "blocked"
+
+
+def test_scoped_templates(monkeypatch):
+    from app import checks
+
+    operator, _ = account("operator")
+    viewer, _ = account("viewer")
+    data = {"environment": "staging", "interval": "15s", "errors": 5, "duration": "1m"}
+    path = "previews/monitor"
+    assert viewer.post(path, json=data).status_code == 403
+    assert operator.post(path, json=data | {"errors": 0}).status_code == 422
+    assert operator.post(path, json=data | {"job": "other"}).status_code == 422
+    monitor, alert = operator.post(path, json=data).json()["items"]
+    assert monitor["spec"]["namespaceSelector"]["matchNames"] == ["opshub-staging"]
+    assert 'job="opshub-staging-api"' in alert["spec"]["groups"][0]["rules"][0]["expr"]
+    monkeypatch.setattr(checks, "unavailable", lambda: None)
+    ran = []
+    monkeypatch.setattr(checks, "run_step", lambda name: ran.append(name) or "passed")
+    cmd = {"confirmed": True, "key": str(uuid4()), "template": "chart"}
+    assert (
+        operator.post("operations/checks", json=cmd | {"template": "other"}).status_code
+        == 422
+    )
+    assert operator.post("operations/checks", json=cmd).status_code == 200
+    assert work_once()
+    assert ran == ["Helm chart lint", "Development render", "Staging render"]

@@ -1,3 +1,4 @@
+import { BackupReminder } from "./Builders";
 import { useEffect, useState } from "react";
 type Counts = { incidents: number; events: number };
 type Archive = Counts & { id: string; captured: string };
@@ -131,6 +132,7 @@ export function Recovery({ api }: Props) {
 					</button>
 				</article>
 			))}
+			<BackupReminder />
 		</>
 	);
 }

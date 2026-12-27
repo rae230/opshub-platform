@@ -55,6 +55,7 @@ export function Shell({
 			? []
 			: [
 					{ id: "cluster", label: "Kubernetes & SRE", icon: Server },
+					{ id: "monitor", label: "Monitoring setup", icon: Activity },
 					{ id: "helm", label: "Helm values", icon: SlidersHorizontal },
 					{ id: "operations", label: "Operations", icon: ListChecks },
 					{ id: "release", label: "Deployment centre", icon: Rocket },

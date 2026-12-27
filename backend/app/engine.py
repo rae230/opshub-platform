@@ -225,18 +225,33 @@ def request_recovery(data: RecoveryRequest, actor: Actor, db: DB):
     return submit(db, actor, data.key, "incident-recovery", plan)
 
 
+class Pipeline(Command):
+    template: Literal["all", "security", "chart"] = "all"
+
+
+def templates():
+    steps = list(checks.STEPS)
+    return {"all": steps, "security": steps[:2], "chart": steps[2:]}
+
+
 @router.get("/checks")
 def check_preview(actor: Actor):
     require(actor, writers)
-    return {"steps": list(checks.STEPS), "reason": checks.unavailable()}
+    return {
+        "steps": list(checks.STEPS),
+        "templates": templates(),
+        "reason": checks.unavailable(),
+    }
 
 
 @router.post("/checks")
-def run_checks(data: Command, actor: Actor, db: DB):
+def run_checks(data: Pipeline, actor: Actor, db: DB):
     require(actor, writers)
     if reason := checks.unavailable():
         raise HTTPException(424, reason)
-    return submit(db, actor, data.key, "checks/local", {"steps": list(checks.STEPS)})
+    return submit(
+        db, actor, data.key, "checks/local", {"steps": templates()[data.template]}
+    )
 
 
 @router.post("/helm")
@@ -369,7 +384,17 @@ def execute(db, job, requester):
 def verify_local(key):
     # Checks have no side effects. Each completed stage commits separately so
     # cancellation and role revocation are observed before starting another.
-    for step in checks.STEPS:
+    with SessionLocal.begin() as db:
+        initial = db.get(Operation, key, with_for_update=True)
+        if not initial or initial.state != "running":
+            return
+        selected = initial.payload.get("steps")
+        if not isinstance(selected, list) or selected not in templates().values():
+            record(
+                db, initial, initial.requester, "blocked", "Pipeline template changed"
+            )
+            return
+    for step in selected:
         with SessionLocal.begin() as db:
             job = db.get(Operation, key, with_for_update=True)
             if not job or job.state != "running":
@@ -379,7 +404,7 @@ def verify_local(key):
                 not actor
                 or not actor.is_active
                 or actor.role not in writers
-                or job.payload != {"steps": list(checks.STEPS)}
+                or job.payload != {"steps": selected}
                 or checks.unavailable()
             ):
                 record(

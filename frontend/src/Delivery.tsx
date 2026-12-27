@@ -124,8 +124,9 @@ function Results({
 }
 
 function LocalChecks({ api }: Pick<Props, "api">) {
+	const [template, select] = useState("all");
 	const [preview, show] = useState<{
-		steps: string[];
+		templates: Record<string, string[]>;
 		reason: string | null;
 	}>();
 	const [error, fail] = useState("");
@@ -133,7 +134,9 @@ function LocalChecks({ api }: Pick<Props, "api">) {
 	const [key] = useState(() => crypto.randomUUID());
 	useEffect(() => {
 		let active = true;
-		api<{ steps: string[]; reason: string | null }>("operations/checks")
+		api<{ templates: Record<string, string[]>; reason: string | null }>(
+			"operations/checks",
+		)
 			.then((data) => {
 				if (active) show(data);
 			})
@@ -148,7 +151,19 @@ function LocalChecks({ api }: Pick<Props, "api">) {
 		<section className="card">
 			<small>Local source checkout</small>
 			<h2>Verification pipeline</h2>
-			<p>{preview?.steps.join(" · ")}</p>
+			<label>
+				Pipeline template
+				<select
+					value={template}
+					disabled={busy}
+					onChange={(e) => select(e.target.value)}
+				>
+					<option value="all">Full verification</option>
+					<option value="security">API security</option>
+					<option value="chart">Chart validation</option>
+				</select>
+			</label>
+			<p>{preview?.templates[template].join(" · ")}</p>
 			{preview?.reason && <p>{preview.reason}</p>}
 			{error && <p role="alert">{error}</p>}
 			<button
@@ -163,7 +178,7 @@ function LocalChecks({ api }: Pick<Props, "api">) {
 						return;
 					setBusy(true);
 					try {
-						await api("operations/checks", { key, confirmed: true });
+						await api("operations/checks", { key, confirmed: true, template });
 						location.hash = "operations";
 					} catch (e) {
 						fail(e instanceof Error ? e.message : "Request failed");

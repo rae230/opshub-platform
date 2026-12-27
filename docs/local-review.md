@@ -31,3 +31,9 @@ Administrators can open **Integration setup** to test individual read paths. Sel
 Use a separately configured [persistent source API](frontend.md) for [lab reads](observability.md), [rehearsal deployment](runbooks/rehearsal.md) or [hosted verification](ci-cd.md). Check the [migration instructions](architecture-decisions/005-operations.md) before upgrading an existing installation. Keep provider credentials on the server.
 
 For repeatable browser tests, follow [Chromium setup](frontend.md) and run `OPSHUB_TEST_RECOVERY=1 bash scripts/browser.sh`. These tests use their own accounts and temporary database.
+
+## Configure a routine
+
+- **CI/CD Studio** offers full verification, API security and chart validation. The step list updates before confirmation. All presets require the trusted local tool installation. A smaller preset provides evidence only for its listed steps.
+- **Monitoring setup** prepares a Kubernetes List for the selected OpsHub API. Choose the scrape interval, minimum number of server errors per minute and duration. Validate and inspect the PodMonitor and PrometheusRule. Change a field to invalidate the output. Compare the monitor with deploy/sre/drill.yaml or deploy/sre/staging.yaml and review the new rule alongside deploy/sre/rules.yaml. Keep a single monitor for each target. Verify the installed CRDs and follow Git review before deployment.
+- **Backup and recovery** exports a daily or weekly calendar event. Choose the UTC hour and import the file into a trusted calendar. The first occurrence is the next matching hour and the weekly schedule repeats on that weekday. The reminder does not authorize an unattended archive. Use the two-person procedure above each time.

@@ -50,3 +50,56 @@ def terraform(data: Terraform, actor: Actor):
         "region": data.region,
         "kubernetes_version": data.kubernetes_version,
     }
+
+
+class Monitor(Form):
+    environment: Environment
+    interval: Literal["5s", "15s", "30s"]
+    errors: Annotated[int, Field(strict=True, ge=1, le=100)]
+    duration: Literal["30s", "1m", "5m"]
+
+
+@router.post("/monitor")
+def monitor(data: Monitor, actor: Actor):
+    require(actor, ("operator", "admin"))
+    namespace = "opshub" if data.environment == "development" else "opshub-staging"
+    job = namespace + "-api"
+    metadata = {
+        "name": job,
+        "namespace": "monitoring",
+        "labels": {"release": "monitor"},
+    }
+    endpoint = {
+        "portNumber": 8000,
+        "interval": data.interval,
+        "relabelings": [{"targetLabel": "job", "replacement": job}],
+    }
+    rule = {
+        "alert": "OpsHubApiErrorThreshold",
+        "expr": f'sum(increase(opshub_http_seconds_count{{job="{job}",status=~"5.."}}[1m])) >= {data.errors}',
+        "for": data.duration,
+        "labels": {"severity": "warning", "environment": data.environment},
+        "annotations": {"summary": f"Check {job} errors and readiness"},
+    }
+    return {
+        "apiVersion": "v1",
+        "kind": "List",
+        "items": [
+            {
+                "apiVersion": "monitoring.coreos.com/v1",
+                "kind": "PodMonitor",
+                "metadata": {**metadata, "name": namespace},
+                "spec": {
+                    "namespaceSelector": {"matchNames": [namespace]},
+                    "selector": {"matchLabels": {"app": "api"}},
+                    "podMetricsEndpoints": [endpoint],
+                },
+            },
+            {
+                "apiVersion": "monitoring.coreos.com/v1",
+                "kind": "PrometheusRule",
+                "metadata": metadata,
+                "spec": {"groups": [{"name": job, "rules": [rule]}]},
+            },
+        ],
+    }

@@ -122,6 +122,17 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 	await expect(page.getByText(/PostgreSQL 17/)).toBeVisible();
 	await page.getByRole("button", { name: "Database manager" }).click();
 	await expect(page.getByText("Outside recovery")).toBeVisible();
+	await page.getByRole("button", { name: "Monitoring setup" }).click();
+	await page
+		.getByRole("button", { name: "Validate monitoring inputs" })
+		.click();
+	await expect(page.locator("pre")).toContainText("PrometheusRule");
+	await page.getByLabel("Minimum 5xx").fill("8");
+	await expect(page.locator("pre")).toHaveCount(0);
+	await page.getByRole("button", { name: "Backup and recovery" }).click();
+	await page.getByText("Schedule a backup review").click();
+	await page.getByRole("button", { name: "Preview reminder" }).click();
+	await expect(page.locator("pre")).toContainText("RRULE:FREQ=DAILY");
 	await page.getByRole("button", { name: "Integration setup" }).click();
 	await page.getByRole("button", { name: "Test GitHub verification" }).click();
 	await expect(page.getByText(/No dedicated Actions/)).toBeVisible();

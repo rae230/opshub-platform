@@ -1,3 +1,4 @@
+import { Monitor } from "./Builders";
 import { Setup } from "./Setup";
 import { Release } from "./Release";
 import { Recovery } from "./Recovery";
@@ -245,6 +246,7 @@ function App() {
 				? []
 				: [
 						"cluster",
+						"monitor",
 						"logs",
 						"gitops",
 						"helm",
@@ -394,6 +396,8 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "monitor" ? (
+					<Monitor key={environment} api={api} environment={environment} />
 				) : view === "setup" ? (
 					<Setup api={api} environment={environment} />
 				) : view === "release" ? (
