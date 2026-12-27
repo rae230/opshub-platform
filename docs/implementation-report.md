@@ -1,5 +1,7 @@
 # OpsHub implementation report · 24 December 2026
 
+This report records the December 24 baseline. For the December 27 rollout see the [GUI release guide](gui-release.md).
+
 **PARTIALLY VERIFIED** — A production-style portfolio lab. The application, isolated recovery, local GitOps delivery, browser workflows and telemetry have executable evidence. Production certification, public hosting and AWS deployment are outside the verified scope.
 
 ## Architecture and release inventory
