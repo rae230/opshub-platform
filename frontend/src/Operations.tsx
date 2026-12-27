@@ -1,0 +1,181 @@
+import { useEffect, useState } from "react";
+
+type Step = { at: string; state: string; message: string; actor: number };
+type Job = {
+	id: string;
+	target: string;
+	state: string;
+	requester: number;
+	reviewer: number | null;
+	payload: unknown;
+	history: Step[];
+};
+type Props = {
+	api: <T>(path: string, body?: unknown) => Promise<T>;
+	admin: boolean;
+	user: number;
+};
+
+export function Operations({ api, admin, user }: Props) {
+	const [jobs, show] = useState<Job[]>();
+	const [error, fail] = useState("");
+	const [busy, lock] = useState(false);
+	const [cursor, page] = useState({ offset: 0 });
+	const offset = cursor.offset;
+
+	useEffect(() => {
+		let alive = true;
+		let timer: number;
+		async function poll() {
+			try {
+				const rows = await api<Job[]>(`operations?offset=${cursor.offset}`);
+				if (alive) {
+					show(rows);
+					timer = window.setTimeout(
+						poll,
+						rows.some((r) => ["queued", "running"].includes(r.state))
+							? 1200
+							: 6000,
+					);
+				}
+			} catch (e) {
+				if (alive) fail(e instanceof Error ? e.message : "History unavailable");
+			}
+		}
+		poll();
+		return () => {
+			alive = false;
+			clearTimeout(timer);
+		};
+	}, [cursor, api]);
+	async function act(job: Job, action: string) {
+		if (
+			!window.confirm(
+				`${action} ${job.target} requested by user ${job.requester}?`,
+			)
+		)
+			return;
+		lock(true);
+		fail("");
+		try {
+			await api(`operations/${job.id}/decision`, { action, confirmed: true });
+			page({ offset });
+		} catch (e) {
+			fail(e instanceof Error ? e.message : "Decision failed");
+		} finally {
+			lock(false);
+		}
+	}
+	return (
+		<>
+			<small>Governance / {admin ? "Team" : "My requests"}</small>
+			<div className="row">
+				<h1>Operations</h1>
+				<button
+					type="button"
+					onClick={() => {
+						fail("");
+						page({ offset });
+					}}
+				>
+					Refresh
+				</button>
+			</div>
+			<p>
+				Requests require a different administrator to approve them. Status
+				updates automatically.
+			</p>
+			{error && <p role="alert">{error}</p>}
+			{!jobs && !error && <progress aria-label="Loading requests" />}
+			{jobs?.length === 0 && (
+				<p className="card">
+					No requests on this page. Validate Helm values to request a review.
+				</p>
+			)}
+			{jobs?.map((job) => (
+				<article key={job.id} className="card wrap-anywhere">
+					<div className="row">
+						<h2>{job.target}</h2>
+						<strong role="status">{job.state}</strong>
+					</div>
+					<p>
+						Requested by user {job.requester}
+						{job.reviewer && ` · Reviewed by user ${job.reviewer}`}
+					</p>
+					<code>{job.id}</code>
+					<pre>{JSON.stringify(job.payload, null, 2)}</pre>
+					<ol>
+						{job.history.map((step) => (
+							<li key={step.at}>
+								<time dateTime={step.at}>
+									{new Date(step.at).toLocaleString()}
+								</time>{" "}
+								· {step.message}
+							</li>
+						))}
+					</ol>
+					<div className="row">
+						{job.state === "pending" && admin && job.requester !== user && (
+							<>
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() => act(job, "approve")}
+								>
+									Approve
+								</button>
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() => act(job, "reject")}
+								>
+									Reject
+								</button>
+							</>
+						)}
+						{["pending", "queued"].includes(job.state) && (
+							<button
+								type="button"
+								className="quiet"
+								disabled={busy}
+								onClick={() => act(job, "cancel")}
+							>
+								Cancel request
+							</button>
+						)}
+						{job.state === "succeeded" && (
+							<a
+								href={`/api/v1/operations/${job.id}/artifact`}
+								download={`approved-${job.id}.json`}
+							>
+								Download approved values
+							</a>
+						)}
+					</div>
+				</article>
+			))}
+			<div className="row">
+				<button
+					type="button"
+					disabled={!offset}
+					onClick={() => {
+						show(undefined);
+						page({ offset: offset - 25 });
+					}}
+				>
+					Previous
+				</button>
+				<button
+					type="button"
+					disabled={jobs?.length !== 25}
+					onClick={() => {
+						show(undefined);
+						page({ offset: offset + 25 });
+					}}
+				>
+					Next
+				</button>
+			</div>
+		</>
+	);
+}

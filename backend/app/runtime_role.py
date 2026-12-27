@@ -27,6 +27,10 @@ def provision():
         cur.execute("GRANT USAGE ON SCHEMA public TO opshub_runtime")
         cur.execute("GRANT SELECT,INSERT,UPDATE ON users,incidents TO opshub_runtime")
         cur.execute("GRANT SELECT,INSERT ON events TO opshub_runtime")
+        cur.execute(
+            "GRANT SELECT, INSERT, UPDATE(state, reviewer, history, updated_at) ON operations TO opshub_runtime"
+        )
+        cur.execute("GRANT SELECT, INSERT ON artifacts TO opshub_runtime")
         cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON logins TO opshub_runtime")
         cur.execute(
             "GRANT USAGE ON SEQUENCE users_id_seq, incidents_id_seq, events_id_seq TO opshub_runtime"

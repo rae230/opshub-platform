@@ -6,6 +6,7 @@ type Props = {
 	cloud: boolean;
 };
 export function Preview({ api, environment, cloud }: Props) {
+	const [submission, prepare] = useState<{ inputs: unknown; key: string }>();
 	const [output, show] = useState("");
 	const [error, fail] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -48,6 +49,7 @@ export function Preview({ api, environment, cloud }: Props) {
 							cloud ? "previews/terraform" : "previews/helm",
 							data,
 						);
+						if (!cloud) prepare({ inputs: data, key: crypto.randomUUID() });
 						show(JSON.stringify(result, null, 2));
 					} catch (e) {
 						fail(e instanceof Error ? e.message : "Preview unavailable");
@@ -138,6 +140,41 @@ export function Preview({ api, environment, cloud }: Props) {
 					>
 						Download {filename}
 					</a>
+					{!cloud && submission && (
+						<div>
+							<p>
+								Request an independently approved copy of these values. Approval
+								does not deploy them.
+							</p>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={async () => {
+									if (
+										!window.confirm(
+											`Submit ${environment} values for administrator review?`,
+										)
+									)
+										return;
+									setBusy(true);
+									fail("");
+									try {
+										await api("operations/helm", {
+											...submission,
+											confirmed: true,
+										});
+										location.hash = "operations";
+									} catch (e) {
+										fail(e instanceof Error ? e.message : "Unable to submit");
+									} finally {
+										setBusy(false);
+									}
+								}}
+							>
+								Request review
+							</button>
+						</div>
+					)}
 				</section>
 			)}
 		</>

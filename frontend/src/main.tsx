@@ -1,3 +1,4 @@
+import { Operations } from "./Operations";
 import { Preview } from "./Preview";
 import { Assurance } from "./Assurance";
 import { Lab } from "./Lab";
@@ -237,7 +238,9 @@ function App() {
 			"runs",
 			"images",
 			"checks",
-			...(user.role === "viewer" ? [] : ["cluster", "logs", "gitops", "helm"]),
+			...(user.role === "viewer"
+				? []
+				: ["cluster", "logs", "gitops", "helm", "operations"]),
 			"learn",
 			...(user.role === "admin"
 				? ["people", "audit", "database", "terraform"]
@@ -380,6 +383,8 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "operations" ? (
+					<Operations api={api} admin={me.role === "admin"} user={me.id} />
 				) : view === "helm" || view === "terraform" ? (
 					<Preview
 						key={view + environment}

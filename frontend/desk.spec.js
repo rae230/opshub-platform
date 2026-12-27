@@ -222,3 +222,55 @@ test("validate environment-specific infrastructure and chart previews", async ({
 	await click("Validate inputs");
 	await expect(page.locator("pre")).toContainText('"environment": "stage"');
 });
+
+test("independent configuration approval survives reload", async ({ page }) => {
+	test.skip(
+		!!process.env.LEGACY_RELEASE,
+		"The pinned release predates the operation queue",
+	);
+	test.setTimeout(35000);
+	const click = (name) =>
+		page.getByRole("button", { name, exact: true }).click();
+	async function credentials(email) {
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+	}
+	await page.goto("/");
+	await click("Request access");
+	await page.getByLabel("Full name").fill("Release operator");
+	await credentials("review@example.org");
+	await click("Register");
+	await expect(page.getByRole("alert")).toContainText("approval");
+	await credentials("lead@example.org");
+	await click("Sign in");
+	await click("People");
+	const member = page.locator("form").filter({ hasText: "Release operator" });
+	await member.getByLabel("Active").check();
+	await member.getByLabel("Role").selectOption("operator");
+	page.on("dialog", (dialog) => dialog.accept());
+	await member.getByRole("button").click();
+	await expect(page.getByRole("alert")).toContainText("updated");
+	await click("Sign out");
+	await credentials("review@example.org");
+	await click("Sign in");
+	await click("Helm values");
+	await page.getByLabel("Minimum replicas").fill("2");
+	await click("Validate inputs");
+	await click("Request review");
+	await expect(page.getByText("pending", { exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+	await click("Sign out");
+	await credentials("lead@example.org");
+	await click("Sign in");
+	await click("Operations");
+	await expect(page.locator("pre")).toContainText('"minimum": 2');
+	await click("Approve");
+	await expect(page.getByText("succeeded", { exact: true })).toBeVisible({
+		timeout: 12000,
+	});
+	await page.reload();
+	await expect(page.getByText("succeeded", { exact: true })).toBeVisible();
+	const download = page.waitForEvent("download");
+	await page.getByText("Download approved values").click();
+	expect((await download).suggestedFilename()).toContain("approved-");
+});

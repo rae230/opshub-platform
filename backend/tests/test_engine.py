@@ -1,0 +1,131 @@
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+
+from app.db.database import SessionLocal, engine
+from app.engine import work_once
+from app.main import app
+from app.models import User
+from app.models.operations import Artifact, Operation
+
+
+def account(role):
+    assert (engine.url.database, engine.url.username, engine.url.host) == (
+        "opshub_test",
+        "runner",
+        "127.0.0.1",
+    )
+    client = TestClient(
+        app, base_url="https://testserver/api/v1/", headers={"x-opshub": "1"}
+    )
+    credentials = {
+        "email": secrets.token_hex(8) + "@example.org",
+        "password": secrets.token_hex(),
+    }
+    uid = client.post("register", json=dict(**credentials, full_name="Review")).json()[
+        "id"
+    ]
+    with SessionLocal.begin() as db:
+        user = db.get(User, uid)
+        user.role = role
+        user.is_active = True
+    assert client.post("login", json=credentials).status_code == 200
+    return client, uid
+
+
+def request():
+    return {
+        "key": str(uuid4()),
+        "inputs": {
+            "environment": "staging",
+            "minimum": 1,
+            "maximum": 2,
+            "targets": [1, 3, 24, 72],
+        },
+        "confirmed": True,
+    }
+
+
+def decide(client, data, action="approve"):
+    return client.post(
+        "operations/" + data["key"] + "/decision",
+        json={"action": action, "confirmed": True},
+    )
+
+
+def test_queue():
+    admin, _ = account("admin")
+    operator, _ = account("operator")
+    viewer, _ = account("viewer")
+    data = request()
+    path = "operations/helm"
+    assert viewer.get("operations").status_code == 403
+    assert viewer.post(path, json=data).status_code == 403
+    assert operator.post(path, json=data | {"confirmed": False}).status_code == 422
+    assert (
+        operator.post(
+            path, json=data | {"inputs": data["inputs"] | {"maximum": 0}}
+        ).status_code
+        == 422
+    )
+    assert operator.post(path, json=data).status_code == 200
+    assert operator.post(path, json=data).json() == {"id": data["key"]}
+    assert operator.post(path, json=request()).status_code == 409
+    assert (
+        operator.post(
+            path, json=data | {"inputs": data["inputs"] | {"maximum": 3}}
+        ).status_code
+        == 409
+    )
+    assert decide(operator, data).status_code == 403
+    assert decide(admin, data).status_code == 200
+    assert decide(admin, data).status_code == 409
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(lambda _: work_once(), range(2))) == [False, True]
+    job = operator.get("operations").json()[0]
+    assert [step["state"] for step in job["history"]] == [
+        "pending",
+        "queued",
+        "running",
+        "succeeded",
+    ]
+    assert (
+        operator.get("operations/" + data["key"] + "/artifact").json() == job["payload"]
+    )
+    assert decide(admin, data, "cancel").status_code == 409
+    assert data["key"] in admin.get("audit").json()[0]["action"]
+    other = request()
+    assert admin.post(path, json=other).status_code == 200
+    assert decide(admin, other).status_code == 403
+    assert decide(operator, other, "cancel").status_code == 404
+    assert decide(admin, other, "cancel").status_code == 200
+
+
+def test_recovery_and_revocation():
+    admin, uid = account("admin")
+    operator, _ = account("operator")
+    for outcome in ["rejected", "succeeded", "failed", "blocked"]:
+        data = request()
+        key = data["key"]
+        assert operator.post("operations/helm", json=data).status_code == 200
+        if outcome == "rejected":
+            assert decide(admin, data, "reject").status_code == 200
+            assert not work_once()
+        else:
+            assert decide(admin, data).status_code == 200
+            with SessionLocal.begin() as db:
+                job = db.get(Operation, key)
+                if outcome == "blocked":
+                    db.get(User, uid).is_active = False
+                elif outcome == "failed":
+                    job.payload = {}
+                else:
+                    job.state = "running"
+                    job.updated_at = datetime.now(UTC) - timedelta(minutes=3)
+            assert work_once()
+        with SessionLocal.begin() as db:
+            assert db.get(Operation, key).state == outcome
+            assert (db.get(Artifact, key) is not None) == (outcome == "succeeded")

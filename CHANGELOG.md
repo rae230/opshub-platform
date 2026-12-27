@@ -69,3 +69,4 @@ V2.5 — Added a staging Argo CD project, Helm promotion guards and configuratio
 - Add opt-in lab monitoring for operators and administrators, including namespace-scoped deployment counts, Argo CD status and filtered development logs.
 - Show completed main workflow checks, including failed and missing steps, and restrict database statistics to administrators.
 - Generate role-restricted Helm and Terraform input previews. Validate API autoscaling limits in Helm while preserving the existing 1–3 default.
+- Add a durable PostgreSQL queue and administrator review for versioned Helm values. Upgrade through 91ac4ea13d02 before starting this API.

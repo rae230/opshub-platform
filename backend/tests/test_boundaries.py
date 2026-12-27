@@ -109,9 +109,15 @@ def test_migration_head_and_foreign_keys():
     with engine.connect() as conn:
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
-            == "16b8fa6f65ae"
+            == "91ac4ea13d02"
         )
     schema = inspect(engine)
+    assert {fk["referred_table"] for fk in schema.get_foreign_keys("operations")} == {
+        "users"
+    }
+    assert {fk["referred_table"] for fk in schema.get_foreign_keys("artifacts")} == {
+        "operations"
+    }
     assert {fk["referred_table"] for fk in schema.get_foreign_keys("events")} == {
         "users",
         "incidents",
