@@ -46,3 +46,15 @@ As an administrator, open **People**. Active sessions counts unexpired logins wh
 Choose **End all sessions** beside another user, check their email and confirm. The next authenticated request or refresh from each existing session will fail. Already loaded information may remain visible. Check **Audit** for the administrator, affected user ID and number of sessions ended.
 
 The user can sign in again immediately with their existing credentials. To remove access, clear **Active** and choose **Save access** instead. Use **Sign out** for your own browser.
+
+## Transfer an encrypted database backup
+
+Open **Backup and recovery**. If encrypted transfers are disabled, ask the deployment administrator to [connect a team share](runbooks/incident-archives.md#connect-the-gui). The four-run schedule covers incident archives only.
+
+1. Ask the backup owner to stage a completed PostgreSQL dump and its dedicated key. The dump can include account and audit data. Check its classification and intended team.
+2. Choose **Preview encrypted upload**. Compare the size and checksum with the approved export record. Check the team and destination identifier. Choose **Request transfer**.
+3. A different administrator reviews **backup/share** in **Operations**. Check the team, action, destination and fingerprint before approval. A changed file, key generation or destination requires another preview.
+4. After success, record the receipt outside OpsHub with the backup inventory. Keep the key separately. For an interrupted request inspect storage before trying again. Do not assume that a failed operation left no encrypted file.
+5. To retrieve, have the backup owner stage the corresponding key. Paste the inventory receipt into **Transfer receipt**, choose **Preview retrieval** and request independent approval. The worker checks the encrypted copy and writes a new private file on the API host. The operation history identifies that file. Database import remains a separate recovery procedure.
+
+Never paste keys, storage credentials or filesystem paths into OpsHub.

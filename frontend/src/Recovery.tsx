@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 type Counts = { incidents: number; events: number };
 type Archive = Counts & { id: string; captured: string; restores: number };
 type Status = {
+	share?: string | null;
 	schedule?: {
 		state: string;
 		completed: number;
@@ -86,11 +87,23 @@ export function Recovery({ api }: Props) {
 				stays unchanged.
 			</p>
 			<p>
-				Accounts, sessions and platform audit events are excluded. The lab
-				selector does not change the source.
+				Incident archives exclude accounts, sessions and platform audit events.
+				The lab selector does not change the source.
 			</p>
 			{error && <p role="alert">{error}</p>}
 			{!status && !error && <progress aria-label="Checking archive store" />}
+			{status &&
+				(status.share ? (
+					<ShareTransfer api={api} team={status.share} />
+				) : (
+					<details className="card">
+						<summary>Encrypted database transfers · Disabled</summary>
+						<p>
+							A deployment administrator can connect a private NFS or SMB share.
+							This is optional and separate from incident backups.
+						</p>
+					</details>
+				))}
 			{status?.reason && <p role="alert">{status.reason}</p>}
 			<section className="card">
 				<h2>Automatic backups</h2>
@@ -290,6 +303,123 @@ function Schedule({ api }: Props) {
 			>
 				Request backup schedule
 			</button>
+		</section>
+	);
+}
+
+type Transfer = {
+	action: "send" | "fetch";
+	team: string;
+	receipt?: string;
+	bytes?: number;
+	sha256?: string;
+	destination: string;
+};
+function ShareTransfer({ api, team }: Props & { team: string }) {
+	const [receipt, setReceipt] = useState("");
+	const [plan, review] = useState<{ plan: Transfer; key: string }>();
+	const [error, fail] = useState("");
+	const [busy, lock] = useState(false);
+	async function inspect(action: Transfer["action"]) {
+		lock(true);
+		fail("");
+		review(undefined);
+		try {
+			const result = await api<Transfer>("operations/share/preview", {
+				action,
+				receipt: action === "fetch" ? receipt.trim() : undefined,
+			});
+			review({ plan: result, key: crypto.randomUUID() });
+		} catch (e) {
+			fail(e instanceof Error ? e.message : "Preview unavailable");
+		} finally {
+			lock(false);
+		}
+	}
+	async function submit() {
+		if (
+			!plan ||
+			!window.confirm(
+				`Request independent approval to ${plan.plan.action} the database dump for ${team}?`,
+			)
+		)
+			return;
+		lock(true);
+		fail("");
+		try {
+			await api("operations/share", {
+				...plan,
+				action: plan.plan.action,
+				receipt: plan.plan.receipt,
+				confirmed: true,
+			});
+			location.hash = "operations";
+		} catch (e) {
+			fail(e instanceof Error ? e.message : "Request failed");
+		} finally {
+			lock(false);
+		}
+	}
+	return (
+		<section className="card wrap-anywhere">
+			<small>Network share · {team}</small>
+			<h2>Encrypted database transfers</h2>
+			<p>
+				The staged PostgreSQL dump can include accounts and audit history. A
+				second administrator must approve each transfer in Operations.
+			</p>
+			<button type="button" disabled={busy} onClick={() => inspect("send")}>
+				Preview encrypted upload
+			</button>
+			<p>
+				Retrieve a copy to the API host for inspection. The live database stays
+				unchanged.
+			</p>
+			<label>
+				Transfer receipt
+				<input
+					value={receipt}
+					disabled={busy}
+					maxLength={97}
+					onChange={(e) => {
+						setReceipt(e.target.value);
+						review(undefined);
+					}}
+				/>
+			</label>
+			<button
+				type="button"
+				disabled={busy || !receipt.trim()}
+				onClick={() => inspect("fetch")}
+			>
+				Preview retrieval
+			</button>
+			{error && <p role="alert">{error}</p>}
+			{plan && (
+				<>
+					<h3>
+						{plan.plan.action === "send"
+							? "Upload staged dump"
+							: "Retrieve verified copy"}
+					</h3>
+					{plan.plan.sha256 && (
+						<p>
+							{plan.plan.bytes} bytes · SHA-256 <code>{plan.plan.sha256}</code>
+						</p>
+					)}
+					{plan.plan.receipt && (
+						<p>
+							Receipt · <code>{plan.plan.receipt}</code>
+						</p>
+					)}
+					<p>
+						Share identifier · <code>{plan.plan.destination}</code>
+					</p>
+					<button type="button" disabled={busy} onClick={submit}>
+						Request transfer
+					</button>
+				</>
+			)}
 		</section>
 	);
 }

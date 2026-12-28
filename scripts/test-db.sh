@@ -1,4 +1,5 @@
 # Source from backend in a dedicated shell
+export SHARE_TEAM="" SHARE_ROOT=""
 export TEAM_ID="" TEAM_DIRECTORY="{}"
 export ENTRA_ENABLED=false
 # Never inherit provider identities or company restrictions in disposable tests.

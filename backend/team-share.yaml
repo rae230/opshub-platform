@@ -1,0 +1,18 @@
+# Explicitly enabled by a per-team share marker on the deployment host.
+services:
+  api:
+    build:
+      args:
+        SHARE_TOOLS: "true"
+    environment:
+      SHARE_ROOT: /transfer
+      SHARE_TEAM: ${TEAM_ID:?}
+    volumes:
+      - type: bind
+        source: /var/lib/opshub-shares/${TEAM_ID:?}
+        target: /transfer
+        bind:
+          create_host_path: false
+      - ../scripts/managed_share.py:/scripts/managed_share.py:ro
+      - ../scripts/share_backup.py:/scripts/share_backup.py:ro
+      - ../scripts/portable-dump.sh:/scripts/portable-dump.sh:ro

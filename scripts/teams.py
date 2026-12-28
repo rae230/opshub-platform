@@ -89,6 +89,8 @@ class Workspace:
             files.append("team-recovery.yaml")
             if self.test:
                 files.append("team-recovery-test.yaml")
+        if not self.test and (STORE / f"{self.name}.share").is_file():
+            files.append("team-share.yaml")
         for path in files:
             cmd.extend(["-f", path])
         subprocess.run(
@@ -216,6 +218,8 @@ def main():
             if args.action == "init":
                 database_image()
                 workspace.initialize()
+            if args.action == "start" and (STORE / f"{workspace.name}.share").is_file():
+                workspace.compose("build", "api", "web")
             workspace.compose("up", "--wait", "-d")
             print(workspace.url)
             return

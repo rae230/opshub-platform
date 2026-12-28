@@ -9,11 +9,17 @@ LAB_REPOSITORY = "rae230/opshub-platform"
 
 
 class Settings(BaseSettings):
+    SHARE_ROOT: str = ""
+    SHARE_TEAM: str = Field("", pattern=r"^([a-z][a-z0-9]{0,23})?$")
     TEAM_ID: str = Field("", pattern=r"^([a-z][a-z0-9]{0,23})?$")
     TEAM_DIRECTORY: dict[str, str] = {}
 
     @model_validator(mode="after")
     def validate_team(self):
+        if bool(self.SHARE_ROOT) != bool(self.SHARE_TEAM) or (
+            self.SHARE_TEAM and self.TEAM_ID and self.TEAM_ID != self.SHARE_TEAM
+        ):
+            raise ValueError("Incomplete or mismatched backup workspace")
         if not self.TEAM_ID:
             if self.TEAM_DIRECTORY:
                 raise ValueError("A team directory needs a team ID")

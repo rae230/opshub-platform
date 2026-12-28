@@ -599,3 +599,51 @@ if (process.env.TEAM_TARGET) {
 		await expect(page.getByLabel("Password")).toBeVisible();
 	});
 }
+
+if (process.env.OPSHUB_TEST_SERVER === "1") {
+	test("network transfer preview and approval request with a simulated share", async ({
+		page,
+	}) => {
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).click();
+		await page.route("**/api/v1/operations/recovery", (route) =>
+			route.fulfill({ json: { archives: [], reason: null, share: "red" } }),
+		);
+		await page.route("**/api/v1/operations/share/preview", (route) =>
+			route.fulfill({
+				json: {
+					...route.request().postDataJSON(),
+					team: "red",
+					destination: "test share",
+				},
+			}),
+		);
+		let submitted;
+		await page.route("**/api/v1/operations/share", (route) => {
+			submitted = route.request().postDataJSON();
+			return route.fulfill({ json: { id: submitted.key } });
+		});
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await click("Sign in");
+		await click("Backup and recovery");
+		await click("Preview encrypted upload");
+		await expect(page.getByText("Upload staged dump")).toBeVisible();
+		page.once("dialog", (d) => d.dismiss());
+		await click("Request transfer");
+		expect(submitted).toBeUndefined();
+		const receipt = "a".repeat(32) + ":" + "b".repeat(64);
+		await page.getByLabel("Transfer receipt").fill(receipt);
+		await expect(page.getByText("Upload staged dump")).toHaveCount(0);
+		await click("Preview retrieval");
+		page.once("dialog", (d) => d.accept());
+		await click("Request transfer");
+		await expect(page).toHaveURL(/#operations$/);
+		expect(submitted).toMatchObject({
+			action: "fetch",
+			confirmed: true,
+			receipt,
+		});
+	});
+}

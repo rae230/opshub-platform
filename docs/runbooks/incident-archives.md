@@ -90,3 +90,24 @@ python3 scripts/share_backup.py fetch "$SHARE" support "$NEW_DUMP" "$KEY_FILE" -
 The helper checks the encrypted file against the supplied receipt before opening it locally. The restore and application checks are separate steps. Use `--staging` with an absolute local directory to override /tmp. This host tool does not upload scheduled GUI incident archives automatically.
 
 Run `backend/.venv/bin/python -m pytest -q scripts/test_share_backup.py` for the local fixture tests. For live acceptance, use synthetic data on a test export, check access denial for another team, retrieve from a second host and record the recovery time. Keep credentials and mount configuration outside the report.
+
+## Connect the GUI
+
+The optional integration uses one trusted API host per workspace. The host administrator owns storage configuration, dump preparation and key custody. The GUI handles preview, independent approval, cancellation before execution, transfer and status. Use a dedicated account and a separate share export for each team. Configure storage permissions and network protections before enabling it.
+
+For a Linux source checkout, set SHARE_ROOT to a private absolute local directory owned by the API user with mode 700. Set SHARE_TEAM to a lowercase team ID matching TEAM_ID when present. Use the same Python and GnuPG prerequisites as the command-line transfer. Restart the API after configuration.
+
+For a local Compose team, prepare /var/lib/opshub-shares/TEAM on the Docker host. Replace TEAM with the actual team ID. Use owner 10001 and mode 700. The optional image includes GnuPG, Bash and file utilities. Create an empty marker file named TEAM.share in the deployment user's ~/.config/opshub/teams directory and run the existing team start command during a maintenance window. The marker contains no secrets. The overlay mounts the private directory at /transfer and mounts the three transfer scripts read-only. Removing the marker and running start again removes the transfer configuration.
+
+For either deployment, prepare these entries within the private directory.
+
+| Entry | Purpose |
+|---|---|
+| network/ | Mount the approved NFS or SMB export here before starting the service. Verify the deployment sees the mount. Recreate the API container after remounting. |
+| prepared.dump | A complete, private PostgreSQL custom dump for this team. Exclude sessions. Confirm the export independently. |
+| transfer.key | The matching per-backup key file, owned by the API account with mode 600. Keep a protected independent copy. |
+| retrieved-UUID.dump | New plaintext retrieval output. Restrict access and remove it under the recovery policy after verification. |
+
+Keep the export and key stable through review and execution. Allow space for a snapshot and encrypted staging copy. Previews have a 30-second helper timeout and transfers have a five-minute helper timeout. Use a separate approved procedure for larger exports. The destination identifier reflects the local mount and directory. It does not authenticate the remote server. Ensure storage is available and verify the server with your administrator. Never use a shared writable export across unrelated teams.
+
+Follow the [GUI procedure](../gui-operations.md#transfer-an-encrypted-database-backup). Keep the independently operated CLI available if the original API or its database is lost.
