@@ -370,3 +370,9 @@ PR #20 merged at 1470d5a and hosted main workflow 52273566927 succeeded. No migr
 - scripts/team-test.py passed against two disposable Compose projects with separate source and archive PostgreSQL containers. The red team requested a backup and an isolated restore with a separate approver. The blue team could neither list that archive nor preview it by ID. Retrying setup retained the archive.
 - Stopping an initial tmpfs archive container discarded the test fixture. The revised availability drill paused that service. The red API reported archive unavailability while retaining incident access. The blue archive remained accessible. Resuming restored access to the same archive ID. Chromium passed the team switch check. Temporary projects were removed.
 - This measured a service interruption on one host. It did not test recovery from disk or host loss, off-host replication, persistent-volume restart or a live production cutover.
+
+## 2026-12-28 · Independent database restore drill
+
+Confirmed PR #21 merged at 1470d5a. Ran scripts/restore-test.sh twice with disposable PostgreSQL clusters. Both runs completed the target phase in 9 seconds including setup and teardown. The repeat explicitly confirmed Docker removed the source container before starting the target. The dump checksum and Alembic drift check passed.
+
+Verified zero restored login sessions, fresh viewer and operator logins under a newly provisioned runtime role, denial of viewer writes and operations access, denial of runtime event deletion, API readiness, assigned incident fields, ordered timeline, pending request and next incident ID. No application worker ran. This is a small same-host synthetic drill. Off-host transfer, full host recovery and production downtime remain untested.

@@ -36,3 +36,11 @@ This is logical recovery of incidents and timelines only. Identity, permissions,
 ## Reproduction
 
 Run `bash scripts/check-recovery.sh` and `OPSHUB_TEST_RECOVERY=1 bash scripts/browser.sh` from root. Each creates two separate databases within a single disposable PostgreSQL cluster. The second database is accessed with the restricted role. The tests exercise data consistency and permission boundaries, not off-host disaster recovery.
+
+## Rehearse source database loss
+
+Run `bash scripts/restore-test.sh` from the checkout root with Docker and the backend development virtual environment installed. The script uses disposable PostgreSQL clusters and synthetic users. It creates a private temporary dump, excludes session rows, removes the source container, verifies the dump checksum and restores into a fresh cluster in one transaction. It checks migration drift, recreates the runtime role and exercises readiness, fresh login, access restrictions, incident history, a pending approval and a new write. It does not run the operation worker.
+
+The timer includes target creation, restore, verification and target teardown. It omits detection, backup transfer, human decisions and traffic cutover. Do not use it as a production recovery guarantee. Both clusters and the temporary file share a host.
+
+For an off-host exercise, first identify an independently managed destination, backup owner, acceptable data loss and downtime. Protect the backup and deployment configuration separately. Keep workers stopped until pending and running operations have been reconciled with their external effects. Verify access and rotate session credentials before allowing traffic.

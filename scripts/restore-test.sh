@@ -1,17 +1,33 @@
 #!/usr/bin/env bash
-# Exercise pg_dump and recovery in a single temporary cluster without reading development records.
+# Only disposable clusters and synthetic identities. Never read development records.
 set -eo pipefail
 cd backend
 . .venv/bin/activate
-. ../scripts/test-db.sh
-alembic upgrade head
-docker exec "$test_id" sh -ec '
-  umask 077
-  psql -v ON_ERROR_STOP=1 -U runner -d opshub_test -c "INSERT INTO incidents(title,description,severity,priority,status) VALUES (\$\$Fixture\$\$,\$\$Restore check\$\$,1,2,\$\$open\$\$)"
-  pg_dump -U runner -Fc opshub_test > /tmp/drill.dump
-  createdb -U runner recovered
-  pg_restore --no-owner --no-acl --exit-on-error -U runner -d recovered /tmp/drill.dump
-  test "$(psql -U runner -d recovered -Atc "select count(*) from incidents where severity=1")" = 1
-  test "$(psql -U runner -d recovered -Atc "select version_num from alembic_version")" = 91ac4ea13d02
-  echo "Restored one incident and schema revision 91ac4ea13d02"
-'
+umask 077
+drill=$(mktemp -d)
+trap 'rm -f "$drill/backup.dump" "$drill/checksum"; rmdir "$drill"' EXIT
+export DRILL_PASSWORD=$(openssl rand -hex 32)
+export PYTHONOPTIMIZE=0
+(
+  . ../scripts/test-db.sh
+  alembic upgrade head
+  pytest -q tests/restore_drill.py::test_seed
+  docker exec "$test_id" pg_dump -U runner -Fc --exclude-table-data=public.logins opshub_test >"$drill/backup.dump"
+  (cd "$drill"; sha256sum backup.dump >checksum)
+  docker stop "$test_id" >/dev/null
+  trap - EXIT
+  remaining=$(docker ps -aq --filter "id=$test_id")
+  test -z "$remaining"
+)
+echo "Source stopped. Starting independent recovery."
+SECONDS=0
+(
+  . ../scripts/test-db.sh
+  (cd "$drill"; sha256sum -c checksum)
+  docker exec -i "$test_id" pg_restore -U runner -d opshub_test --no-owner --no-acl --single-transaction --exit-on-error <"$drill/backup.dump"
+  alembic check
+  export RUNTIME_PASSWORD=$(openssl rand -hex 32)
+  python -c 'import os; from app.runtime_role import create_role; create_role(os.environ["RUNTIME_PASSWORD"])'
+  pytest -q tests/restore_drill.py::test_recovered
+)
+echo "Independent restore and verification completed in ${SECONDS}s including target setup and cleanup"
