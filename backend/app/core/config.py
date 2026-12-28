@@ -11,6 +11,7 @@ LAB_REPOSITORY = "rae230/opshub-platform"
 class Settings(BaseSettings):
     SHARE_ROOT: str = ""
     SHARE_TEAM: str = Field("", pattern=r"^([a-z][a-z0-9]{0,23})?$")
+    TEAM_ROUTER: bool = False
     TEAM_ID: str = Field("", pattern=r"^([a-z][a-z0-9]{0,23})?$")
     TEAM_DIRECTORY: dict[str, str] = {}
 

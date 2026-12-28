@@ -51,3 +51,39 @@ The service uses its own credentials and persistent volume. PostgreSQL has no pu
 Open **Backup and recovery**. Request a backup, have another administrator approve it, then request a restore and obtain independent approval again. Refresh the page and check the isolated restore count. Use the [archive runbook](runbooks/incident-archives.md) for schedules and limits.
 
 The team service shares the Docker host with the source. Loss of that host can affect both copies. Arrange independent encrypted off-host protection and test full recovery before trusting the deployment with company data.
+
+## Optional API failover
+
+A team pilot can run two API containers behind a private HAProxy service. The router checks /ready, which includes the application database. Two consecutive failures remove an instance from rotation. Two successful checks bring it back. Requests already in flight during detection can still fail. Check **Operations** and the relevant record before resubmitting a write.
+
+Both instances share the team's signing key, database and operation queue. If you enable network transfers, they also need the same approved staging directory and share. The web container, router, PostgreSQL server and Docker host remain individual failure points. This pilot cannot survive loss of that host.
+
+### Enable for an initialized team
+
+Use a maintenance window. Ensure the team is idle and check available memory for the second API and router. From the checkout root, replace support with the team's ID.
+
+```bash
+touch ~/.config/opshub/teams/support.ha
+backend/.venv/bin/python scripts/teams.py start support
+```
+
+Sign in and open **Service catalogue**. Check for **2 of 2 replicas ready**. Use **Check again** to refresh. A count of one indicates reduced capacity. Postpone maintenance and inspect the unhealthy API container and its database connection. An unavailable count means the API could not obtain valid router data. When both instances are down, the page itself may be unreachable. Keep an independent external availability monitor. Request totals and latency apply only to the responding worker.
+
+To return to one API, stop the team while the marker is present, move the marker aside and start the same project. Preserve its private configuration and volumes. The optional router may remain stopped as an orphan.
+
+```bash
+backend/.venv/bin/python scripts/teams.py stop support
+mv -n ~/.config/opshub/teams/support.ha ~/.config/opshub/teams/support.ha.disabled
+backend/.venv/bin/python scripts/teams.py start support
+```
+
+### Rehearse without affecting an existing team
+
+Use Linux with Docker Compose, the backend development environment, frontend dependencies and Playwright Chromium. Reserve 127.0.0.214 on port 8080. From the repository root run
+
+```bash
+. scripts/node.sh
+backend/.venv/bin/python scripts/api-failover.py
+```
+
+The drill uses a new random Compose project with PostgreSQL on tmpfs. It pauses each API separately and checks the same signed-in session after the router reports one ready instance. It verifies reads, new incidents, the browser warning and return to two ready instances. Observation times include polling and local load. They do not establish a production recovery time or guarantee that all in-flight requests succeeded.

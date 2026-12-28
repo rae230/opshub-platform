@@ -647,3 +647,17 @@ if (process.env.OPSHUB_TEST_SERVER === "1") {
 		});
 	});
 }
+
+if (process.env.FAILOVER_TEST === "1") {
+	test("Service catalogue shows an API replica outage", async ({ page }) => {
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Service catalogue" }).click();
+		await expect(
+			page.getByText("Team API · 1 of 2 replicas ready"),
+		).toBeVisible();
+		await expect(page.getByText(/Running on one replica/)).toBeVisible();
+	});
+}

@@ -1,0 +1,36 @@
+services:
+  api:
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+    environment:
+      TEAM_ROUTER: "true"
+  router:
+    build:
+      context: .
+      dockerfile: router.Dockerfile
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    volumes:
+      - ./team-router.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8404/ready-count | grep -Eq '^[12]$'"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  web:
+    restart: unless-stopped
+    depends_on: !override
+      router:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        sed 's|http://api:8000|http://router:8000|g' /etc/nginx/nginx.conf >/tmp/team.conf
+        grep -q 'http://router:8000' /tmp/team.conf
+        exec nginx -c /tmp/team.conf -g 'daemon off;'

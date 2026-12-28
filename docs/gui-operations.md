@@ -58,3 +58,7 @@ Open **Backup and recovery**. If encrypted transfers are disabled, ask the deplo
 5. To retrieve, have the backup owner stage the corresponding key. Paste the inventory receipt into **Transfer receipt**, choose **Preview retrieval** and request independent approval. The worker checks the encrypted copy and writes a new private file on the API host. The operation history identifies that file. Database import remains a separate recovery procedure.
 
 Never paste keys, storage credentials or filesystem paths into OpsHub.
+
+## Check team API availability
+
+On teams where the deployment administrator enabled [API failover](team-workspaces.md#optional-api-failover), open **Service catalogue** and choose **Check again**. Two ready instances means the router can use either. One ready instance means the service is running with reduced capacity. If the count is unavailable, ask the deployment operator to check the router. An interrupted write may already have completed. Check the incident or operation history before resubmitting.

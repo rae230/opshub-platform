@@ -53,9 +53,12 @@ def database_image():
 
 
 class Workspace:
-    def __init__(self, team, teams, *, test=False):
+    def __init__(self, team, teams, *, test=False, redundant=False):
         self.team = team
         self.test = test
+        self.redundant = (
+            redundant if test else (STORE / f"{team['TEAM_ID']}.ha").is_file()
+        )
         self.url = origin(team)
         self.name = team["TEAM_ID"]
         self.env = {
@@ -91,6 +94,8 @@ class Workspace:
                 files.append("team-recovery-test.yaml")
         if not self.test and (STORE / f"{self.name}.share").is_file():
             files.append("team-share.yaml")
+        if self.redundant:
+            files.append("team-ha.yaml")
         for path in files:
             cmd.extend(["-f", path])
         subprocess.run(
@@ -101,8 +106,14 @@ class Workspace:
             check=True,
         )
 
+    def build_services(self):
+        services = ["api", "web"]
+        if self.redundant:
+            services.append("router")
+        self.compose("build", *services)
+
     def enable_recovery(self):
-        self.compose("build", "api", "web")
+        self.build_services()
         self.compose("up", "-d", "--wait", "archive")
         with (ROOT / "database/recovery.sql").open() as schema:
             self.compose(
@@ -120,7 +131,7 @@ class Workspace:
             )
 
     def initialize(self, password=None):
-        self.compose("build", "api", "web")
+        self.build_services()
         self.compose("up", "-d", "--wait", "db")
         owner = [
             "run",
@@ -218,8 +229,10 @@ def main():
             if args.action == "init":
                 database_image()
                 workspace.initialize()
-            if args.action == "start" and (STORE / f"{workspace.name}.share").is_file():
-                workspace.compose("build", "api", "web")
+            if args.action == "start" and (
+                workspace.redundant or (STORE / f"{workspace.name}.share").is_file()
+            ):
+                workspace.build_services()
             workspace.compose("up", "--wait", "-d")
             print(workspace.url)
             return

@@ -78,6 +78,7 @@ function ServiceReport({ report }: { report: Analytics }) {
 	);
 }
 type Snapshot = {
+	ready_replicas?: number | null;
 	postgres_major: number;
 	requests: number;
 	server_errors: number;
@@ -89,6 +90,25 @@ function Services({ data }: { data: Snapshot }) {
 			<section className="card">
 				<small>FastAPI · API responded</small>
 				<h2>OpsHub API</h2>
+				{data.ready_replicas !== undefined && (
+					<div>
+						<strong>
+							Team API ·{" "}
+							{data.ready_replicas === null
+								? "Replica status unavailable"
+								: `${data.ready_replicas} of 2 replicas ready`}
+						</strong>
+						{data.ready_replicas === 1 && (
+							<p role="status">
+								Running on one replica. Check the other API instance before
+								maintenance.
+							</p>
+						)}
+						{data.ready_replicas === 0 && (
+							<p role="alert">The router reports no ready replicas.</p>
+						)}
+					</div>
+				)}
 				<p>Business requests since this worker started</p>
 				<div className="stats">
 					<div>
