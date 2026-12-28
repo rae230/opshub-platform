@@ -32,3 +32,5 @@ The [team workspace pilot](team-workspaces.md) automates separate local deployme
 ## Availability boundary
 
 The optional [two-replica team deployment](team-workspaces.md#optional-api-failover) can route around an unresponsive API on one host. Before company rollout, test independent web and routing instances, database promotion with write fencing, recovery on a second host, failure during queued work and a sustained workload against agreed service objectives. Keep an external monitor for outages that prevent the GUI from loading.
+
+The [PostgreSQL drill](runbooks/database-failover.md) verifies runtime reconnection after a controlled promotion. Production acceptance still requires a database manager with reliable writer fencing, independent failure domains and tested rejoin procedures. A single writable survivor has no remaining database redundancy.

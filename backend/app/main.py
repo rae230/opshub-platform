@@ -3,6 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import DB
+from app.db.database import WRITABLE
 from app.delivery import router as delivery_router
 from app.engine import lifespan
 from app.engine import router as operations_router
@@ -72,6 +73,8 @@ app.include_router(previews_router)
 
 @app.get("/ready")
 def ready(db: DB):
+    if not db.scalar(text(WRITABLE)):
+        raise HTTPException(503, "Writable database unavailable")
     db.execute(
         text(
             "SELECT users.role, incidents.id, logins.id, events.id, operations.id, artifacts.operation_id FROM users, incidents, logins, events, operations, artifacts LIMIT 0"
