@@ -376,3 +376,9 @@ PR #20 merged at 1470d5a and hosted main workflow 52273566927 succeeded. No migr
 Confirmed PR #21 merged at 1470d5a. Ran scripts/restore-test.sh twice with disposable PostgreSQL clusters. Both runs completed the target phase in 9 seconds including setup and teardown. The repeat explicitly confirmed Docker removed the source container before starting the target. The dump checksum and Alembic drift check passed.
 
 Verified zero restored login sessions, fresh viewer and operator logins under a newly provisioned runtime role, denial of viewer writes and operations access, denial of runtime event deletion, API readiness, assigned incident fields, ordered timeline, pending request and next incident ID. No application worker ran. This is a small same-host synthetic drill. Off-host transfer, full host recovery and production downtime remain untested.
+
+## 2026-12-28 · Encrypted recovery rehearsal
+
+Confirmed owner merge of PR #22 at b8a6ffb. Ran scripts/restore-test.sh with GnuPG 2.4.4 and disposable PostgreSQL clusters. Removed the source plaintext and original container, recovered from the encrypted copy, verified the original checksum and passed both application phases and Alembic drift checks. The target phase took 10 seconds locally. The key and encrypted file were in different temporary directories on one host.
+
+scripts/check-portable-dump.sh passed round-trip, output permissions, wrong key, existing file, key permissions and temporary output cleanup checks. No production records, remote storage transfer, independent key custody or off-host recovery were tested.

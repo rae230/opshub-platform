@@ -39,8 +39,32 @@ Run `bash scripts/check-recovery.sh` and `OPSHUB_TEST_RECOVERY=1 bash scripts/br
 
 ## Rehearse source database loss
 
-Run `bash scripts/restore-test.sh` from the checkout root with Docker and the backend development virtual environment installed. The script uses disposable PostgreSQL clusters and synthetic users. It creates a private temporary dump, excludes session rows, removes the source container, verifies the dump checksum and restores into a fresh cluster in one transaction. It checks migration drift, recreates the runtime role and exercises readiness, fresh login, access restrictions, incident history, a pending approval and a new write. It does not run the operation worker.
+Run `bash scripts/restore-test.sh` from the checkout root with Docker, GnuPG 2.4, OpenSSL and the backend development virtual environment installed. The script uses disposable PostgreSQL clusters and synthetic users. It creates a private temporary dump, excludes session rows, encrypts and verifies a copy in another temporary directory, removes the plaintext and source container, decrypts and checks the original dump checksum and restores into a fresh cluster in one transaction. It checks migration drift, recreates the runtime role and exercises readiness, fresh login, access restrictions, incident history, a pending approval and a new write. It does not run the operation worker.
 
 The timer includes target creation, restore, verification and target teardown. It omits detection, backup transfer, human decisions and traffic cutover. Do not use it as a production recovery guarantee. Both clusters and the temporary file share a host.
 
 For an off-host exercise, first identify an independently managed destination, backup owner, acceptable data loss and downtime. Protect the backup and deployment configuration separately. Keep workers stopped until pending and running operations have been reconciled with their external effects. Verify access and rotate session credentials before allowing traffic.
+
+## Prepare an encrypted copy for transfer
+
+This Linux deployment tool accepts an existing PostgreSQL custom-format dump. It is separate from the GUI incident archive schedule. Use only a trusted dump from the correct team. The tool preserves the entire input, including any session rows the original export included.
+
+Before any live transfer, approve the destination and recovery operator. Use a private staging directory on protected storage. Have the deployment secret manager supply one independently generated random 32-byte key per backup, encoded as a single line of 64 lowercase hexadecimal characters in a file owned by the operator with mode 600. Keep a recoverable copy in separate custody. Never put the key alongside the backup, in Git or in a command argument.
+
+From the repository root, with the three variables pointing to absolute file paths outside the checkout, run
+
+```bash
+bash scripts/portable-dump.sh seal "$DUMP_FILE" "$ENCRYPTED_COPY" "$KEY_FILE"
+```
+
+This uses GnuPG symmetric encryption, checks the encrypted copy against the input and publishes a new file using a hard link. Use a local filesystem supporting hard links for staging. Only transfer the completed encrypted file to approved storage. Use a unique filename and retain the previous known-good backup. Record the team, timestamp, retrieval location, key reference and checksum of the encrypted file in an independently protected inventory.
+
+Retrieve the encrypted file on an isolated recovery host. Check the inventory and checksum before opening it. Use a fresh private output path on protected local storage.
+
+```bash
+bash scripts/portable-dump.sh open "$RETRIEVED_COPY" "$NEW_DUMP" "$KEY_FILE"
+```
+
+Opening a file creates a plaintext dump. Follow the isolated restore procedure, verify access and application records, and dispose of plaintext under the recovery policy. A successful file comparison cannot establish availability after a host failure. A complete exercise must retrieve both the file and its key independently of the original host.
+
+Run `bash scripts/check-portable-dump.sh` for synthetic file handling tests. The independent restore drill generates a disposable key and makes no network transfer.
