@@ -345,3 +345,9 @@ Published [v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0
 - Chromium passed 13 lab cases including local verification, approval, monitoring and isolated incident recovery. A duplicate Vite startup encountered the active desk on port 5173. The separate OPSHUB_COMPANY_TEST=1 run passed the company policy case with an administrator and operator.
 - Docker Compose validated the company overlay with the sample file and disposable inputs using config --quiet. This checks configuration only. The browser used the development API and web server.
 - Synthetic HTTP requests checked credential scoping. No live private repository, corporate identity provider or production failover was tested.
+
+## 2026-12-27 · Microsoft Entra ID pilot
+
+Verified owner merges 8aa7046 and 62ed0b8. A fresh clone of 62ed0b8 passed 46 backend tests, Alembic drift check, frontend build and lint, workflow and chart checks. Both main workflows succeeded. On that revision the company and recovery browser runs passed 11 cases in total.
+
+On the Entra branch, Ruff, security lint, mypy, pip check, frontend lint and build passed. Isolated PostgreSQL passed 48 tests at 76% coverage. Signed synthetic ID tokens and a mocked Microsoft endpoint exercised state, nonce, tenant, audience, issuer, account mapping, role retention, refresh and mapping removal. Chromium passed 11 cases with OPSHUB_TEST_RECOVERY=1 and one separate company case. The Microsoft screen test mocked mode, redirect and denial. The local desk retained local authentication. No tenant credentials, live Microsoft sign-in or MFA policy were tested.

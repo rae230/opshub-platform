@@ -9,6 +9,7 @@ export type Workspace = {
 	lab: boolean;
 	minimum?: string;
 	domain?: string | null;
+	entra?: boolean;
 	registration?: boolean;
 };
 export function Setup({
@@ -96,6 +97,10 @@ export function Setup({
 				<section className="card wrap-anywhere">
 					<small>Organization</small>
 					<h2>{workspace.company}</h2>
+					<p>
+						Sign-in ·{" "}
+						{workspace.entra ? "Microsoft Entra ID" : "Local accounts"}
+					</p>
 					<p>Repository · {workspace.repository}</p>
 					<p>Delivery access · {workspace.minimum} and above</p>
 					<p>

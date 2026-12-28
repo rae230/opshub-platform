@@ -554,3 +554,27 @@ if (process.env.OPSHUB_COMPANY_TEST === "1") {
 		).toHaveCount(0);
 	});
 }
+
+if (process.env.OPSHUB_TEST_SERVER === "1") {
+	test("Entra mode offers only Microsoft and clears denied callback", async ({
+		page,
+	}) => {
+		await page.route("**/api/v1/entra/mode", (route) =>
+			route.fulfill({ json: { enabled: true } }),
+		);
+		await page.goto("/#error=access_denied&state=synthetic");
+		await expect(page.getByRole("alert")).toContainText("cancelled or denied");
+		expect(new URL(page.url()).hash).toBe("");
+		await expect(page.getByLabel("Password")).toHaveCount(0);
+		await page.route("**/api/v1/entra/start", (route) =>
+			route.fulfill({ json: { url: "/provider-test" } }),
+		);
+		await page.route("**/provider-test", (route) =>
+			route.fulfill({ body: "Test identity provider" }),
+		);
+		await page
+			.getByRole("button", { name: "Continue with Microsoft Entra ID" })
+			.click();
+		await expect(page).toHaveURL(/provider-test$/);
+	});
+}

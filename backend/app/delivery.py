@@ -45,7 +45,9 @@ def profile(actor: Actor):
         result.update(
             {
                 "minimum": settings.minimum_access,
-                "registration": settings.REGISTRATION_OPEN,
+                "registration": settings.REGISTRATION_OPEN
+                and not settings.ENTRA_ENABLED,
+                "entra": settings.ENTRA_ENABLED,
                 "domain": settings.REGISTRATION_DOMAIN,
             }
         )

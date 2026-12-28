@@ -80,6 +80,16 @@ def issue(response, login):
         )
 
 
+def entra_prefix(uid: int) -> str:
+    import hashlib
+
+    for oid, mapped in settings.ENTRA_USERS.items():
+        if mapped == uid:
+            binding = f"{settings.ENTRA_TENANT}:{settings.ENTRA_CLIENT}:{oid}"
+            return "entra-" + hashlib.sha256(binding.encode()).hexdigest() + "-"
+    raise HTTPException(401, "Account is not linked")
+
+
 def identify(request, db, kind, *, lock=False):
     try:
         claims = jwt.decode(
@@ -102,6 +112,11 @@ def identify(request, db, kind, *, lock=False):
             db.commit()
         raise HTTPException(401)
     user = db.get(User, login.user_id)
+    if settings.ENTRA_ENABLED:
+        if not login.id.startswith(entra_prefix(login.user_id)):
+            raise HTTPException(401)
+    elif login.id.startswith("entra-"):
+        raise HTTPException(401)
     if not user or not user.is_active:
         raise HTTPException(401)
     return user, login
@@ -121,7 +136,7 @@ def require(user, roles=("admin",)):
 
 @router.post("/register", status_code=201)
 def register(data: Registration, db: DB):
-    if not settings.REGISTRATION_OPEN:
+    if settings.ENTRA_ENABLED or not settings.REGISTRATION_OPEN:
         raise HTTPException(
             403, "New registrations are closed. Contact your administrator."
         )
@@ -151,6 +166,8 @@ def register(data: Registration, db: DB):
 
 @router.post("/login")
 def login(data: Credentials, response: Response, db: DB):
+    if settings.ENTRA_ENABLED:
+        raise HTTPException(403, "Use Microsoft Entra ID")
     u = db.scalar(select(User).where(User.email == data.email.lower()))
     if (
         not verify_password(data.password, u.hashed_password if u else dummy)
