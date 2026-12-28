@@ -20,6 +20,8 @@ The isolated **Deployment centre** controls the rehearsal workload only. The Git
 
 ## Automate backups
 
+Choose **Refresh recovery status** to see the latest archive times, restore counts and the next approved backup window. If the archive store is unavailable, check the [recovery runbook](runbooks/incident-archives.md). The schedule can remain visible during an outage. Confirm that a new archive actually appeared.
+
 With a recovery database connected, open **Backup and recovery**. Choose daily or weekly and a UTC hour. Inspect all four dates before requesting approval. A different administrator must approve before the first start. This approval covers the then-current incident and timeline data at each of the four runs. It does not authorize restores.
 
 The worker checks every 30 seconds and revalidates both accounts. A missed one-hour start window, a revoked role or an unverified archive stops the schedule. Cancel remaining occurrences in **Operations**. Each occurrence has a stable archive ID. Existing archives are retained. Restores require independent approval and use separate recovery tables. Calendar reminders remain optional.

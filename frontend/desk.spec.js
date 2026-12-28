@@ -449,6 +449,7 @@ if (process.env.OPSHUB_TEST_RECOVERY === "1") {
 		}
 		await login("archive@example.org");
 		await click("Backup and recovery");
+		await expect(page.getByText("Isolated restores · 1")).toBeVisible();
 		await page.getByLabel("Backup frequency").selectOption("weekly");
 		await click("Request backup schedule");
 		await expect(page.getByText("pending", { exact: true })).toBeVisible();
@@ -457,6 +458,11 @@ if (process.env.OPSHUB_TEST_RECOVERY === "1") {
 		await click("Operations");
 		await click("Approve");
 		await expect(page.getByText("scheduled", { exact: true })).toBeVisible();
+		await click("Backup and recovery");
+		await expect(page.getByText(/Next backup window/)).toBeVisible();
+		await click("Refresh recovery status");
+		await expect(page.getByText(/0 of 4 verified/)).toBeVisible();
+		await click("Operations");
 		await click("Cancel request");
 		await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
 	});

@@ -1,0 +1,24 @@
+# Added only to projects with an explicit recovery credential file.
+services:
+  archive:
+    image: opshub-postgres:hardened
+    pull_policy: never
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: opshub_recovery
+      POSTGRES_USER: archive_owner
+      POSTGRES_PASSWORD: ${ARCHIVE_OWNER:?}
+    volumes:
+      - archive_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "archive_owner", "-d", "opshub_recovery"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  api:
+    environment:
+      RECOVERY_PASSWORD: ${RECOVERY_PASSWORD:?}
+volumes:
+  archive_data:

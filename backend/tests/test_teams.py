@@ -44,3 +44,22 @@ def test_team_session_audience(monkeypatch):
     monkeypatch.setattr(settings, "TEAM_ID", "blue")
     assert user.get("me").status_code == 401
     assert user.post("refresh").status_code == 401
+
+
+@pytest.mark.parametrize("binding", [[], [("blue",)], [("red",), ("blue",)]])
+def test_wrong_archive_fails_before_listing(monkeypatch, binding):
+    from unittest.mock import MagicMock
+
+    from pydantic import SecretStr
+
+    from app import recovery
+
+    monkeypatch.setattr(settings, "TEAM_ID", "red")
+    monkeypatch.setattr(settings, "RECOVERY_PASSWORD", SecretStr("fixture"))
+    connect = MagicMock()
+    conn = connect.return_value.__enter__.return_value
+    conn.execute.return_value.fetchall.return_value = binding
+    monkeypatch.setattr(recovery.psycopg, "connect", connect)
+    with pytest.raises(ValueError, match="Team archive mismatch"):
+        recovery.recent()
+    conn.execute.assert_called_once_with("SELECT team FROM recovery.workspace")

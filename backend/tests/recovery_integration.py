@@ -61,6 +61,7 @@ def test_restore():
     assert decide(admin, request).status_code == 200
     assert work_once()
     assert operator.get("operations").json()[0]["state"] == "succeeded"
+    assert operator.get(path).json()["archives"][0]["restores"] == 1
     assert "private incident" not in operator.get("operations").text
     with SessionLocal.begin() as db:
         assert db.scalar(select(func.count()).select_from(Incident)) == 1
@@ -113,6 +114,10 @@ def test_automatic_backup_policy():
     run_schedule(start)
     run_schedule(start)
     assert len(recovery.recent()) == before + 1
+    status = operator.get("operations/recovery").json()["schedule"]
+    assert status["completed"] == 1 and status["next"] == job["payload"]["slots_utc"][1]
     assert decide(operator, cmd, "cancel").status_code == 200
     run_schedule(start + timedelta(days=1))
     assert len(recovery.recent()) == before + 1
+    status = operator.get("operations/recovery").json()["schedule"]
+    assert status["state"] == "cancelled" and status["next"] is None
