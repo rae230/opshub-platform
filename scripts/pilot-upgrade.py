@@ -1,9 +1,13 @@
 """Rehearse application replacement on a fresh, shared-schema test database."""
 
+import argparse
+import re
 import secrets
 import subprocess
+from pathlib import Path
 
 import httpx
+import yaml
 from teams import Workspace, database_image, new_team
 
 BASE = "bb80e95a9f0ceb9a7a44568301f86e071f5c89ea"
@@ -13,10 +17,36 @@ def command(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
-def prepare_images(project):
+class PublishedWorkspace(Workspace):
+    """Use registry images for every application step, including bootstrap."""
+
+    def pull_pair(self, values, tag):
+        images = yaml.safe_load(values)["images"]
+        for service in ("api", "web"):
+            ref = images[service]
+            if not re.fullmatch(
+                rf"ghcr.io/rae230/opshub-{service}@sha256:[0-9a-f]{{64}}", ref
+            ):
+                raise ValueError("Expected a pinned OpsHub image")
+            command("docker", "pull", "-q", ref)
+            command("docker", "tag", ref, f"{self.project}-{service}:{tag}")
+
+    def build_services(self):
+        self.pull_pair(Path("deploy/pilot/v4.yaml").read_text(), "latest")
+
+
+def prepare_images(workspace):
+    project = workspace.project
+    if isinstance(workspace, PublishedWorkspace):
+        baseline = command(
+            "git", "show", BASE + ":deploy/chart/values.yaml", capture_output=True
+        )
+        workspace.pull_pair(baseline.stdout, "stable")
     for service, folder in (("api", "backend"), ("web", "frontend")):
         image = f"{project}-{service}"
         command("docker", "tag", image, image + ":candidate")
+        if isinstance(workspace, PublishedWorkspace):
+            continue
         archive = command("git", "archive", BASE + ":" + folder, capture_output=True)
         command(
             "docker", "build", "-q", "-t", image + ":stable", "-", input=archive.stdout
@@ -44,15 +74,23 @@ def main():
     if not __debug__:
         raise SystemExit("Run without Python optimization")
     command("git", "diff", "--exit-code", "--quiet", BASE, "--", "backend/alembic")
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--published",
+        action="store_true",
+        help="Use pinned GHCR images for both versions",
+    )
+    args = parser.parse_args()
     database_image()
     team = new_team(
         "upgrade" + secrets.token_hex(4), 216, "example/pilot", "example.org"
     )
-    workspace = Workspace(team, [team], test=True)
+    factory = PublishedWorkspace if args.published else Workspace
+    workspace = factory(team, [team], test=True)
     password = secrets.token_hex(24)
     try:
         workspace.initialize(password)
-        prepare_images(workspace.project)
+        prepare_images(workspace)
         events = ["created"]
         path = None
         for step, version in enumerate(

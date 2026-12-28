@@ -54,4 +54,6 @@ This exercise covers application compatibility with the current team configurati
 
 ## Release decision
 
+See the [V4 pilot package](pilot-package.md) for the pinned registry rehearsal and local Helm archive.
+
 Before a V4 release, identify an exact revision, run required checks, validate packaged images and a clean installation, rehearse upgrades and rollback, and review known limitations. A pilot release must identify which integrations were simulated. Production use needs a separate decision by the company.

@@ -1,0 +1,5 @@
+# Optional overlay for the pair published by Verify run 52340317205.
+releaseLabel: ghcr-1355fda
+images:
+  api: ghcr.io/rae230/opshub-api@sha256:b4428f5e17722bf128d19b4fdfef174df6dd73105fb5d1e6ba03d76b73786e8d
+  web: ghcr.io/rae230/opshub-web@sha256:92a05a7e114999adb096d223b11f15dda5b8b4daf27b73f3d02436265349337b
