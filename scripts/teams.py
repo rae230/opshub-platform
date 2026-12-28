@@ -33,6 +33,13 @@ def new_team(name, address, repository, domain):
     }
 
 
+def recovery_credentials():
+    return {
+        "ARCHIVE_OWNER": secrets.token_hex(32),
+        "RECOVERY_PASSWORD": secrets.token_hex(32),
+    }
+
+
 def origin(team):
     return f"http://{team['TEAM_IP']}:8080"
 
@@ -73,18 +80,42 @@ class Workspace:
             + team["PROJECT_SUFFIX"]
         )
 
-    def compose(self, *args, extra=None):
+    def compose(self, *args, extra=None, stdin=None):
         cmd = ["docker", "compose", "--env-file", "/dev/null", "-p", self.project]
-        for path in ["docker-compose.yml", "stack.yaml", "team.yaml"] + (
-            ["team-test.yaml"] if self.test else []
-        ):
+        files = ["docker-compose.yml", "stack.yaml", "team.yaml"]
+        if self.test:
+            files.append("team-test.yaml")
+        if "RECOVERY_PASSWORD" in self.env:
+            files.append("team-recovery.yaml")
+            if self.test:
+                files.append("team-recovery-test.yaml")
+        for path in files:
             cmd.extend(["-f", path])
         subprocess.run(
             [*cmd, *args],
             env={**self.env, **(extra or {})},
             cwd=ROOT / "backend",
+            stdin=stdin,
             check=True,
         )
+
+    def enable_recovery(self):
+        self.compose("build", "api", "web")
+        self.compose("up", "-d", "--wait", "archive")
+        with (ROOT / "database/recovery.sql").open() as schema:
+            self.compose(
+                "run",
+                "--rm",
+                "--no-deps",
+                "-T",
+                "-e",
+                "ARCHIVE_OWNER",
+                "api",
+                "python",
+                "-m",
+                "app.team_archive",
+                stdin=schema,
+            )
 
     def initialize(self, password=None):
         self.compose("build", "api", "web")
@@ -140,7 +171,7 @@ def main():
     add.add_argument("address", type=int)
     add.add_argument("repository")
     add.add_argument("domain")
-    for action in ("init", "start", "stop"):
+    for action in ("init", "start", "stop", "recovery"):
         sub.add_parser(action).add_argument("name")
     args = parser.parse_args()
     os.umask(0o077)
@@ -170,7 +201,15 @@ def main():
         return
     for team in teams:
         if team["TEAM_ID"] == args.name:
+            credentials = STORE / (team["TEAM_ID"] + ".recovery")
+            if args.action == "recovery" and not credentials.exists():
+                with credentials.open("x") as out:
+                    json.dump(recovery_credentials(), out)
+            if credentials.exists():
+                team.update(json.loads(credentials.read_text()))
             workspace = Workspace(team, teams)
+            if args.action == "recovery":
+                workspace.enable_recovery()
             if args.action == "stop":
                 workspace.compose("stop")
                 return

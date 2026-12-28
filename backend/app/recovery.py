@@ -28,11 +28,13 @@ SELECT jsonb_build_object(
 @contextmanager
 def archive_db():
     password = settings.RECOVERY_PASSWORD
-    if not password or settings.POSTGRES_DB == "opshub_recovery":
+    if not password or (
+        not settings.TEAM_ID and settings.POSTGRES_DB == "opshub_recovery"
+    ):
         raise ValueError("Recovery is not configured")
     try:
         with psycopg.connect(
-            host="127.0.0.1",
+            host="archive" if settings.TEAM_ID else "127.0.0.1",
             port=settings.RECOVERY_PORT,
             dbname="opshub_recovery",
             user="opshub_archiver",
@@ -40,6 +42,10 @@ def archive_db():
             connect_timeout=3,
             options="-c timezone=UTC -c statement_timeout=10000 -c search_path=pg_catalog",
         ) as conn:
+            if settings.TEAM_ID and conn.execute(
+                "SELECT team FROM recovery.workspace"
+            ).fetchall() != [(settings.TEAM_ID,)]:
+                raise ValueError("Team archive mismatch")
             yield conn
     except psycopg.Error:
         raise ValueError("Recovery database unavailable") from None
@@ -61,9 +67,17 @@ def capture(db):
 def recent():
     with archive_db() as conn:
         rows = conn.execute("""SELECT id,captured,jsonb_array_length(document->'incidents'),
-            jsonb_array_length(document->'events') FROM recovery.archives ORDER BY captured DESC LIMIT 25""")
+            jsonb_array_length(document->'events'),
+            (SELECT count(*) FROM recovery.restores r WHERE r.archive=a.id)
+            FROM recovery.archives a ORDER BY captured DESC LIMIT 25""")
         return [
-            {"id": row[0], "captured": row[1], "incidents": row[2], "events": row[3]}
+            {
+                "id": row[0],
+                "captured": row[1],
+                "incidents": row[2],
+                "events": row[3],
+                "restores": row[4],
+            }
             for row in rows
         ]
 

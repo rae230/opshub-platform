@@ -1,10 +1,12 @@
 import os
 import secrets
 import subprocess
+import time
 from contextlib import ExitStack
+from uuid import uuid4
 
 import httpx
-from teams import ROOT, Workspace, database_image, new_team
+from teams import ROOT, Workspace, database_image, new_team, recovery_credentials
 
 
 def main():
@@ -20,6 +22,8 @@ def main():
         for workspace, password in zip((red, blue), passwords, strict=True):
             stack.callback(workspace.compose, "down")
             workspace.initialize(password)
+            workspace.env.update(recovery_credentials())
+            workspace.enable_recovery()
             workspace.compose("up", "--wait", "-d")
 
         def client(workspace):
@@ -55,6 +59,69 @@ def main():
         for c, label in ((a, "red"), (b, "blue")):
             assert [row["title"] for row in c.get("incidents").json()] == [label]
             assert c.get("incidents/1").json()["incident"]["title"] == label
+        operator = client(red)
+        credentials = {
+            "email": "operator@example.org",
+            "password": secrets.token_hex(24),
+        }
+        uid = operator.post(
+            "register", json={**credentials, "full_name": "Operator"}
+        ).json()["id"]
+        assert (
+            a.patch(
+                f"users/{uid}", json={"is_active": True, "role": "operator"}
+            ).status_code
+            == 200
+        )
+        assert operator.post("login", json=credentials).status_code == 200
+        path = "operations/recovery"
+        archive = None
+        for action in ("backup", "restore"):
+            preview = operator.get(
+                path + "/preview", params={"archive": archive} if archive else {}
+            ).json()
+            assert preview["action"] == action
+            key = str(uuid4())
+            assert (
+                operator.post(
+                    path,
+                    json={
+                        "archive": archive,
+                        "confirmed": True,
+                        "key": key,
+                        "fingerprint": preview["fingerprint"],
+                    },
+                ).status_code
+                == 200
+            )
+            assert (
+                a.post(
+                    f"operations/{key}/decision",
+                    json={"action": "approve", "confirmed": True},
+                ).status_code
+                == 200
+            )
+            for _ in range(60):
+                state = operator.get("operations").json()[0]["state"]
+                if state not in ("queued", "running"):
+                    break
+                time.sleep(0.25)
+            assert state == "succeeded"
+            if not archive:
+                archive = key
+        assert a.get(path).json()["archives"][0]["restores"] == 1
+        assert b.get(path).json()["archives"] == []
+        assert b.get(path + "/preview", params={"archive": archive}).status_code == 424
+        red.enable_recovery()  # A provisioning retry must retain existing archives.
+        red.compose("pause", "archive")
+        try:
+            assert a.get(path, timeout=10).json()["reason"]
+            assert a.get("incidents/1").json()["incident"]["title"] == "red"
+            assert b.get(path).json()["reason"] is None
+        finally:
+            red.compose("unpause", "archive")
+        assert a.get(path).json()["archives"][0]["id"] == archive
+        print("Team recovery and archive outage checks passed", flush=True)
         foreign = client(blue)
         for cookie in a.cookies.jar:
             foreign.cookies.set(cookie.name, cookie.value)

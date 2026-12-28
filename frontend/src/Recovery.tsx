@@ -1,8 +1,17 @@
 import { BackupReminder } from "./Builders";
 import { useEffect, useState } from "react";
 type Counts = { incidents: number; events: number };
-type Archive = Counts & { id: string; captured: string };
-type Status = { archives: Archive[]; reason: string | null };
+type Archive = Counts & { id: string; captured: string; restores: number };
+type Status = {
+	schedule?: {
+		state: string;
+		completed: number;
+		total: number;
+		next: string | null;
+	} | null;
+	archives: Archive[];
+	reason: string | null;
+};
 type Preview = Counts & {
 	action: "backup" | "restore";
 	fingerprint: string;
@@ -83,6 +92,51 @@ export function Recovery({ api }: Props) {
 			{error && <p role="alert">{error}</p>}
 			{!status && !error && <progress aria-label="Checking archive store" />}
 			{status?.reason && <p role="alert">{status.reason}</p>}
+			<section className="card">
+				<h2>Automatic backups</h2>
+				{status && !status.schedule && <p>No approved schedule on record.</p>}
+				{status?.schedule && (
+					<>
+						<p>
+							Schedule · {status.schedule.state} · {status.schedule.completed}{" "}
+							of {status.schedule.total} verified
+						</p>
+						{status.schedule.next ? (
+							<p>
+								Next backup window ·{" "}
+								{new Date(status.schedule.next).toUTCString()}
+							</p>
+						) : (
+							<p>
+								No further backups scheduled. Review Operations before
+								requesting a new schedule.
+							</p>
+						)}
+					</>
+				)}
+				<button
+					type="button"
+					className="quiet"
+					disabled={busy || (!status && !error)}
+					onClick={async () => {
+						lock(true);
+						preview(undefined);
+						fail("");
+						try {
+							show(await api<Status>(path));
+						} catch (e) {
+							show(undefined);
+							fail(
+								e instanceof Error ? e.message : "Could not refresh recovery",
+							);
+						} finally {
+							lock(false);
+						}
+					}}
+				>
+					Refresh recovery status
+				</button>
+			</section>
 			<button
 				type="button"
 				disabled={!status || !!status.reason || busy}
@@ -123,6 +177,7 @@ export function Recovery({ api }: Props) {
 					<p>
 						<code>{item.id}</code>
 					</p>
+					<p>Isolated restores · {item.restores}</p>
 					<button
 						type="button"
 						disabled={busy}
@@ -132,7 +187,9 @@ export function Recovery({ api }: Props) {
 					</button>
 				</article>
 			))}
-			{status && !status.reason && <Schedule api={api} />}
+			{status && !status.reason && status.schedule?.state !== "scheduled" && (
+				<Schedule api={api} />
+			)}
 			<BackupReminder />
 		</>
 	);

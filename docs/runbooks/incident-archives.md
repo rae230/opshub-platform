@@ -1,6 +1,8 @@
 # Reviewed incident archives
 
-Use a trusted local source API and a separate PostgreSQL 17 database named opshub_recovery on loopback. This optional integration is disabled by default. Choose a dedicated cluster with independently protected storage for meaningful fault isolation. Enable encrypted storage and restrict operator access to the database. The archive contains incident text, identifiers and comments.
+For a [team deployment](../team-workspaces.md#enable-a-teams-recovery-service), use the team provisioning command instead of the manual setup below.
+
+For the standalone desk, use a trusted local source API and a separate PostgreSQL 17 database named opshub_recovery on loopback. This optional integration is disabled by default. Choose a dedicated cluster with independently protected storage for meaningful fault isolation. Enable encrypted storage and restrict operator access to the database. The archive contains incident text, identifiers and comments.
 
 ## Provision once
 
@@ -15,6 +17,12 @@ CREATE ROLE opshub_archiver LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
 ```
 
 Run psql from the repository root for the relative path. The owner creates an isolated schema. The login receives schema usage and SELECT and INSERT only. Provide RECOVERY_PORT and the secret RECOVERY_PASSWORD to the backend through its private environment. Keep local environment files mode 600. Run one OpsHub installation per recovery database. Never configure a shared archive across unrelated workspaces.
+
+## Check recovery status
+
+Open **Backup and recovery** and choose **Refresh recovery status**. Check the latest archive timestamp, the isolated restore count for each archive and the next scheduled window in UTC. The counter records committed restore copies. Use **Operations** for the approval and execution history. A scheduled window is not evidence of a completed backup.
+
+If the archive is unreachable, leave the source running and check the recovery service, network, credentials and team binding. Refresh after recovery. A failed or missed schedule needs a new request and independent approval. Check the latest archive before repeating a request.
 
 ## Procedure
 

@@ -228,6 +228,12 @@ def schedule(data: ArchiveSchedule, actor: Actor, db: DB):
     )
 
 
+def completed_slots(job: Operation) -> int:
+    return sum(
+        1 for event in job.history if event["message"].startswith("Archive slot ")
+    )
+
+
 def run_schedule(now: datetime):
     with SessionLocal.begin() as db:
         job = db.scalar(
@@ -241,9 +247,7 @@ def run_schedule(now: datetime):
         if not job:
             return
         slots = [datetime.fromisoformat(t) for t in job.payload["slots_utc"]]
-        completed = sum(
-            1 for event in job.history if event["message"].startswith("Archive slot ")
-        )
+        completed = completed_slots(job)
         if completed >= len(slots) or now < slots[completed]:
             return
         people = {
@@ -307,13 +311,42 @@ class RecoveryRequest(Command):
 
 
 @router.get("/recovery")
-def recovery_status(actor: Actor):
+def recovery_status(actor: Actor, db: DB):
     require(actor, writers)
+    job = db.scalar(
+        select(Operation)
+        .where(
+            Operation.target == "backup/schedule",
+            Operation.state.in_(
+                ["scheduled", "blocked", "failed", "cancelled", "succeeded"]
+            ),
+        )
+        .order_by((Operation.state == "scheduled").desc(), Operation.updated_at.desc())
+        .limit(1)
+    )
+    schedule_info = None
+    if job:
+        completed = completed_slots(job)
+        slots = job.payload["slots_utc"]
+        schedule_info = {
+            "state": job.state,
+            "completed": completed,
+            "total": len(slots),
+            "next": slots[completed]
+            if job.state == "scheduled" and completed < len(slots)
+            else None,
+        }
+    db.close()
     try:
-        return {"archives": recovery.recent(), "reason": None}
+        return {
+            "archives": recovery.recent(),
+            "reason": None,
+            "schedule": schedule_info,
+        }
     except ValueError:
         return {
             "archives": [],
+            "schedule": schedule_info,
             "reason": "The separate recovery database is disabled or unreachable. Check its role, schema and local connection.",
         }
 

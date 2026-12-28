@@ -360,3 +360,13 @@ Confirmed PR #19 merged at 4c8507b and main workflow 52271704371 succeeded. This
 - Chromium passed 11 cases with OPSHUB_TEST_RECOVERY=1 and one separate company policy case. A separate team switch case passed against two real Compose projects.
 - Ran scripts/team-test.py twice on separate disposable PostgreSQL instances using tmpfs. Two administrators had identical emails and different passwords. Both created incident 1 with different titles. Each list and detail returned its own title. The second API rejected the first password, foreign session reads, refresh and session deletion. Switching from red to blue in Chromium required authentication. Both temporary projects stopped and were removed.
 - Ran the add command with a temporary home. Two valid entries succeeded with private file permissions. Duplicate addresses, malformed team names and a URL in place of a repository were rejected. The two-stack test used synthetic bootstrap input. Interactive production onboarding, host isolation, cross-team recovery and live Entra sign-in remain unverified.
+
+## 2026-12-28 · Team recovery and outage drill
+
+PR #20 merged at 1470d5a and hosted main workflow 52273566927 succeeded. No migration changes.
+
+- Isolated PostgreSQL passed 60 backend tests at 75% coverage, including rejection of missing, wrong and ambiguous team bindings. Ruff formatting, lint and security checks, mypy, frontend lint and build passed.
+- scripts/check-recovery.sh passed two integration cases covering snapshot consistency, readback, slot reconciliation and cancellation. OPSHUB_TEST_RECOVERY=1 passed 11 Chromium cases including restore counts, next window and refresh.
+- scripts/team-test.py passed against two disposable Compose projects with separate source and archive PostgreSQL containers. The red team requested a backup and an isolated restore with a separate approver. The blue team could neither list that archive nor preview it by ID. Retrying setup retained the archive.
+- Stopping an initial tmpfs archive container discarded the test fixture. The revised availability drill paused that service. The red API reported archive unavailability while retaining incident access. The blue archive remained accessible. Resuming restored access to the same archive ID. Chromium passed the team switch check. Temporary projects were removed.
+- This measured a service interruption on one host. It did not test recovery from disk or host loss, off-host replication, persistent-volume restart or a live production cutover.

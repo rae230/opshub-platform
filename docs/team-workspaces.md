@@ -37,3 +37,17 @@ backend/.venv/bin/python scripts/team-test.py
 ```
 
 The test uses two temporary Compose projects with PostgreSQL on tmpfs. Both use the same administrator email and create incident 1. The test compares records, checks that the other team's password and sessions fail and exercises the workspace menu in Chromium. It removes its temporary containers without deleting persistent volumes.
+
+## Enable a team's recovery service
+
+After initializing a team, a deployment administrator can add a private PostgreSQL archive service. From the checkout root run the following once per team during a maintenance window. This builds and starts the current API and web images.
+
+```bash
+backend/.venv/bin/python scripts/teams.py recovery support
+```
+
+The service uses its own credentials and persistent volume. PostgreSQL has no published port. Protect the team's private .recovery file alongside its deployment configuration. The API checks the team binding before reading or writing the archive. A retry with the same credentials preserves existing archives. Do not remove or regenerate these files to fix a connection failure.
+
+Open **Backup and recovery**. Request a backup, have another administrator approve it, then request a restore and obtain independent approval again. Refresh the page and check the isolated restore count. Use the [archive runbook](runbooks/incident-archives.md) for schedules and limits.
+
+The team service shares the Docker host with the source. Loss of that host can affect both copies. Arrange independent encrypted off-host protection and test full recovery before trusting the deployment with company data.
