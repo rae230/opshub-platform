@@ -1,4 +1,5 @@
 # Source from backend in a dedicated shell
+export POSTGRES_ALTERNATE_HOST="" POSTGRES_ALTERNATE_PORT=5432
 export TEAM_ROUTER=false
 export SHARE_TEAM="" SHARE_ROOT=""
 export TEAM_ID="" TEAM_DIRECTORY="{}"

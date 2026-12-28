@@ -9,6 +9,7 @@ type Gate = {
 	state: string;
 };
 type Stats = {
+	endpoint?: "preferred" | "alternate" | "unknown";
 	bytes: number;
 	recovering: boolean;
 	read_only: boolean;
@@ -120,6 +121,22 @@ export function Assurance({ api, database }: Props) {
 							</div>
 						</div>
 						<section className="card">
+							{result.endpoint && (
+								<>
+									<small>Database routing</small>
+									<p role="status">
+										{result.endpoint === "alternate"
+											? "Connected to the alternate endpoint"
+											: result.endpoint === "preferred"
+												? "Connected to the preferred endpoint"
+												: "Endpoint unavailable"}
+									</p>
+									<p>
+										This reports the current connection. Check replication
+										health separately before maintenance.
+									</p>
+								</>
+							)}
 							<h2>{result.recovering ? "In recovery" : "Outside recovery"}</h2>
 							<p>
 								{result.read_only

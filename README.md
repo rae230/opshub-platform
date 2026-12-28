@@ -26,6 +26,7 @@ The platform runs on Docker Compose and in two namespaces on a single-node kind 
 | What happens under load? | A bounded workload increased API replicas from one to three. | [Kubernetes lab](docs/kubernetes.md) · [Validation report](docs/validation-report.md) |
 | How does the team detect an outage? | A dedicated drill endpoint triggered and resolved an Alertmanager alert. | [Runbook](docs/runbooks/incidents.md) |
 | Can the team recover data? | An isolated restore recovered a synthetic incident and the schema revision. | [Recovery test](scripts/restore-test.sh) |
+| Can the API follow a promoted standby? | A disposable two-server drill checks session continuity, history and new writes. | [Database failover](docs/runbooks/database-failover.md) |
 
 ## From pull request to running pods
 

@@ -147,6 +147,19 @@ class Settings(BaseSettings):
     )
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
+    POSTGRES_ALTERNATE_HOST: str = Field("", pattern=r"^[a-zA-Z0-9_.:-]*$")
+    POSTGRES_ALTERNATE_PORT: int = Field(5432, ge=1, le=65535)
+
+    @model_validator(mode="after")
+    def validate_endpoints(self):
+        if self.POSTGRES_ALTERNATE_HOST and (
+            "," in self.POSTGRES_HOST
+            or (self.POSTGRES_HOST.lower(), self.POSTGRES_PORT)
+            == (self.POSTGRES_ALTERNATE_HOST.lower(), self.POSTGRES_ALTERNATE_PORT)
+        ):
+            raise ValueError("Use two distinct PostgreSQL endpoints")
+        return self
+
     POSTGRES_PORT: int = Field(5432, ge=1, le=65535)
 
     model_config = SettingsConfigDict(

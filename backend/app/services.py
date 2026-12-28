@@ -67,4 +67,20 @@ def database(actor: Actor, db: DB):
         .mappings()
         .one()
     )
-    return dict(row)
+    result = dict(row)
+    if settings.POSTGRES_ALTERNATE_HOST:
+        driver = db.connection().connection.driver_connection
+        if driver is None:
+            return {**result, "endpoint": "unknown"}
+        info = driver.info
+        endpoint = (info.host.lower(), int(info.port))
+        if endpoint == (
+            settings.POSTGRES_ALTERNATE_HOST.lower(),
+            settings.POSTGRES_ALTERNATE_PORT,
+        ):
+            result["endpoint"] = "alternate"
+        elif endpoint == (settings.POSTGRES_HOST.lower(), settings.POSTGRES_PORT):
+            result["endpoint"] = "preferred"
+        else:
+            result["endpoint"] = "unknown"
+    return result

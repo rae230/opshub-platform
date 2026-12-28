@@ -661,3 +661,31 @@ if (process.env.FAILOVER_TEST === "1") {
 		await expect(page.getByText(/Running on one replica/)).toBeVisible();
 	});
 }
+
+if (process.env.OPSHUB_TEST_SERVER === "1") {
+	test("Database manager refreshes the endpoint label from simulated routing status", async ({
+		page,
+	}) => {
+		let endpoint = "preferred";
+		await page.route("**/api/v1/database", async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				json: { ...(await response.json()), endpoint },
+			});
+		});
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByRole("button", { name: "Database manager" }).click();
+		await expect(
+			page.getByText("Connected to the preferred endpoint"),
+		).toBeVisible();
+		endpoint = "alternate";
+		await page.getByRole("button", { name: "Refresh", exact: true }).click();
+		await expect(
+			page.getByText("Connected to the alternate endpoint"),
+		).toBeVisible();
+	});
+}
