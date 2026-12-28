@@ -444,3 +444,13 @@ Every stage checked the web policy and signed in and out. This was a local sourc
 The [published rehearsal](pilot-package.md) passed all five stages and teardown with the registry pair and V3.4.0 pinned images. Login, web policy, incident identity and ordered comments survived the application switches on one disposable database. Ruff checks passed. No persistent data was used.
 
 The local 4.0.0-rc.1 chart passed Helm lint and development and staging renders with both candidate references. The archive (SHA-256 715b6c6be8be2c9f99feade3f8de0c63e1acadce6e4943d43cbfcd32e47e2642) and accompanying staging values passed checksum verification. Existing environment checks passed. Deployment testing used Compose. No cluster upgrade, release tag or live corporate integration was performed.
+
+## V4 single-node Kubernetes rehearsal
+
+On 1795f9b, generated a fresh local 4.0.0-rc.1 package and verified its checksums. Two independent kind v0.33.0 clusters (Kubernetes v1.37.0) completed the [pilot procedure](pilot-package.md#exercise-the-package-on-local-kubernetes). Both used a new 1 GiB local PostgreSQL claim and the migration job with V3.4 API image and runtime grants.
+
+- Helm installed V3.4 from bb80e95, upgraded to the candidate with images from 1355fda, rolled back to revision 1 and upgraded again. The API and web deployments matched the expected digest references after all four rollouts.
+- The second run also replaced the PostgreSQL pod after the first upgrade. The pod UID changed, the claim UID stayed fixed and the original incident remained accessible.
+- Chromium ran same-origin requests through the web service on each revision. Each run checked sign-in, incident creation, three ordered comments across subsequent revisions and HTTP 401 after logout. Both temporary clusters were removed. Ruff, formatting and Node syntax checks passed.
+
+The test used a loopback port forward and synthetic credentials. It did not exercise ingress TLS, external identity, cross-node storage, backup restore or production availability.
