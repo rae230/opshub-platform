@@ -393,3 +393,12 @@ Verified PR #23 at b680b25 and successful main workflow 52285914184. No database
 - Chromium passed 12 cases with OPSHUB_TEST_RECOVERY=1. The transfer UI used simulated responses to check preview, cancellation, retrieval and submission. The three standalone share adapter tests also passed.
 - Docker Compose config --quiet passed for the optional team share overlay with and without team incident recovery. Built the optional image and exercised the adapter with GnuPG 2.5.22 inside an unprivileged container with networking disabled, a read-only root and a temporary directory labeled as SMB in the test. Retrieved bytes matched the input.
 - No real NFS or SMB destination was mounted. The GUI transfers an administrator-staged dump. Automatic full database export, live share access, server permissions and second-host recovery remain unverified.
+
+## 2026-12-28 · Team API failover
+
+Verified owner merge of PR #24 at 5d6d379 and successful main run 52294370001. The new overlay is opt-in. No schema or deployed cluster changes.
+
+- Ruff format, lint, security lint, mypy, 68 tests on isolated PostgreSQL, frontend lint and build passed. Tests distinguish a zero ready count from an invalid or unavailable response. Compose validated all four team variants with the router and optional recovery and share features.
+- Trivy initially reported three high findings in the base router image. Rebuilt the pinned image with updated Alpine packages. Trivy reported zero high or critical findings in the rebuilt image and router Dockerfile. HAProxy configuration validation passed.
+- Ran scripts/api-failover.py twice against disposable Compose projects. On the patched build the count went from two to one after 3.7 and 3.6 seconds when each API was paused separately. After unpause, two ready instances were observed after 1.4 and 1.6 seconds. Chromium signed in and verified the one-replica warning. The original API session made 10 successful identity reads and one distinct incident write after each failover. Both incident titles were present after recovery.
+- Timings include polling and are local observations. Requests during detection can time out. No guarantee of uninterrupted writes, peak capacity, database failover or host recovery was tested. The test removed its temporary containers and network.

@@ -1,4 +1,5 @@
 # Source from backend in a dedicated shell
+export TEAM_ROUTER=false
 export SHARE_TEAM="" SHARE_ROOT=""
 export TEAM_ID="" TEAM_DIRECTORY="{}"
 export ENTRA_ENABLED=false

@@ -28,3 +28,7 @@ V3.4 acceptance covers the [recorded lab checks](validation-report.md). The plat
 The [company workspace pilot](company-setup.md) adds a configurable repository, role restrictions and registration controls. Private reads still require acceptance against an approved company repository. The company profile applies to the whole installation. Separate teams still need separate deployments and databases for isolation.
 
 The [team workspace pilot](team-workspaces.md) automates separate local deployments and gives users a workspace menu. Only destination names and origins are listed. Validate host isolation, each team's identity assignments and independent recovery before using real company records. The [Entra pilot](entra.md) still needs live Conditional Access verification.
+
+## Availability boundary
+
+The optional [two-replica team deployment](team-workspaces.md#optional-api-failover) can route around an unresponsive API on one host. Before company rollout, test independent web and routing instances, database promotion with write fencing, recovery on a second host, failure during queued work and a sustained workload against agreed service objectives. Keep an external monitor for outages that prevent the GUI from loading.

@@ -1,17 +1,33 @@
 """Read-only diagnostics scoped to the authenticated request's worker."""
 
+import httpx
 from fastapi import APIRouter
 from sqlalchemy import text
 
 from app.auth import DB, Actor, require
+from app.core.config import settings
 from app.telemetry import duration
 
 router = APIRouter(prefix="/api/v1")
 
 
+def ready_replicas():
+    try:
+        with httpx.Client(trust_env=False, timeout=1, follow_redirects=False) as client:
+            result = (
+                client.get("http://router:8404/ready-count")
+                .raise_for_status()
+                .text.strip()
+            )
+        return int(result) if result in {"0", "1", "2"} else None
+    except httpx.HTTPError:
+        return None
+
+
 @router.get("/services")
 def services(actor: Actor, db: DB):
     major = db.scalar(text("SELECT current_setting('server_version_num')::int / 10000"))
+    db.close()
     requests = errors = 0
     seconds = 0.0
     for metric in duration.collect():
@@ -25,6 +41,7 @@ def services(actor: Actor, db: DB):
             elif sample.name == "opshub_http_seconds_sum":
                 seconds += sample.value
     return {
+        **({"ready_replicas": ready_replicas()} if settings.TEAM_ROUTER else {}),
         "postgres_major": major,
         "requests": requests,
         "server_errors": errors,
