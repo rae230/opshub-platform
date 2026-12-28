@@ -436,3 +436,11 @@ Ran `backend/.venv/bin/python scripts/pilot-upgrade.py` against candidate applic
 5. The candidate returned the original title, creation event and all three comments after a final write.
 
 Every stage checked the web policy and signed in and out. This was a local source build using current runtime grants, unchanged Alembic history and one continuous tmpfs PostgreSQL instance. It did not test a database downgrade, published artifacts, historical grants or durable restore. See the [rehearsal instructions](company-readiness.md#rehearse-application-rollback).
+
+## Published V4 candidate and local Helm package
+
+[Main run 52340317205](https://github.com/rae230/opshub-platform/actions/runs/52340317205) passed verification, infrastructure and publication for 1355fda36c171a04b0a5913f4356223d77439373. The downloaded images.tar passed the supplied checksum (SHA-256 acf07a2e51ac6b1664311cb2eb27c5f5612837a2be3ea2d655eda9062eadefad). Both GHCR manifest digests matched the publish output. Both registry configuration digests matched the corresponding image configurations in the archive.
+
+The [published rehearsal](pilot-package.md) passed all five stages and teardown with the registry pair and V3.4.0 pinned images. Login, web policy, incident identity and ordered comments survived the application switches on one disposable database. Ruff checks passed. No persistent data was used.
+
+The local 4.0.0-rc.1 chart passed Helm lint and development and staging renders with both candidate references. The archive (SHA-256 715b6c6be8be2c9f99feade3f8de0c63e1acadce6e4943d43cbfcd32e47e2642) and accompanying staging values passed checksum verification. Existing environment checks passed. Deployment testing used Compose. No cluster upgrade, release tag or live corporate integration was performed.
