@@ -17,3 +17,9 @@ Runtime images use pinned base digests. Alpine upgrades resolve current distribu
 - The CI publish job is isolated from PR code, receives only package write permission and loads the archive from its own workflow run. Digest checks help detect corruption. A compromised trusted runner could still modify both archive and checksum. Protect main and review workflow changes before enabling publication.
 - A local PostgreSQL image scan found high and critical issues in Alpine packages and gosu. The hardened overlay updates Alpine packages, starts as UID 70 and omits gosu. CI and disposable tests use this overlay. Staging and both development database images were upgraded after recovery rehearsals. Recheck running image IDs and schedule a maintenance window with verified backups before future changes.
 - This review covers the application and its deployment path. It does not certify third-party cluster controllers, OS security, external identity, multi-tenant isolation or incident log integrity.
+
+## V4 browser boundaries
+
+Serve the web interface and API from the same origin. Writes require the application header. When the browser supplies Sec-Fetch-Site, the API also requires same-origin. Requests from clients that omit this browser signal still need the application header and the endpoint's normal authentication and authorization. The signal is not an identity check.
+
+The packaged Nginx web service limits forms and resource sharing to the same origin, disables embedded objects, suppresses referrer information and denies camera, microphone and geolocation use. Check these policies at the deployed edge because another proxy can change headers. Local Vite development does not use this Nginx configuration.
