@@ -384,3 +384,12 @@ Confirmed owner merge of PR #22 at b8a6ffb. Ran scripts/restore-test.sh with Gnu
 scripts/check-portable-dump.sh passed round-trip, output permissions, wrong key, existing file, key permissions and temporary output cleanup checks. No production records, remote storage transfer, independent key custody or off-host recovery were tested.
 
 The mounted-share adapter passed three local tests via scripts/test_share_backup.py. A real local directory was rejected as unmounted. Fixtures substituted nfs4 and cifs filesystem labels while exercising actual GnuPG and file operations. They checked retrieval, wrong team prefix, plaintext destination rejection and incomplete file rejection. No NFS or SMB mount was available. Server identity, ACLs, network interruption and recovery from another host remain open.
+
+## 2026-12-28 · GUI network share transfers
+
+Verified PR #23 at b680b25 and successful main workflow 52285914184. No database migration changes.
+
+- Backend Ruff, security lint, mypy, 61 tests with 75% coverage on isolated PostgreSQL, frontend lint and build passed. A synthetic transfer test exercised viewer denial, invalid input, missing mount, stale approval, independent review, receipt creation and retrieval. It substituted the filesystem label for the positive cases.
+- Chromium passed 12 cases with OPSHUB_TEST_RECOVERY=1. The transfer UI used simulated responses to check preview, cancellation, retrieval and submission. The three standalone share adapter tests also passed.
+- Docker Compose config --quiet passed for the optional team share overlay with and without team incident recovery. Built the optional image and exercised the adapter with GnuPG 2.5.22 inside an unprivileged container with networking disabled, a read-only root and a temporary directory labeled as SMB in the test. Retrieved bytes matched the input.
+- No real NFS or SMB destination was mounted. The GUI transfers an administrator-staged dump. Automatic full database export, live share access, server permissions and second-host recovery remain unverified.

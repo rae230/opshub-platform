@@ -49,7 +49,7 @@ def digest(stream):
     return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def transfer(action, share, team, local, key, staging, receipt=None):
+def transfer(action, share, team, local, key, staging, receipt=None, *, mount=None):
     if not re.fullmatch("[a-z][a-z0-9]{0,23}", team):
         raise ValueError("Invalid team ID")
     if action == "fetch" and not re.fullmatch(
@@ -65,6 +65,9 @@ def transfer(action, share, team, local, key, staging, receipt=None):
         directory(staging, network=False),
         tempfile.TemporaryDirectory(dir=staging) as scratch,
     ):
+        info = os.fstat(fd)
+        if mount is not None and mount != (info.st_dev, info.st_ino):
+            raise ValueError("Destination changed")
         env = {**os.environ, "TMPDIR": scratch}
         copy = Path(scratch) / "backup.gpg"
         if action == "send":

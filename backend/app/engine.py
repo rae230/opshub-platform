@@ -19,7 +19,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app import checks, dispatch, gitops, recovery, reviews, rollout
+from app import checks, dispatch, gitops, recovery, reviews, rollout, transfers
 from app.auth import DB, Actor, Form, current, require
 from app.db.database import SessionLocal
 from app.models import User
@@ -310,6 +310,58 @@ class RecoveryRequest(Command):
     fingerprint: str
 
 
+class TransferInput(Form):
+    action: Literal["send", "fetch"]
+    receipt: str | None = Field(default=None, pattern=transfers.RECEIPT)
+
+
+class TransferPlan(TransferInput):
+    team: str = Field(pattern=r"^[a-z][a-z0-9]{0,23}$")
+    destination: str = Field(pattern=r"^[a-f0-9]{64}$")
+    key_generation: str = Field(pattern=r"^[a-f0-9]{64}$")
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    bytes: int | None = Field(default=None, gt=0, strict=True)
+
+
+class TransferCommand(TransferInput, Command):
+    plan: TransferPlan
+
+
+@router.post("/share/preview")
+def share_preview(data: TransferInput, actor: Actor):
+    require(actor, writers)
+    if (data.action == "fetch") != (data.receipt is not None):
+        raise HTTPException(422, "Only retrieval requires a receipt")
+    try:
+        return transfers.invoke(data.action, data.receipt)
+    except ValueError:
+        raise HTTPException(
+            424,
+            "Check the mounted share, private key file and staged dump on the API host.",
+        ) from None
+
+
+@router.post("/share")
+def request_transfer(data: TransferCommand, actor: Actor, db: DB):
+    require(actor, writers)
+    expected = data.plan.model_dump(exclude_none=True)
+    prior = db.get(Operation, str(data.key))
+    if prior:
+        if (
+            prior.requester == actor.id
+            and prior.target == "backup/share"
+            and prior.payload == expected
+            and prior.payload.get("action") == data.action
+            and prior.payload.get("receipt") == data.receipt
+        ):
+            return {"id": prior.id}
+        raise HTTPException(409, "Request key already used.")
+    plan = share_preview(data, actor)
+    if plan != expected:
+        raise HTTPException(409, "Backup or destination changed. Preview again.")
+    return submit(db, actor, data.key, "backup/share", plan)
+
+
 @router.get("/recovery")
 def recovery_status(actor: Actor, db: DB):
     require(actor, writers)
@@ -342,11 +394,13 @@ def recovery_status(actor: Actor, db: DB):
             "archives": recovery.recent(),
             "reason": None,
             "schedule": schedule_info,
+            "share": transfers.settings.SHARE_TEAM if transfers.enabled() else None,
         }
     except ValueError:
         return {
             "archives": [],
             "schedule": schedule_info,
+            "share": transfers.settings.SHARE_TEAM if transfers.enabled() else None,
             "reason": "The separate recovery database is disabled or unreachable. Check its role, schema and local connection.",
         }
 
@@ -598,6 +652,8 @@ def request_review(key: UUID, data: ReviewRequest, actor: Actor, db: DB):
 
 
 def execute(db, job, requester):
+    if job.target == "backup/share":
+        return transfers.execute(job)
     if job.target == "incident-recovery":
         return recovery.execute(db, job)
     values = job.payload
@@ -733,6 +789,15 @@ def work_once():
         )
         if not job:
             return False
+        if job.target == "backup/share" and job.state == "running":
+            record(
+                db,
+                job,
+                job.requester,
+                "blocked",
+                "Interrupted transfer. Inspect storage before resubmitting.",
+            )
+            return True
         if job.target in ("github/verify", "github/review") and job.state == "running":
             record(
                 db,
@@ -848,7 +913,7 @@ def work_once():
                     owner.id,
                     "failed",
                     "Execution or verification failed. Check the recovery target before retrying."
-                    if job.target == "incident-recovery"
+                    if job.target in ("incident-recovery", "backup/share")
                     else "Execution or verification failed. Changes rolled back.",
                 )
             else:
