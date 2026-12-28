@@ -1,4 +1,5 @@
 # Source from backend in a dedicated shell
+export TEAM_ID="" TEAM_DIRECTORY="{}"
 export ENTRA_ENABLED=false
 # Never inherit provider identities or company restrictions in disposable tests.
 export COMPANY_MODE=false DELIVERY_REPOSITORY=rae230/opshub-platform DELIVERY_READ_TOKEN="" DELIVERY_ACCESS=viewer

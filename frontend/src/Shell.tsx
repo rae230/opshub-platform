@@ -158,6 +158,24 @@ export function Shell({
 					</select>
 				)}
 				<span className="grow" />
+				{workspace?.team && (
+					<details>
+						<summary>Team · {workspace.team}</summary>
+						<div className="popup">
+							<b>Team workspaces</b>
+							<p>
+								Each team has separate access. Save your work before switching.
+							</p>
+							{Object.entries(workspace.directory ?? {}).map(([team, url]) => (
+								<p key={team}>
+									<a href={url} rel="noreferrer">
+										Open {team}
+									</a>
+								</p>
+							))}
+						</div>
+					</details>
+				)}
 				<details>
 					<summary>
 						<Bell /> Alerts

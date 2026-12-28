@@ -1,0 +1,18 @@
+# Use through scripts/teams.py with one Compose project per team.
+services:
+  db:
+    container_name: ${COMPOSE_PROJECT_NAME}-db
+    image: opshub-postgres:hardened
+    ports: !override []
+  api:
+    environment:
+      COMPANY_MODE: "true"
+      COMPANY_NAME: ${TEAM_ID:?}
+      TEAM_ID: ${TEAM_ID:?}
+      TEAM_DIRECTORY: ${TEAM_DIRECTORY:?}
+      DELIVERY_REPOSITORY: ${DELIVERY_REPOSITORY:?}
+      DELIVERY_ACCESS: admin
+      REGISTRATION_OPEN: "true"
+      REGISTRATION_DOMAIN: ${REGISTRATION_DOMAIN:?}
+  web:
+    ports: !override ["${TEAM_IP:?}:8080:8080"]

@@ -26,3 +26,5 @@ V3.4 acceptance covers the [recorded lab checks](validation-report.md). The plat
 ## V4 development update
 
 The [company workspace pilot](company-setup.md) adds a configurable repository, role restrictions and registration controls. Private reads still require acceptance against an approved company repository. The company profile applies to the whole installation. Separate teams still need separate deployments and databases for isolation.
+
+The [team workspace pilot](team-workspaces.md) automates separate local deployments and gives users a workspace menu. Only destination names and origins are listed. Validate host isolation, each team's identity assignments and independent recovery before using real company records. The [Entra pilot](entra.md) still needs live Conditional Access verification.

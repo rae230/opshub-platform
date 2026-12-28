@@ -1,0 +1,39 @@
+# Isolated team workspaces
+
+OpsHub runs a separate web service, API, PostgreSQL database and worker for each team. Each local Compose project gets its own network, volume, database credentials and session signing key. The API binds sessions and Microsoft sign-in attempts to its team ID. The team menu lists configured destinations for signed-in staff. Opening a destination requires a valid session there.
+
+This pilot uses separate deployments on one trusted Docker host. The host administrator can access all projects. The design does not provide shared reporting, automatic membership provisioning, cross-team approvals or host failure isolation.
+
+## For team members
+
+Select **Team** in the toolbar and open a destination. Save edits first. Sign in to that workspace or request access with an approved email domain. A team administrator must verify your identity and approve the account in **People**. An administrator in one team has no automatic privileges in another. Signing out or ending sessions affects only the current team. Repeat offboarding in every team.
+
+## For the deployment administrator
+
+Use a dedicated Linux pilot host with Docker Compose supporting !override, the backend virtual environment and synthetic records. Run commands from the checkout root. Reserve unused loopback addresses from 127.0.0.2 through 127.0.0.254. The example uses the same port on different hosts because browsers share cookies across ports on one host. Do not expose these HTTP endpoints to a network.
+
+Register each team once. Replace the examples with approved team IDs, loopback address suffixes, repositories and email domains. Choose lowercase alphanumeric IDs that start with a letter.
+
+```bash
+backend/.venv/bin/python scripts/teams.py add support 20 example-org/support example.org
+backend/.venv/bin/python scripts/teams.py add platform 21 example-org/platform example.org
+backend/.venv/bin/python scripts/teams.py init support
+backend/.venv/bin/python scripts/teams.py init platform
+```
+
+Each init builds the images, initializes a fresh database, applies migrations and prompts for the first administrator. Use distinct credentials. Visit http://127.0.0.20:8080 and http://127.0.0.21:8080 from the same Linux host. The existing desk on port 5173 stays independent. The pilot uses local authentication and read-only public repository queries. It does not copy lab tokens, Microsoft credentials or recovery targets.
+
+Use `backend/.venv/bin/python scripts/teams.py stop support` to stop a team and `backend/.venv/bin/python scripts/teams.py start support` to resume. After adding teams, run start for existing teams to refresh their menus. Keep the private files in `~/.config/opshub/teams/` protected and backed up with the corresponding databases. They contain credentials. Never paste them into support tickets. Do not reuse names, move a team to another team's database or rename project volumes.
+
+For a separately managed HTTPS deployment, give each team a distinct trusted hostname, database server, keys and repository identity. Configure COMPANY_MODE, TEAM_ID and a POSTGRES_DB named opshub_ followed by the team ID. TEAM_DIRECTORY is an administrator-managed JSON object such as `{"support":"https://support.example.org"}` containing only other teams. Use secure cookies. Review the [Entra guide](entra.md) for each deployment. Each team needs its own verified mappings and redirect URI. Verify recovery and offboarding before a real rollout.
+
+## Repeat the isolation test
+
+Install frontend dependencies and Playwright Chromium first. Reserve 127.0.0.212 and 127.0.0.213 on port 8080. Run from the checkout root.
+
+```bash
+. scripts/node.sh
+backend/.venv/bin/python scripts/team-test.py
+```
+
+The test uses two temporary Compose projects with PostgreSQL on tmpfs. Both use the same administrator email and create incident 1. The test compares records, checks that the other team's password and sessions fail and exercises the workspace menu in Chromium. It removes its temporary containers without deleting persistent volumes.

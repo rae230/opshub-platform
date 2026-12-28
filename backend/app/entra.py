@@ -50,7 +50,7 @@ def start(response: Response):
     state, nonce = secrets.token_hex(32), secrets.token_hex(32)
     flow = jwt.encode(
         {
-            "aud": "entra-flow",
+            "aud": f"entra-flow:{settings.session_audience}",
             "exp": int(time.time()) + 300,
             "verifier": verifier,
             "state": state,
@@ -128,7 +128,7 @@ def finish(data: Callback, request: Request, response: Response, db: DB):
             request.cookies.get(FLOW, ""),
             key,
             algorithms=["HS256"],
-            audience="entra-flow",
+            audience=f"entra-flow:{settings.session_audience}",
             options={"require": ["exp"]},
         )
         if not secrets.compare_digest(flow["state"], data.state):
