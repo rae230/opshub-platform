@@ -27,11 +27,16 @@ def install(app):
     async def trace(request, call_next):
         start = time.monotonic()
         rid = uuid.uuid4().hex
-        if (
-            request.method not in ("GET", "HEAD", "OPTIONS")
-            and request.headers.get("x-opshub") != "1"
-        ):
+        write = request.method not in ("GET", "HEAD", "OPTIONS")
+        if write and request.headers.get("x-opshub") != "1":
             response = JSONResponse({"detail": "Missing application header"}, 403)
+        elif (
+            write
+            and request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+        ):
+            response = JSONResponse(
+                {"detail": "Use the OpsHub origin for changes"}, 403
+            )
         else:
             try:
                 response = await call_next(request)

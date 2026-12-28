@@ -125,3 +125,16 @@ def test_migration_head_and_foreign_keys():
     assert any(
         c["column_names"] == ["email"] for c in schema.get_unique_constraints("users")
     )
+
+
+def test_browser_write_origin():
+    c, _ = member("operator")
+    for site in ("cross-site", "same-site", "none"):
+        blocked = c.post("logout", headers={"sec-fetch-site": site})
+        assert blocked.status_code == 403
+        assert blocked.headers["cache-control"] == "no-store"
+        assert c.get("me").status_code == 200
+    assert (
+        c.post("logout", headers={"sec-fetch-site": "same-origin"}).status_code == 200
+    )
+    assert c.get("me").status_code == 401

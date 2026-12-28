@@ -411,3 +411,16 @@ Confirmed owner merge of PR #25 at 0d09237 and successful main workflow 52298227
 - The initial replication drill found a post-promotion commit waiting for a nonexistent synchronous peer. The corrected harness waits for streaming before setting the source replication policy and explicitly runs its single surviving server without another synchronous standby. Checks accept sequence gaps after promotion and read the new row back by its actual ID.
 - Two corrected runs of scripts/postgres-failover.sh used real PostgreSQL streaming replication and FastAPI TestClient. Verified synchronous standby readback, removal of the former writer, liveness 200 and readiness 503 before promotion, then readiness 200, alternate connection, authenticated history and a committed new incident. Primary removal through verified readback took 1.32 and 1.37 seconds on this host. The test containers and temporary networks were removed.
 - These timings exclude external failure detection and election. The test harness controlled promotion. No live multi-host availability, network partition handling, automatic rejoin or production performance claim.
+
+## V4 pilot workload and browser controls
+
+On the branch based on dd0e0a7, the isolated backend suite passed 72 tests with 75% coverage. Frontend lint and production build passed. Trivy detected no HIGH or CRITICAL vulnerabilities in the first run's local API, router, web and hardened PostgreSQL images.
+
+Four concurrent authenticated sessions exercised isolated Compose projects on one host. Both runs verified each distinct incident and its timeline. The first used 25 cycles per session. The final script uses 250.
+
+| Incidents | Requests | Seconds | Requests/s | GET p50 / p95 / p99 (ms) | POST p50 / p95 / p99 (ms) |
+| ---: | ---: | ---: | ---: | --- | --- |
+| 100 | 500 | 3.13 | 159.8 | 20.0 / 33.1 / 55.8 | 26.4 / 47.8 / 58.0 |
+| 1,000 | 5,000 | 36.61 | 136.6 | 23.8 / 40.7 / 55.1 | 32.0 / 54.2 / 69.5 |
+
+The larger run completed 3,000 reads and 2,000 writes. See the [pilot procedure and limits](company-readiness.md) for the synthetic workload, tmpfs storage and exclusions. These results do not establish production capacity.

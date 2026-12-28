@@ -1,36 +1,44 @@
-# OpsHub V3.4 company pilot
+# OpsHub V4 company pilot readiness
 
-**Decision — suitable for a supervised evaluation using synthetic data.** Keep the existing production incident, paging and recovery systems in place. The current installation is a single-team lab on one local Kubernetes node. Development and staging share that failure domain.
+**Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. The published V3.4 release and the V4 development branch have different capabilities. Run the API and web application from the same reviewed revision.
 
-## What to demonstrate
+## What a pilot team can try
 
-Give a small operations team separate viewer, operator and administrator accounts. Have an operator triage a synthetic incident, find a workflow result, request a configuration change and explain its status to the next shift. Have another person review it. Verify that viewers cannot change data, requesters cannot approve their own work and the team can find the audit record. Repeat the exercise when a provider is unavailable.
+1. An administrator follows [company setup](company-setup.md) and creates separate [team workspaces](team-workspaces.md) when access boundaries differ. Verify team membership independently before granting access.
+2. Give a small group viewer, operator and administrator accounts. Have an operator triage an incident, find a workflow result and submit a configuration proposal. Have another person review it. Follow the decision in **Audit history**.
+3. Verify viewers cannot change records, requesters cannot approve their own work, and a team switch requires independent access. End a test session in **People** and verify the user must sign in again.
+4. Rehearse [incident recovery](runbooks/incident-archives.md) and inspect the result. Repeat while a dependency is unavailable. Record what the operator sees and how they recover.
 
-The [GUI guide](gui-operations.md) covers the supported workflows. Public delivery reads use the fixed OpsHub repository. A company needs its own repository and workflow mappings, scoped service identities and access tests before using private projects. The existing staging browser check proves public reads with an OpsHub login. It does not prove private repository access.
+See the [GUI guide](gui-operations.md) for daily tasks. Deployment administrators still manage server configuration, identity mappings, storage mounts, dump preparation and keys. Company repository connections are read-only. A successful public workflow check provides no evidence of private repository access.
 
-## Decisions before a production rollout
+## Production acceptance
 
-| Area | Present evidence | Evidence the company should require |
+The organization should name an owner for each area, agree acceptance criteria and record the tested revision and environment. Open items below prevent a production readiness claim.
+
+| Area | Evidence available | Still required |
 |---|---|---|
-| Identity and permissions | Local accounts, role checks and independent approval | Integrate corporate sign-in and MFA. Test team isolation, joiner and leaver access, emergency access and revocation. |
-| Deployment and availability | Two healthy namespaces on one node | Agree uptime and load targets. Test the supported production topology under peak load and during node, database and dependency failures. Verify rollback. |
-| Data and recovery | Isolated restores and incident archive tests | Classify data, set retention, agree acceptable data loss and downtime, protect independent backups and time a full recovery including accounts, grants and configuration. |
-| Security and audit | Automated scans and application audit events | Review the [trust boundaries](security.md). Separate runtime secrets from migration credentials, manage rotation, configure trusted HTTPS and export audit records to independently controlled storage. Complete a security review. |
-| Integrations | Public results and sandboxed operations | Test the company’s private workflows and limited credentials. Exercise denied permissions, stale approvals, partial failures and duplicate delivery. Preserve native branch protections. |
-| Operations and support | Lab metrics, incident history and runbooks | Assign service ownership, connect paging, test escalation and after-hours recovery, and agree a patching and support process. |
+| Identity | Local roles, session revocation and [Entra](entra.md) fixtures | Verify real tenant assignments, Conditional Access MFA, emergency access and removal of a user from every team. |
+| Team isolation | Separate deployments, databases and sessions tested on one host | Validate host and storage isolation, secrets rotation and independent recovery for the actual teams. |
+| Availability | [API replica outage](team-workspaces.md#optional-api-failover) and [controlled database promotion](runbooks/database-failover.md) | Verify independent failure domains, reliable fencing, election and rejoin. Test loss of ingress, a full host and a worker executing an approved operation. |
+| Data recovery | Encrypted local rehearsal, simulated network filesystem and isolated restores | Use a real approved share and separate key custody. Recover onto another host, including identity, configuration and grants. Measure downtime and data loss against company targets. |
+| Load and monitoring | Bounded local mixed workload below | Agree user count, peak throughput and latency limits. Test sustained traffic, realistic data volume, combined load and failures, external monitoring and paging. |
+| Security | Role and browser checks, image scans, application audit events | Review [trust boundaries](security.md), test the actual HTTPS entry point, export audit evidence to independent storage and complete security review. |
+| Integrations | Hosted public results and local provider fixtures | Verify approved private repositories, workflow mappings, service identities, limited permissions and stale or repeated requests. |
+| Operations | Documented lab drills | Assign support and patch owners, rehearse escalation, rollback and on-call handover. |
 
-## Scope of the release decision
+## Repeat the bounded workload
 
-V3.4 acceptance covers the [recorded lab checks](validation-report.md). The platform owner should assess the evidence above against the intended user count, data sensitivity, hosting location and business obligations before accepting live workloads. A production pilot requires its own approval. Nothing in this guide authorizes cloud spending, public exposure or migration of business data.
+Use a Linux pilot host with Docker Compose, the backend development environment and 127.0.0.215 port 8080 free. From the checkout root run
 
-## V4 development update
+```bash
+. scripts/node.sh
+backend/.venv/bin/python scripts/pilot-load.py
+```
 
-The [company workspace pilot](company-setup.md) adds a configurable repository, role restrictions and registration controls. Private reads still require acceptance against an approved company repository. The company profile applies to the whole installation. Separate teams still need separate deployments and databases for isolation.
+The script creates a disposable Compose project with two API replicas, HAProxy, Nginx and PostgreSQL on tmpfs. It checks browser policies, anonymous access, operator restrictions and replica availability, then runs four concurrent signed-in sessions. Each performs 250 cycles of incident creation, detail lookup, comment creation, timeline verification and summary lookup. Any unexpected status or record fails the run. The script checks the final count, both replicas and logout, then removes the project.
 
-The [team workspace pilot](team-workspaces.md) automates separate local deployments and gives users a workspace menu. Only destination names and origins are listed. Validate host isolation, each team's identity assignments and independent recovery before using real company records. The [Entra pilot](entra.md) still needs live Conditional Access verification.
+The timed section excludes provisioning, login and logout. It reports client-side latency percentiles separately for reads and writes. The clients run continuously without think time or retries. This short same-host exercise uses synthetic data and omits TLS, remote services and durable disk latency. Use [recorded results](validation-report.md) as a reproducible baseline. Do not infer a maximum user count or production service objective from it.
 
-## Availability boundary
+## Release decision
 
-The optional [two-replica team deployment](team-workspaces.md#optional-api-failover) can route around an unresponsive API on one host. Before company rollout, test independent web and routing instances, database promotion with write fencing, recovery on a second host, failure during queued work and a sustained workload against agreed service objectives. Keep an external monitor for outages that prevent the GUI from loading.
-
-The [PostgreSQL drill](runbooks/database-failover.md) verifies runtime reconnection after a controlled promotion. Production acceptance still requires a database manager with reliable writer fencing, independent failure domains and tested rejoin procedures. A single writable survivor has no remaining database redundancy.
+Before a V4 release, identify an exact revision, run required checks, validate packaged images and a clean installation, rehearse upgrades and rollback, and review known limitations. A pilot release must identify which integrations were simulated. Production use needs a separate decision by the company.
