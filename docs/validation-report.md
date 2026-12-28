@@ -424,3 +424,15 @@ Four concurrent authenticated sessions exercised isolated Compose projects on on
 | 1,000 | 5,000 | 36.61 | 136.6 | 23.8 / 40.7 / 55.1 | 32.0 / 54.2 / 69.5 |
 
 The larger run completed 3,000 reads and 2,000 writes. See the [pilot procedure and limits](company-readiness.md) for the synthetic workload, tmpfs storage and exclusions. These results do not establish production capacity.
+
+## Application upgrade and rollback rehearsal
+
+Ran `backend/.venv/bin/python scripts/pilot-upgrade.py` against candidate application source 66970d3 and V3.4.0 source bb80e95. The initial test expected a zero count for an absent group. After correcting the empty summary assertion, a fresh run passed all five stages and Compose teardown.
+
+1. The candidate initialized an empty team and returned an empty incident summary.
+2. V3.4.0 created a synthetic incident.
+3. The candidate read the incident and added a comment.
+4. V3.4.0 added another comment and returned both comments in order.
+5. The candidate returned the original title, creation event and all three comments after a final write.
+
+Every stage checked the web policy and signed in and out. This was a local source build using current runtime grants, unchanged Alembic history and one continuous tmpfs PostgreSQL instance. It did not test a database downgrade, published artifacts, historical grants or durable restore. See the [rehearsal instructions](company-readiness.md#rehearse-application-rollback).

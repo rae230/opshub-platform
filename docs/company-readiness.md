@@ -39,6 +39,19 @@ The script creates a disposable Compose project with two API replicas, HAProxy, 
 
 The timed section excludes provisioning, login and logout. It reports client-side latency percentiles separately for reads and writes. The clients run continuously without think time or retries. This short same-host exercise uses synthetic data and omits TLS, remote services and durable disk latency. Use [recorded results](validation-report.md) as a reproducible baseline. Do not infer a maximum user count or production service objective from it.
 
+## Rehearse application rollback
+
+From a clean checkout with the V3.4.0 commit available locally, Docker Compose, and the backend development environment installed, run the following from the repository root.
+
+```sh
+. scripts/node.sh
+backend/.venv/bin/python scripts/pilot-upgrade.py
+```
+
+The script reserves loopback address 127.0.0.216 on port 8080. It initializes a disposable team using the candidate migrations, runtime grants and administrator bootstrap. It builds the older API and web images from V3.4.0 source at bb80e95. It checks the empty candidate installation, creates an incident under V3.4, then adds a comment after each upgrade, rollback and re-upgrade. Each stage starts a fresh session and checks the served browser policy. The database stays running on tmpfs throughout replacement. Compose removes the project on exit.
+
+This exercise covers application compatibility with the current team configuration and shared schema. It stops if tracked Alembic files differ. Changes to migrations require a new recovery plan. Separately verify historical runtime grants, actual published images, durable storage, backups and recovery on a staging installation before deploying. Schedule downtime for application replacement.
+
 ## Release decision
 
 Before a V4 release, identify an exact revision, run required checks, validate packaged images and a clean installation, rehearse upgrades and rollback, and review known limitations. A pilot release must identify which integrations were simulated. Production use needs a separate decision by the company.
