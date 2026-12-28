@@ -68,3 +68,25 @@ bash scripts/portable-dump.sh open "$RETRIEVED_COPY" "$NEW_DUMP" "$KEY_FILE"
 Opening a file creates a plaintext dump. Follow the isolated restore procedure, verify access and application records, and dispose of plaintext under the recovery policy. A successful file comparison cannot establish availability after a host failure. A complete exercise must retrieve both the file and its key independently of the original host.
 
 Run `bash scripts/check-portable-dump.sh` for synthetic file handling tests. The independent restore drill generates a disposable key and makes no network transfer.
+
+## Company-managed NFS or SMB share
+
+A Linux deployment administrator mounts a dedicated, access-controlled directory for each team. Configure the approved server, transport protection and access controls through the company storage process. Verify the server and export independently before transfer. The helper checks the mounted filesystem type using Linux procfs. It cannot establish which company owns the server. The team prefix organizes files. Enforce isolation with storage permissions.
+
+Use Python 3.11 or newer, GnuPG 2.4 and absolute paths without symbolic links. Keep the source, key, temporary staging and restore output on protected local storage. Allow room for another copy of the encrypted file. Run from the checkout root after the export has completed. This command encrypts the original custom dump itself.
+
+```bash
+python3 scripts/share_backup.py send "$SHARE" support "$DUMP_FILE" "$KEY_FILE"
+```
+
+Record the printed receipt in an independent protected inventory. The helper opens the destination directory, checks for nfs, nfs4, cifs or smb3, creates a unique file exclusively, flushes it and compares its readback digest. A missing mount stops the upload. An interrupted write may leave an incomplete encrypted file without a receipt. Exclude such files from restore selection and follow the storage owner's cleanup procedure.
+
+On the recovery host, mount the same team directory and retrieve the key and receipt independently. Use a new output filename.
+
+```bash
+python3 scripts/share_backup.py fetch "$SHARE" support "$NEW_DUMP" "$KEY_FILE" --receipt "$RECEIPT"
+```
+
+The helper checks the encrypted file against the supplied receipt before opening it locally. The restore and application checks are separate steps. Use `--staging` with an absolute local directory to override /tmp. This host tool does not upload scheduled GUI incident archives automatically.
+
+Run `backend/.venv/bin/python -m pytest -q scripts/test_share_backup.py` for the local fixture tests. For live acceptance, use synthetic data on a test export, check access denial for another team, retrieve from a second host and record the recovery time. Keep credentials and mount configuration outside the report.
