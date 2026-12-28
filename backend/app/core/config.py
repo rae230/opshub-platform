@@ -9,6 +9,33 @@ LAB_REPOSITORY = "rae230/opshub-platform"
 
 
 class Settings(BaseSettings):
+    TEAM_ID: str = Field("", pattern=r"^([a-z][a-z0-9]{0,23})?$")
+    TEAM_DIRECTORY: dict[str, str] = {}
+
+    @model_validator(mode="after")
+    def validate_team(self):
+        if not self.TEAM_ID:
+            if self.TEAM_DIRECTORY:
+                raise ValueError("A team directory needs a team ID")
+            return self
+        if not self.COMPANY_MODE or self.POSTGRES_DB != f"opshub_{self.TEAM_ID}":
+            raise ValueError("Team database or company mode mismatch")
+        if self.TEAM_ID in self.TEAM_DIRECTORY:
+            raise ValueError("Directory cannot link to itself")
+        for name, origin in self.TEAM_DIRECTORY.items():
+            if not re.fullmatch(r"[a-z][a-z0-9]{0,23}", name) or not re.fullmatch(
+                r"https://(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}|http://127\.0\.0\.(?:[2-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-4]):8080",
+                origin,
+            ):
+                raise ValueError("Use a team name and an approved origin")
+            if self.COOKIE_SECURE and not origin.startswith("https://"):
+                raise ValueError("Secure workspaces require HTTPS links")
+        return self
+
+    @property
+    def session_audience(self) -> str:
+        return f"opshub:{self.TEAM_ID}" if self.TEAM_ID else "opshub"
+
     ENTRA_ENABLED: bool = False
     ENTRA_TENANT: UUID | None = None
     ENTRA_CLIENT: UUID | None = None

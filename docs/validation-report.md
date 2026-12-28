@@ -351,3 +351,12 @@ Published [v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0
 Verified owner merges 8aa7046 and 62ed0b8. A fresh clone of 62ed0b8 passed 46 backend tests, Alembic drift check, frontend build and lint, workflow and chart checks. Both main workflows succeeded. On that revision the company and recovery browser runs passed 11 cases in total.
 
 On the Entra branch, Ruff, security lint, mypy, pip check, frontend lint and build passed. Isolated PostgreSQL passed 48 tests at 76% coverage. Signed synthetic ID tokens and a mocked Microsoft endpoint exercised state, nonce, tenant, audience, issuer, account mapping, role retention, refresh and mapping removal. Chromium passed 11 cases with OPSHUB_TEST_RECOVERY=1 and one separate company case. The Microsoft screen test mocked mode, redirect and denial. The local desk retained local authentication. No tenant credentials, live Microsoft sign-in or MFA policy were tested.
+
+## 2026-12-28 · Team workspace pilot
+
+Confirmed PR #19 merged at 4c8507b and main workflow 52271704371 succeeded. This branch preserves the migration history.
+
+- Ruff formatting, lint, security lint, mypy, frontend lint and build passed. Isolated PostgreSQL passed 57 tests with 76% coverage. Changing only the team audience invalidated an existing session and refresh in a backend test.
+- Chromium passed 11 cases with OPSHUB_TEST_RECOVERY=1 and one separate company policy case. A separate team switch case passed against two real Compose projects.
+- Ran scripts/team-test.py twice on separate disposable PostgreSQL instances using tmpfs. Two administrators had identical emails and different passwords. Both created incident 1 with different titles. Each list and detail returned its own title. The second API rejected the first password, foreign session reads, refresh and session deletion. Switching from red to blue in Chromium required authentication. Both temporary projects stopped and were removed.
+- Ran the add command with a temporary home. Two valid entries succeeded with private file permissions. Duplicate addresses, malformed team names and a URL in place of a repository were rejected. The two-stack test used synthetic bootstrap input. Interactive production onboarding, host isolation, cross-team recovery and live Entra sign-in remain unverified.

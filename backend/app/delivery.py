@@ -38,6 +38,8 @@ def profile(actor: Actor):
     allowed = settings.can_read_delivery(actor.role)
     result = {
         "company": settings.COMPANY_NAME,
+        "team": settings.TEAM_ID,
+        "directory": settings.TEAM_DIRECTORY,
         "repository": settings.DELIVERY_REPOSITORY if allowed else None,
         "lab": settings.lab_delivery and allowed,
     }

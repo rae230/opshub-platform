@@ -578,3 +578,18 @@ if (process.env.OPSHUB_TEST_SERVER === "1") {
 		await expect(page).toHaveURL(/provider-test$/);
 	});
 }
+
+if (process.env.TEAM_TARGET) {
+	test("team workspace switch opens an independent sign-in", async ({
+		page,
+	}) => {
+		await page.goto("/");
+		await page.getByLabel("Email").fill("lead@example.org");
+		await page.getByLabel("Password").fill(process.env.TEAM_PASSWORD);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await page.getByText(/^Team · red/).click();
+		await page.getByRole("link", { name: /Open blue/ }).click();
+		await expect(page).toHaveURL(process.env.TEAM_TARGET + "/");
+		await expect(page.getByLabel("Password")).toBeVisible();
+	});
+}

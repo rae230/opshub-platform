@@ -5,6 +5,8 @@ type Probe = { reason?: string; ready?: boolean } | unknown[] | null;
 
 export type Workspace = {
 	company: string;
+	team?: string;
+	directory?: Record<string, string>;
 	repository: string | null;
 	lab: boolean;
 	minimum?: string;

@@ -64,7 +64,7 @@ def issue(response, login):
                 "kind": kind,
                 "exp": expiry,
                 "iat": now,
-                "aud": "opshub",
+                "aud": settings.session_audience,
             },
             key,
             algorithm="HS256",
@@ -96,7 +96,7 @@ def identify(request, db, kind, *, lock=False):
             request.cookies.get(kind, ""),
             key,
             algorithms=["HS256"],
-            audience="opshub",
+            audience=settings.session_audience,
             options={"require": ["exp", "kind", "sid", "jti", "iat"]},
         )
     except jwt.InvalidTokenError:

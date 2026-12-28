@@ -1,0 +1,46 @@
+import pytest
+from pydantic import ValidationError
+from test_engine import account
+
+from app.core.config import Settings, settings
+
+
+def team(**changes):
+    options = {
+        "COMPANY_MODE": True,
+        "DELIVERY_REPOSITORY": "example/red",
+        "TEAM_ID": "red",
+        "POSTGRES_DB": "opshub_red",
+        "COOKIE_SECURE": True,
+        "TEAM_DIRECTORY": {"blue": "https://blue.example.org"},
+    }
+    return Settings(**(options | changes))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"POSTGRES_DB": "opshub_blue"},
+        {"COMPANY_MODE": False},
+        {"TEAM_ID": ""},
+        {"TEAM_DIRECTORY": {"red": "https://other.example.org"}},
+        {"TEAM_DIRECTORY": {"blue": "https://user@example.org"}},
+        {"TEAM_DIRECTORY": {"blue": "https://example.org/?team=one"}},
+        {"TEAM_DIRECTORY": {"blue": "http://127.0.0.2:8080"}},
+        {"TEAM_DIRECTORY": {"blue": "javascript:alert(1)"}},
+    ],
+)
+def test_reject_mixed_team_configuration(change):
+    with pytest.raises(ValidationError):
+        team(**change)
+
+
+def test_team_session_audience(monkeypatch):
+    assert team().session_audience == "opshub:red"
+    monkeypatch.setattr(settings, "TEAM_ID", "red")
+    user, _ = account("admin")
+    assert user.get("delivery/workspace/profile").json()["team"] == "red"
+    assert user.post("refresh").status_code == 200
+    monkeypatch.setattr(settings, "TEAM_ID", "blue")
+    assert user.get("me").status_code == 401
+    assert user.post("refresh").status_code == 401
