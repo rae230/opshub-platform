@@ -528,3 +528,7 @@ The CI image archive passed its supplied SHA-256 check. The two registry digests
 | Web manifest | `ea2edf65c2bb12ed8010bc92162ac9c7eb1ad7cb8737f14682fcc949be5c5d84` |
 
 Downloaded all six draft attachments and compared them byte for byte with their local originals. All five entries in SHA256SUMS verified. Gitleaks reported no findings on the asset directory. At verification time the release was a draft with no public V4 tag. These results cover the Linux local installer. They do not certify native Windows, macOS or a production deployment. The Helm pilot retains the separate RC2 image pair.
+
+## Service review by severity · 2026-12-29
+
+Based on 881d012. Ruff checks on the changed Python files, frontend lint and production build passed with existing frontend warnings. Two SLA tests passed on a fresh temporary PostgreSQL instance after migrations, covering authentication, deadline states, aggregate totals and assigned versus unassigned work across severities. Chromium passed the registration, operator approval, incident and reload scenario in 6.7 seconds, including opening the severity table and checking the downloaded CSV header, S1 row and omission of the incident title. This is local functional evidence only.

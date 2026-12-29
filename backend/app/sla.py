@@ -50,20 +50,30 @@ def present(item, level):
 
 def report(db):
     rows = db.execute(
-        select(state, func.count(), func.avg(elapsed))
+        select(
+            state,
+            func.count(),
+            func.avg(elapsed),
+            Incident.severity,
+            func.count().filter(active, Incident.assignee.is_(None)),
+        )
         .select_from(Incident)
         .outerjoin(resolutions, Incident.id == resolutions.c.incident_id)
-        .group_by(state)
+        .group_by(state, Incident.severity)
     )
     counts = {}
     seconds = 0.0
-    for level, count, average in rows:
-        counts[level] = count
+    breakdown = {severity: {"unassigned": 0} for severity in targets}
+    for level, count, average, severity, unassigned in rows:
+        counts[level] = counts.get(level, 0) + count
+        breakdown[severity][level] = count
+        breakdown[severity]["unassigned"] += unassigned
         if level in ("met", "missed"):
             seconds += float(average) * count
     completed = counts.get("met", 0) + counts.get("missed", 0)
     return {
         "counts": counts,
+        "by_severity": breakdown,
         "targets": targets,
         "completed": completed,
         "compliance": round(100 * counts.get("met", 0) / completed, 1)

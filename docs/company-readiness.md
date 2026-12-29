@@ -1,5 +1,7 @@
 # OpsHub V4 company pilot readiness
 
+See the [service desk workflow and enterprise rollout priorities](enterprise.md).
+
 **Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. See the [RC2 release notes](v4-pilot.md) for the tested versions and limitations. Run the API and web application from the same reviewed revision.
 
 ## What a pilot team can try
