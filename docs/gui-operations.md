@@ -2,6 +2,16 @@
 
 After the host is configured, sign in with your OpsHub account. Use the sidebar or Ctrl+K. People and Integration setup are administrator tools. In company mode, repository access follows the configured role policy. Only administrators have access by default. Use the [staff exercise](pilot-handout.html) to test incidents and session access. In the reference lab, viewers can inspect public delivery information and operators can request changes. An administrator who submits a request also needs a different administrator to approve it.
 
+## Investigate an incident across delivery and infrastructure
+
+An operator or administrator can open a saved incident and choose **Investigate incident** above the timeline. The panel reads one source at a time. It does not assign an environment or repository to the ticket.
+
+For example, if users report errors after a deployment, first confirm the affected environment in the workspace selector. Check request logs for failed routes and Kubernetes health for missing replicas. Compare GitOps reconciliation with the recent CI/CD runs available to your role. A failed build alone does not prove a deployment caused the incident.
+
+Kubernetes, GitOps and logs use the configured lab integrations. CI/CD appears only with repository read access and shows the workspace repository across branches. These are current or cached observations. They may refer to a different service or revision. Close the investigation and post a short, sanitized finding in the team comment. The panel never attaches provider results automatically.
+
+Save your work before navigating to a separate change or recovery screen. Existing approval requirements still apply. Company mode keeps repository writes and hosted dispatch disabled.
+
 ## Find a result
 
 - **CI/CD Studio** lists the eight recent Verify runs. Expand a run to inspect the attempt, jobs and individual step results. Security centre uses the completed main push. Raw logs and credentials stay outside OpsHub.

@@ -1,3 +1,7 @@
+# Incident investigation · 2026-12-29
+
+Based on e83b91d. Frontend lint and production build passed. Two SLA tests passed on disposable PostgreSQL. Chromium completed the registration, approval, incident and reload scenario in 6.8 seconds. Simulated Kubernetes, GitOps, log and CI results rendered inside a saved incident. The browser verified preservation of a draft comment, hidden change controls and removal of the CI option for a profile without repository access. No live provider, deployment or cloud operation was tested.
+
 # Session administration · 2026-12-27
 
 Based on a84c571. Ruff format, lint and security checks, mypy, frontend lint and build passed. Isolated PostgreSQL passed 36 backend tests with 74% coverage. The new test checked role restrictions, self-protection, session counts, access and refresh rejection, audit recording and unaffected users.
