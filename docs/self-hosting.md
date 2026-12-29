@@ -17,7 +17,7 @@ The launcher builds the database, API and web images from the downloaded source.
 
 - **Windows.** Start Docker Desktop with Linux containers. Extract the ZIP in File Explorer. In the extracted folder, open PowerShell and run `py -3 opshub.py`. Use `py -3` in place of `python3` in all examples. The launcher runs on Windows while PostgreSQL, the API and the web server run in Linux containers. Windows container mode is unsupported.
 - **Linux or Ubuntu in WSL2.** Run `python3 opshub.py` from the extracted folder. For WSL2, enable Docker integration for that distribution. A Linux shell and Windows use different home directories. Run subsequent commands from the same environment used for installation.
-- **macOS.** Start a local Linux Docker engine with Compose and run `python3 opshub.py` in Terminal from the extracted folder. See [platform verification](validation-report.md#native-platform-checks) for coverage before choosing a deployment.
+- **macOS.** Start a local Linux Docker engine with Compose and run `python3 opshub.py` in Terminal from the extracted folder. Apple silicon passed the native application and Compose configuration checks. [Platform verification](validation-report.md#native-platform-checks) does not yet include a full Docker Desktop start on macOS.
 
 ## What a company can do
 

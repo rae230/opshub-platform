@@ -505,7 +505,7 @@ SHA-256 values for this run follow. Repackaging the chart may change its archive
 
 On 29 December 2026, extracted the public 8fc613a source ZIP under a Windows directory containing a space. Windows Python 3.15.3 passed all three launcher unit tests. Ran the installer with Windows Python and Docker Desktop (Linux engine 29.10.2, Compose 5.8.1). Interactive administrator setup succeeded. Windows Edge verified sign-in, an incident write and readback, onboarding checks without repository traffic and a direct delivery denial. PowerShell stopped the project and started it with a different port, name and registration policy. Edge verified that the same account and incident persisted. Stopped the isolated test instance and retained the volume.
 
-The [Windows 2025 runner](https://github.com/rae230/opshub-platform/actions/runs/52576562518) also passed the launcher tests and web production build. The first macOS job was still queued when the latest macOS runner was requested. Full Mac Docker startup remains unverified.
+The [Windows 2025 runner](https://github.com/rae230/opshub-platform/actions/runs/52576562518) also passed the launcher tests and web production build. On [macOS 26.7.3 ARM64](https://github.com/rae230/opshub-platform/actions/runs/52577374899/job/162685020001), three native launcher unit tests, frontend build and Compose configuration validation passed. On the same Mac, the API ran against a fresh PostgreSQL 17 cluster. Chromium completed registration, administrator approval, operator incident creation, status change, comment and reload. The hosted Mac reported no running Docker engine. This covers the native application and configuration. A full Docker Desktop install on a Mac still needs verification.
 
 ## Self-hosted source quick start
 
