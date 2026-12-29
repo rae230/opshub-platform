@@ -36,7 +36,7 @@ The local stack uses HTTP on loopback. Keep it local. Recreate the API with the 
 
 ## Run onboarding checks
 
-This administrator panel is available in company builds after RC1. The [pinned RC1 package](pilot-package.md) predates it. The reference lab keeps its own integration tests. Use a matched build of the web and API services and sign in again after deployment changes.
+This administrator panel is included in [RC2](pilot-package.md) for company workspaces. RC1 predates it. The reference lab keeps its own integration tests. Use a matched build of the web and API services and sign in again after deployment changes.
 
 Open **Integration setup** and select **Run onboarding checks**. The panel reads review history, workflow runs and recovery status independently. It does not request a deployment, change an account, create an archive or transfer a file. An unavailable provider leaves the other results visible.
 

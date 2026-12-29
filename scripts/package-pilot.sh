@@ -2,7 +2,7 @@
 # Package locally. Never modify the chart watched by GitOps.
 set -euo pipefail
 helm=${HELM:-helm}
-version=4.0.0-rc.1
+version=4.0.0-rc.2
 mkdir -p .tools
 work=$(mktemp -d .tools/package.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
@@ -24,7 +24,7 @@ for filename in ("values.yaml", "values-staging.yaml"):
     values.update(pair)
     path.write_text(yaml.safe_dump(values))
 PY
-"$helm" package "$work/chart" --version "$version" --app-version 1355fda --destination "$work"
+"$helm" package "$work/chart" --version "$version" --app-version 356d3b8 --destination "$work"
 archive="opshub-$version.tgz"
 check_render() {
   "$helm" template opshub "$work/$archive" "$@" > "$work/render"

@@ -1,4 +1,4 @@
-# OpsHub V4 RC1 · Pilot release notes
+# OpsHub V4 RC2 · Pilot release notes
 
 Reviewed 29 December 2026. **Ready for a supervised evaluation with synthetic data.** Keep real incident response, paging and backups on the established company systems. [V3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) remains the stable release.
 
@@ -19,9 +19,9 @@ Reviewed 29 December 2026. **Ready for a supervised evaluation with synthetic da
 
 ## Release record
 
-The candidate is a locally built Helm package named `4.0.0-rc.1`. The [image pair](../deploy/pilot/v4.yaml) comes from [1355fda](https://github.com/rae230/opshub-platform/actions/runs/52340317205). The rehearsal tools and evidence were reviewed at `7c90500`. The application sources and default chart did not change between these revisions. No V4 tag or change to the default deployments accompanies this review.
+The candidate is a locally built Helm package named `4.0.0-rc.2`. The [image pair](../deploy/pilot/v4.yaml) comes from [356d3b8](https://github.com/rae230/opshub-platform/actions/runs/52515092219). RC2 adds the [company onboarding checks](company-setup.md#run-onboarding-checks) after RC1. The default chart still selects the stable images. Use the packaged chart and its matching staging values for the candidate. No V4 tag or change to the default deployments accompanies this review.
 
-[Registry checks](validation-report.md#published-v4-candidate-and-local-helm-package) and [Kubernetes rehearsals](validation-report.md#v4-single-node-kubernetes-rehearsal) covered installation, application rollback and re-upgrade with the shared schema. [HTTPS and restore checks](validation-report.md#v4-https-ingress-and-encrypted-recovery) used a temporary certificate, synthetic records and a separate volume on one host. The network share tests simulated filesystem types. Microsoft sign-in used fixtures. These exercises do not establish company production capacity or recovery times.
+[RC2 local acceptance checks](validation-report.md#v4-rc2-local-acceptance) covered installation, application rollback and re-upgrade with the shared schema. HTTPS and restore checks used a temporary certificate, synthetic records and a separate volume on one host. The network share tests simulated filesystem types. Microsoft sign-in used fixtures. These exercises do not establish company production capacity or recovery times.
 
 ## Decide whether to continue
 

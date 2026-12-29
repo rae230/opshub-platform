@@ -1,6 +1,6 @@
 # V4 pilot candidate
 
-The local Helm package `4.0.0-rc.1` uses the API and web images from [Verify run 52340317205](https://github.com/rae230/opshub-platform/actions/runs/52340317205) at `1355fda`. [The overlay](../deploy/pilot/v4.yaml) records both registry digests. The repository chart and GitOps environments retain their existing defaults. No release tag is required for this rehearsal.
+The local Helm package `4.0.0-rc.2` uses the API and web images from [Verify run 52515092219](https://github.com/rae230/opshub-platform/actions/runs/52515092219) at `356d3b8`. [The overlay](../deploy/pilot/v4.yaml) records both registry digests. The repository chart and GitOps environments retain their existing defaults. No release tag is required for this rehearsal.
 
 ## Prepare and verify locally
 

@@ -1,6 +1,6 @@
 # OpsHub V4 company pilot readiness
 
-**Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. See the [RC1 release notes](v4-pilot.md) for the tested versions and limitations. Run the API and web application from the same reviewed revision.
+**Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. See the [RC2 release notes](v4-pilot.md) for the tested versions and limitations. Run the API and web application from the same reviewed revision.
 
 ## What a pilot team can try
 
@@ -56,4 +56,4 @@ This exercise covers application compatibility with the current team configurati
 
 See the [V4 pilot package](pilot-package.md) for the pinned registry rehearsal and local Helm archive.
 
-RC1 completed local installation, upgrade, rollback and encrypted restore rehearsals. Before publishing any new release, verify its exact artifacts against the recorded candidate and repeat affected checks for any changes. Production use needs a separate decision by the company.
+RC2 completed local installation, upgrade, rollback and encrypted restore rehearsals. Before publishing any new release, verify its exact artifacts against the recorded candidate and repeat affected checks for any changes. Production use needs a separate decision by the company.

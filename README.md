@@ -1,6 +1,6 @@
 # OpsHub Platform
 
-**[V4 RC1 pilot release notes](docs/v4-pilot.md)** · [Printable staff handover exercise](docs/pilot-handout.html) · [Package and recovery rehearsal](docs/pilot-package.md)
+**[V4 RC2 pilot release notes](docs/v4-pilot.md)** · [V4.0.0 release decision](docs/v4-release.md) · [Printable staff handover exercise](docs/pilot-handout.html) · [Package and recovery rehearsal](docs/pilot-package.md)
 
 **[Team workspaces](docs/team-workspaces.md)** · **[Microsoft Entra ID pilot](docs/entra.md)** · **[V4 company setup](docs/company-setup.md)** · **[Company pilot readiness](docs/company-readiness.md)** · **[Use OpsHub without a repository account](docs/gui-operations.md)** · **[Test the GUI locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
 

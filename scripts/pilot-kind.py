@@ -252,7 +252,7 @@ def exercise(name, package, work, edge):
         elif step == 2:
             run(*helm, "rollback", "opshub", "1", "--wait", "--timeout", "180s")
         else:
-            chart = baseline if step == 0 else package / "opshub-4.0.0-rc.1.tgz"
+            chart = baseline if step == 0 else package / "opshub-4.0.0-rc.2.tgz"
             run(
                 *helm,
                 "install" if step == 0 else "upgrade",
