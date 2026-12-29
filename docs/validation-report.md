@@ -501,6 +501,12 @@ SHA-256 values for this run follow. Repackaging the chart may change its archive
 | api.cdx.json | `d290fd1e2eb250251c0961475aa753bb447114672365ff3a23cb2ab8756d57ac` |
 | web.cdx.json | `bcfaadd1ffb86aec44fd00e052f0566be408a7cad9965aadec3f48fb9e9ccae4` |
 
+## Native platform checks
+
+On 29 December 2026, extracted the public 8fc613a source ZIP under a Windows directory containing a space. Windows Python 3.15.3 passed all three launcher unit tests. Ran the installer with Windows Python and Docker Desktop (Linux engine 29.10.2, Compose 5.8.1). Interactive administrator setup succeeded. Windows Edge verified sign-in, an incident write and readback, onboarding checks without repository traffic and a direct delivery denial. PowerShell stopped the project and started it with a different port, name and registration policy. Edge verified that the same account and incident persisted. Stopped the isolated test instance and retained the volume.
+
+The [Windows 2025 runner](https://github.com/rae230/opshub-platform/actions/runs/52576562518) also passed the launcher tests and web production build. The first macOS job was still queued when the latest macOS runner was requested. Full Mac Docker startup remains unverified.
+
 ## Self-hosted source quick start
 
 On 29 December 2026, the community launcher was tested on Linux with Python 3.12 and Docker Compose 5.8.1. The application changes follow RC2. V3.4 and the existing RC2 image pair do not include them.

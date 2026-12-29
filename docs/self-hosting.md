@@ -4,7 +4,7 @@ OpsHub is [MIT licensed](../LICENSE). Keep the copyright and license notice with
 
 ## First start
 
-Use a local Docker engine with Linux containers, a Compose plugin that supports `!override`, and Python 3.9 or newer. The launcher uses only the Python standard library. Linux and Ubuntu under WSL2 are the tested path. The first build needs internet access for base images and dependencies. No Git checkout is required.
+Use a local Docker engine with Linux containers, a Compose plugin that supports `!override`, and Python 3.9 or newer. The launcher uses only the Python standard library. The first build needs internet access for base images and dependencies. No Git checkout is required.
 
 1. Download and extract the [source ZIP](https://github.com/rae230/opshub-platform/archive/refs/heads/main.zip). Use the source tree that includes `opshub.py`. The old V3.4 archive does not include it.
 2. Start Docker. Open a terminal inside the extracted folder and run `python3 opshub.py`.
@@ -12,6 +12,26 @@ Use a local Docker engine with Linux containers, a Compose plugin that supports 
 4. Open [the local desk](http://127.0.0.1:8080). Sign in, choose **New incident**, save it, reopen it and add a team comment. Reload to confirm the timeline.
 
 The launcher builds the database, API and web images from the downloaded source. It generates database credentials and a session signing key, applies migrations, provisions the restricted API database role and creates the first administrator interactively. Only the web port is published. The database and API run inside the Compose network. The endpoint uses HTTP on loopback.
+
+## Platforms
+
+- **Windows.** Start Docker Desktop with Linux containers. Extract the ZIP in File Explorer. In the extracted folder, open PowerShell and run `py -3 opshub.py`. Use `py -3` in place of `python3` in all examples. The launcher runs on Windows while PostgreSQL, the API and the web server run in Linux containers. Windows container mode is unsupported.
+- **Linux or Ubuntu in WSL2.** Run `python3 opshub.py` from the extracted folder. For WSL2, enable Docker integration for that distribution. A Linux shell and Windows use different home directories. Run subsequent commands from the same environment used for installation.
+- **macOS.** Start a local Linux Docker engine with Compose and run `python3 opshub.py` in Terminal from the extracted folder. See [platform verification](validation-report.md#native-platform-checks) for coverage before choosing a deployment.
+
+## What a company can do
+
+The [MIT license](../LICENSE) permits internal and commercial use, modifications, redistribution and sale. Keep its copyright and permission notice in copies or substantial portions. Check the licenses of bundled dependencies and infrastructure tools separately. The license provides no warranty or support commitment.
+
+| Need | OpsHub capability | Setup boundary |
+|---|---|---|
+| Incident response | Assign an owner, set severity and priority, track resolution targets, change status and leave a timeline for the next shift. | Available locally. Each team decides who responds and how to page them. |
+| Access control | Administrators approve users, assign roles and end sessions. Operators update tickets and viewers read them. | Use local accounts by default. [Microsoft sign-in](entra.md) requires a tenant, HTTPS, explicit mappings and company MFA policy. |
+| Delivery visibility | Review workflow results, releases and pull requests from the GUI. | Connect an optional GitHub repository. [Company mode](company-setup.md) restricts reads by role and disables repository writes and hosted dispatch. |
+| Team separation | Give teams separate users, incident records and sessions. | Use [separate deployments](team-workspaces.md). They do not share a global report, membership or approvals. |
+| Recovery and availability | Review incident backups and restores, transfer prepared encrypted backups and use redundant API instances. | Provision separate storage, keys and services. Database promotion and fencing remain infrastructure responsibilities. |
+
+The quick start binds only to the local computer. For a shared company service, use [production acceptance](company-readiness.md#production-acceptance) to plan network access, monitoring, backups, restore tests and ownership. An installation does not automatically monitor or manage an existing estate.
 
 ## Change preferences
 
