@@ -1,14 +1,16 @@
 # OpsHub V4.0.0 release decision
 
-**V3.4.0 remains the stable release.** OpsHub is public under the [MIT license](../LICENSE). Anyone can try the [local source installer](self-hosting.md) without company infrastructure. The installer and repository-free mode were added after RC2.
+[Check current published releases](https://github.com/rae230/opshub-platform/releases). OpsHub is public under the [MIT license](../LICENSE). Anyone can try the [local source installer](self-hosting.md) without company infrastructure. The installer and repository-free mode were added after RC2.
 
 ## Community release scope
 
-A public release should cover installation from the actual distribution archive, first administrator creation, restart and upgrade with retained data, customization, an incident handover and operation with repository reads disabled. Verify the final images and archive checksums, publish requirements and limitations, and retain a rollback path. No V4.0.0 tag has been published by this change.
+The [Community Edition source ZIP](https://github.com/rae230/opshub-platform/archive/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5.zip) targets commit `8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5`. See the [distribution checks](validation-report.md#v400-community-edition-distribution) and [installation guide](self-hosting.md). The launcher builds from source. The application image inventories apply to the CI builds. Keep the approved archive and checksums together.
+
+Before publishing, confirm the draft still targets this exact revision, every asset matches its checksum and both image inventories correspond to the [main build](https://github.com/rae230/opshub-platform/actions/runs/52563698088). Publishing the release and deploying infrastructure are separate actions.
 
 An organization adopting OpsHub decides which integrations and availability targets it needs. Entra, NFS or SMB storage and multi-host failover are optional. The company checklist below is for deployment owners who need those capabilities. A community release does not certify anyone's production environment.
 
-## Candidate under review
+## Earlier RC2 pilot artifacts
 
 | Item | Reference |
 |---|---|
@@ -39,7 +41,7 @@ Record a named reviewer, test date, revision, environment, expected result, actu
 3. Review the exact upstream tag and successful required checks. Compare its application source against the tested revision. Bind the final chart, checksums and both CycloneDX inventories to the internal release record.
 4. Verify downloaded assets and checksums. Keep the previous release and approved recovery copy available. Deployment and GitOps promotion are separate changes.
 
-## Draft release notes
+## Deployment notes for existing installations
 
 OpsHub V4 adds company workspaces, restricted repository reads, Microsoft Entra sign-in, administrator session controls and a guided onboarding report. Operators can manage incidents without a personal repository account. Team deployments can use reviewed incident archives, encrypted backup transfers, redundant API replicas and reconnection to a promoted PostgreSQL writer.
 

@@ -24,9 +24,9 @@ The new address is [http://127.0.0.1:8088](http://127.0.0.1:8088). Preferences p
 
 The launcher creates a separate workspace on this computer. Existing lab accounts stay with their original database. Registration and repository integration start disabled. Keep local HTTP on loopback. See the **[self-hosting guide](docs/self-hosting.md)** for customization, upgrades, backups and deployment boundaries.
 
-[Stable release v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) · [V4 release status](docs/v4-release.md) · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
+[Latest published release](https://github.com/rae230/opshub-platform/releases/latest) · [V4 release status](docs/v4-release.md) · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
 
-The launcher is available in the updated source tree. Older release archives, including V3.4, predate it.
+Use the [reviewed Community Edition ZIP](https://github.com/rae230/opshub-platform/archive/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5.zip) for a fixed revision. The main branch changes over time. Older release archives, including V3.4, predate the launcher.
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 
