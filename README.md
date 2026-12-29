@@ -12,6 +12,8 @@ python3 opshub.py
 
 The first start downloads build dependencies, prepares PostgreSQL and asks you to create your administrator. Choose a password of 12–128 characters. Open **[http://127.0.0.1:8080](http://127.0.0.1:8080)** and sign in. No GitHub account, cloud subscription, Python packages on the host or Kubernetes cluster are required.
 
+**Workspace help** opens task shortcuts for your role from the sidebar.
+
 **Try it:** Select **New incident**, enter a title and save. Reopen the incident from the list to assign it or add a comment. Use **People** to review account requests if you enable registration.
 
 ### Make it yours
@@ -32,13 +34,13 @@ Use the [reviewed Community Edition ZIP](https://github.com/rae230/opshub-platfo
 
 ## Optional deployments and development
 
-**[Platform walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Local launcher](#quick-start) · [Existing developer stack](#run-locally)
+**[Operator guide](docs/gui-operations.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Local launcher](#quick-start) · [Existing developer stack](#run-locally)
 
 The platform runs on Docker Compose and in two namespaces on a single-node kind cluster. GitHub Actions tests and publishes the application images. Argo CD deploys the exact image digests selected in Git. The AWS design has been validated statically only.
 
 ![Incident dashboard showing five synthetic incidents across four statuses](docs/images/desk.png)
 
-[View the incident timeline](docs/images/timeline.png) · [Reproduce these screenshots](docs/frontend.md#portfolio-demo)
+[View the incident timeline](docs/images/timeline.png) · [Reproduce these screenshots](docs/frontend.md#product-screenshots)
 
 ## Engineering walkthrough
 
@@ -66,7 +68,7 @@ flowchart TD
   Registry -->|Pull by digest| Dev
 ```
 
-Publishing an image does not deploy it. The [release walkthrough](docs/demo.md#2-trace-the-release) shows why the application source commit, chart commit and running image digest can all differ.
+Publishing an image does not deploy it. The [GitOps guide](docs/gitops.md) shows why the application source commit, chart commit and running image digest can all differ.
 
 ## Inside the lab
 
@@ -74,7 +76,7 @@ Development tracks main. Staging stays at a reviewed revision until a manual syn
 
 ![Argo CD showing the development and staging applications synced and healthy](docs/images/argocd.png)
 
-[View all ten Grafana panels](docs/images/grafana.png) · [Read the traffic and error budget signals](docs/demo.md#3-read-the-signals)
+[View all ten Grafana panels](docs/images/grafana.png) · [Read the traffic and error budget signals](docs/observability.md)
 
 [Inspect network boundaries](docs/architecture.md#network-boundaries) · [Rehearse a rollback](docs/gitops.md) · [Follow an alert](docs/observability.md) · [Set up locally](docs/local-development.md)
 

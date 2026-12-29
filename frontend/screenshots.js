@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 // Only invoked by the isolated browser harness after the normal workflow passes.
-export async function capturePortfolio(page) {
+export async function captureScreenshots(page) {
 	if (
 		process.env.STACK_URL ||
 		new URL(page.url()).origin !== "http://localhost:15173"

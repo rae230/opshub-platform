@@ -22,7 +22,7 @@ See the [validation register](docs/validation-report.md) for verification result
 - V2.9 verified registry publication, digest promotion and local fallback. Keep development promotion and package visibility changes separate.
 - V3.0 development storage preserved, database replacements verified, registry pair deployed to Compose and staging, AWS static findings resolved.
 - V3.0 follow-up — PR #7 merged. Both Kubernetes environments use the reviewed b988179 application pair.
-- V3.1 — Review the [platform walkthrough](docs/demo.md) and operational screenshots before release preparation.
+- V3.1 — Review the [operator guide](docs/gui-operations.md) and operational screenshots before release preparation.
 - V3.2 — Published 8636334. Follow-up corrects drill timing and records the live retest.
 
 ## GUI programme

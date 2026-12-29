@@ -82,7 +82,7 @@ export function Shell({
 					{ id: "audit", label: "Audit history", icon: ClipboardList },
 				]
 			: []),
-		{ id: "learn", label: "Learning centre", icon: BookOpen },
+		{ id: "help", label: "Workspace help", icon: BookOpen },
 	];
 	const open = useCallback(() => {
 		search("");

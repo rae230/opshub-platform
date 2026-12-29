@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { capturePortfolio } from "./portfolio.js";
+import { captureScreenshots } from "./screenshots.js";
 
 test("access form validates short passwords", async ({ page }) => {
 	await page.goto("/");
@@ -53,6 +53,10 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await click("Sign out");
 	await credentials("member@example.org");
 	await click("Sign in");
+	await click("Workspace help");
+	await expect(page.getByText("Respond to an incident")).toBeVisible();
+	await expect(page.getByText("Manage the workspace")).toHaveCount(0);
+	await page.getByRole("link", { name: "incident desk" }).click();
 	await click("New incident");
 	await expect(page.getByLabel("Investigate incident")).toHaveCount(0);
 	await fill("Title", "API latency");
@@ -120,7 +124,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await page.reload();
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
 	await expect(page.getByText(/Comment: Tracing/)).toBeVisible();
-	if (process.env.OPSHUB_DEMO === "1") await capturePortfolio(page);
+	if (process.env.OPSHUB_DEMO === "1") await captureScreenshots(page);
 	const profile = "**/delivery/workspace/profile";
 	await page.route(profile, (route) =>
 		route.fulfill({
@@ -230,9 +234,10 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 		page.getByRole("heading", { name: "Audit history" }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 375, height: 812 });
-	await page.getByRole("button", { name: "Learning centre" }).click();
-	await page.getByText("GitOps", { exact: true }).click();
-	await expect(page.getByText(/Argo CD compares/)).toBeVisible();
+	await page.getByRole("button", { name: "Workspace help" }).click();
+	await expect(page.getByText("Manage the workspace")).toBeVisible();
+	await page.getByRole("link", { name: "People", exact: true }).click();
+	await expect(page).toHaveURL(/#people$/);
 	await page.getByRole("button", { name: "Incidents", exact: true }).click();
 	await page.locator('.stats [data-status="open"]').click();
 	await expect(page.getByLabel("Filter status")).toHaveValue("open");
@@ -642,6 +647,10 @@ if (process.env.OPSHUB_COMPANY_TEST === "1") {
 		await expect(
 			page.getByRole("button", { name: "Run onboarding checks" }),
 		).toHaveCount(0);
+		await click("Workspace help");
+		await expect(page.getByText("Respond to an incident")).toBeVisible();
+		await expect(page.getByText("Manage the workspace")).toHaveCount(0);
+		await page.getByRole("link", { name: "incident desk" }).click();
 		await click("New incident");
 		await page.getByLabel("Title").fill("Pilot handover");
 		await click("Save incident");
@@ -874,3 +883,48 @@ if (process.env.OPSHUB_TEST_SERVER === "1") {
 		).toBeVisible();
 	});
 }
+
+test("viewer help supports existing bookmarks without management links", async ({
+	page,
+}) => {
+	await page.route("**/api/v1/me", (route) =>
+		route.fulfill({
+			json: {
+				id: 12,
+				role: "viewer",
+				full_name: "Reader",
+				email: "reader@example.org",
+			},
+		}),
+	);
+	await page.route("**/api/v1/delivery/workspace/profile", (route) =>
+		route.fulfill({
+			json: { company: "Example", repository: null, lab: false },
+		}),
+	);
+	await page.route("**/api/v1/incidents?*", (route) =>
+		route.fulfill({ json: [] }),
+	);
+	await page.route("**/api/v1/incidents/summary", (route) =>
+		route.fulfill({ json: {} }),
+	);
+	await page.route("**/api/v1/incidents/analytics", (route) =>
+		route.fulfill({
+			json: {
+				counts: {},
+				targets: {},
+				completed: 0,
+				compliance: null,
+				mean_seconds: null,
+			},
+		}),
+	);
+	await page.goto("/#learn");
+	await expect(page.getByText(/Viewers have read-only access/)).toBeVisible();
+	await expect(page.getByRole("link", { name: "incident desk" })).toBeVisible();
+	await expect(
+		page.getByRole("link", {
+			name: /Create an incident|CI\/CD runs|People|Integration setup/,
+		}),
+	).toHaveCount(0);
+});

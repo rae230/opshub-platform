@@ -10,7 +10,7 @@ import { Assurance } from "./Assurance";
 import { Lab } from "./Lab";
 import { Delivery } from "./Delivery";
 import { Shell } from "./Shell";
-import { Learning } from "./Learning";
+import { Help } from "./Help";
 import { useEffectEvent, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -335,7 +335,7 @@ function App() {
 	async function route(user: User, profile = workspace) {
 		const hash = location.hash;
 		edit(undefined);
-		const section = hash.slice(1);
+		const section = hash === "#learn" ? "help" : hash.slice(1);
 		const allowed = [
 			"services",
 			...(profile?.repository ? ["repository", "runs", "checks"] : []),
@@ -352,7 +352,7 @@ function App() {
 						"recovery",
 						"release",
 					]),
-			"learn",
+			"help",
 			...(user.role === "admin"
 				? ["setup", "people", "audit", "database", "terraform"]
 				: []),
@@ -570,8 +570,8 @@ function App() {
 						images={view === "images"}
 						api={api}
 					/>
-				) : view === "learn" ? (
-					<Learning />
+				) : view === "help" ? (
+					<Help role={me.role} repository={!!workspace?.repository} />
 				) : view === "repository" ? (
 					<Repository repository={workspace?.repository} api={api} />
 				) : view === "services" ? (
