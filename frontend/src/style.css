@@ -507,3 +507,28 @@ pre {
 article li {
 	margin-bottom: 6px;
 }
+
+.severity-report {
+	margin: 1rem 0;
+	min-width: 0;
+}
+.severity-report summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+.severity-scroll {
+	overflow-x: auto;
+	margin: 1rem 0;
+}
+.severity-scroll table {
+	width: 100%;
+	font-variant-numeric: tabular-nums;
+}
+.severity-scroll :is(td, th) {
+	text-align: right;
+	padding: 0.5rem;
+	border-bottom: 1px solid #8493a555;
+}
+.severity-scroll th:first-child {
+	text-align: left;
+}

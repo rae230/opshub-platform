@@ -31,12 +31,85 @@ const levels = {
 };
 type Level = keyof typeof levels;
 type Analytics = {
+	by_severity?: Record<
+		string,
+		Partial<Record<Level, number>> & { unassigned: number }
+	>;
 	counts: Partial<Record<Level, number>>;
 	targets: Record<string, number>;
 	completed: number;
 	compliance: number | null;
 	mean_seconds: number | null;
 };
+function SeverityReport({ report }: { report: Analytics }) {
+	const breakdown = report.by_severity;
+	if (!breakdown) return null;
+	const columns = [
+		"Severity",
+		"Target (h)",
+		"On track",
+		"At risk",
+		"Overdue",
+		"Unassigned active",
+		"Met",
+		"Missed",
+		"Unknown",
+	];
+	const rows = Object.entries(report.targets).map(([severity, hours]) => {
+		const counts = breakdown[severity];
+		return [
+			`S${severity}`,
+			hours,
+			counts.on_track ?? 0,
+			counts.at_risk ?? 0,
+			counts.overdue ?? 0,
+			counts.unassigned,
+			counts.met ?? 0,
+			counts.missed ?? 0,
+			counts.unknown ?? 0,
+		];
+	});
+	const csv = [columns, ...rows].map((row) => row.join(",")).join("\r\n");
+	return (
+		<details className="severity-report">
+			<summary>Service review by severity</summary>
+			<p>
+				All incidents, regardless of queue filters. Unassigned active incidents
+				also appear under their deadline status. Met and missed cover all time.
+				Unknown means no resolution time is available.
+			</p>
+			<div className="severity-scroll">
+				<table aria-label="Resolution targets by severity">
+					<thead>
+						<tr>
+							{columns.map((title) => (
+								<th key={title} scope="col">
+									{title}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr key={row[0]}>
+								<th scope="row">{row[0]}</th>
+								{row.slice(1).map((value, i) => (
+									<td key={columns[i + 1]}>{value}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<a
+				download="opshub-service-review.csv"
+				href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}
+			>
+				Download service review CSV
+			</a>
+		</details>
+	);
+}
 function ServiceReport({ report }: { report: Analytics }) {
 	const { counts, completed, mean_seconds, compliance } = report;
 	return (
@@ -803,7 +876,12 @@ function App() {
 								</button>
 							))}
 						</div>
-						{report && <ServiceReport report={report} />}
+						{report && (
+							<>
+								<ServiceReport report={report} />
+								<SeverityReport report={report} />
+							</>
+						)}
 						<div className="queue">
 							<h2>Incident queue</h2>
 							<button

@@ -75,3 +75,32 @@ def test_deadlines():
         assert after["completed"] == before["completed"] + 2
         assert after["counts"]["missed"] == before["counts"].get("missed", 0) + 1
         assert after["counts"]["met"] == before["counts"].get("met", 0) + 1
+        for state in ("at_risk", "overdue", "met", "missed"):
+            assert (
+                after["by_severity"][1][state]
+                == before["by_severity"][1].get(state, 0) + 1
+            )
+        assert (
+            after["by_severity"][1]["unassigned"]
+            == before["by_severity"][1]["unassigned"] + 3
+        )
+        assert after["by_severity"][2] == before["by_severity"][2]
+        db.add(
+            Incident(
+                title="Assigned",
+                description="",
+                severity=2,
+                priority=2,
+                status="open",
+                created_at=now,
+                assignee=actor.id,
+            )
+        )
+        db.flush()
+        mixed = sla.report(db)
+        assert mixed["counts"]["on_track"] == after["counts"]["on_track"] + 1
+        assert (
+            mixed["by_severity"][2]["unassigned"]
+            == before["by_severity"][2]["unassigned"]
+        )
+        assert mixed["by_severity"][1] == after["by_severity"][1]

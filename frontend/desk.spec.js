@@ -55,6 +55,19 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await click("New incident");
 	await fill("Title", "API latency");
 	await click("Save incident");
+	await page.getByText("Service review by severity").click();
+	const table = page.getByRole("table", {
+		name: "Resolution targets by severity",
+	});
+	await expect(table).toBeVisible();
+	const download = page.waitForEvent("download");
+	await page.getByText("Download service review CSV").click();
+	const file = await download;
+	const csv = await readFile(await file.path(), "utf8");
+	expect(csv).toContain("Unassigned active,Met,Missed,Unknown");
+	expect(csv).toContain("\r\nS1,");
+	expect(csv).not.toContain("API latency");
+	await page.getByText("Service review by severity").click();
 	await click(/API latency/);
 	await page
 		.getByRole("combobox", { name: "Status", exact: true })
