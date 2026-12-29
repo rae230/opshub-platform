@@ -95,3 +95,15 @@ def test_company_mode_never_falls_back_to_demo():
     assert cfg.DELIVERY_REPOSITORY == "example-org/operations"
     assert cfg.REGISTRATION_DOMAIN == "example.org"
     assert not cfg.lab_delivery and cfg.minimum_access == "admin"
+
+
+def test_local_workspace_without_delivery(monkeypatch):
+    admin, _ = account("admin")
+    monkeypatch.setattr(settings, "DELIVERY_ENABLED", False)
+    profile = admin.get("delivery/workspace/profile").json()
+    assert profile["repository"] is None and profile["lab"] is False
+    assert (
+        not settings.lab_delivery and not dispatch.enabled() and not reviews.enabled()
+    )
+    for source in delivery.sources:
+        assert admin.get(f"delivery/{source}").status_code == 403

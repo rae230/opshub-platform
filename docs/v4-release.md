@@ -1,6 +1,12 @@
 # OpsHub V4.0.0 release decision
 
-**Hold publication.** V3.4.0 remains the latest stable release. V4 is available for supervised local evaluation with synthetic data. Do not use a passing CI run, an onboarding summary or a local restore as company approval.
+**V3.4.0 remains the stable release.** OpsHub is public under the [MIT license](../LICENSE). Anyone can try the [local source installer](self-hosting.md) without company infrastructure. The installer and repository-free mode were added after RC2.
+
+## Community release scope
+
+A public release should cover installation from the actual distribution archive, first administrator creation, restart and upgrade with retained data, customization, an incident handover and operation with repository reads disabled. Verify the final images and archive checksums, publish requirements and limitations, and retain a rollback path. No V4.0.0 tag has been published by this change.
+
+An organization adopting OpsHub decides which integrations and availability targets it needs. Entra, NFS or SMB storage and multi-host failover are optional. The company checklist below is for deployment owners who need those capabilities. A community release does not certify anyone's production environment.
 
 ## Candidate under review
 
@@ -14,7 +20,7 @@
 
 This candidate contains the company onboarding panel. The earlier [RC1 image selection](https://github.com/rae230/opshub-platform/blob/7c9050074663d5639320a67e9b5aeb006923864f/deploy/pilot/v4.yaml) remains available for comparison. The existing GitOps defaults remain unchanged.
 
-## Company decisions still needed
+## Optional company deployment review
 
 Record a named reviewer, test date, revision, environment, expected result, actual result and a restricted evidence reference for each row in the company change record. Keep secrets, personal data and raw logs out of the repository.
 
@@ -26,12 +32,12 @@ Record a named reviewer, test date, revision, environment, expected result, actu
 | Security and integration owners | Review team isolation, service permissions, key rotation, private repository reads, trusted company HTTPS and independent audit retention. | Pending |
 | Service owner | Accept sustained load, external alert delivery, support handover, rollback and the remaining [production checks](company-readiness.md#production-acceptance). | Pending |
 
-## Publication procedure after acceptance
+## Company promotion after acceptance
 
 1. Confirm all evidence covers the proposed application revision and image digests. Resolve gaps or repeat affected tests if the artifacts change. Obtain the company release decision and record it with the approved change.
 2. Prepare the stable chart at version 4.0.0 with the reviewed pair and matching staging values. Verify the final renders, checksum, installation and rollback using the final package. Keep the local RC2 archive separately identified.
-3. Review the exact tag target and successful required checks. Compare its application source against the tested revision. Bind the final chart, checksums and both CycloneDX inventories to that release record. Do not select an image solely because it is the latest build.
-4. Publish the approved tag and release notes only after sign-off. Verify the remote tag target, downloaded assets and checksums. Keep the previous release and approved recovery copy available. Deployment and GitOps promotion are separate changes.
+3. Review the exact upstream tag and successful required checks. Compare its application source against the tested revision. Bind the final chart, checksums and both CycloneDX inventories to the internal release record.
+4. Verify downloaded assets and checksums. Keep the previous release and approved recovery copy available. Deployment and GitOps promotion are separate changes.
 
 ## Draft release notes
 

@@ -1,0 +1,29 @@
+# Used by opshub.py with stack.yaml. Only the web service has a host port.
+services:
+  db:
+    build: ../database
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [data:/var/lib/postgresql/data]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U owner -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    environment:
+      COMPANY_MODE: "true"
+      COMPANY_NAME: ${COMPANY_NAME:?}
+      TEAM_ID: ${TEAM_ID:?}
+      DELIVERY_ENABLED: ${DELIVERY_ENABLED:?}
+      DELIVERY_REPOSITORY: ${DELIVERY_REPOSITORY:?}
+      DELIVERY_ACCESS: admin
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:?}
+  web:
+    ports: !override ["127.0.0.1:${WEB_PORT:?}:8080"]
+volumes:
+  data:

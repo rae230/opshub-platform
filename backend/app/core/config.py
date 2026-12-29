@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     )
     REGISTRATION_OPEN: bool = True
     REGISTRATION_DOMAIN: str | None = None
+    DELIVERY_ENABLED: bool = True
     DELIVERY_REPOSITORY: str = LAB_REPOSITORY
     DELIVERY_READ_TOKEN: SecretStr | None = None
     DELIVERY_ACCESS: Literal["admin", "operator", "viewer"] | None = None
@@ -115,8 +116,12 @@ class Settings(BaseSettings):
 
     @property
     def lab_delivery(self) -> bool:
-        return self.DELIVERY_REPOSITORY == LAB_REPOSITORY and not (
-            self.DELIVERY_READ_TOKEN and self.DELIVERY_READ_TOKEN.get_secret_value()
+        return (
+            self.DELIVERY_ENABLED
+            and self.DELIVERY_REPOSITORY == LAB_REPOSITORY
+            and not (
+                self.DELIVERY_READ_TOKEN and self.DELIVERY_READ_TOKEN.get_secret_value()
+            )
         )
 
     @property
@@ -125,7 +130,11 @@ class Settings(BaseSettings):
 
     def can_read_delivery(self, role: str) -> bool:
         levels = {"viewer": 0, "operator": 1, "admin": 2}
-        return role in levels and levels[role] >= levels[self.minimum_access]
+        return (
+            self.DELIVERY_ENABLED
+            and role in levels
+            and levels[role] >= levels[self.minimum_access]
+        )
 
     POSTGRES_USER: str
     POSTGRES_PASSWORD: SecretStr = Field(min_length=1)

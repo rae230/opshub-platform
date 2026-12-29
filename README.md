@@ -1,18 +1,38 @@
-# OpsHub Platform
+# OpsHub
 
-**[V4 RC2 pilot release notes](docs/v4-pilot.md)** · [V4.0.0 release decision](docs/v4-release.md) · [Printable staff handover exercise](docs/pilot-handout.html) · [Package and recovery rehearsal](docs/pilot-package.md)
+A self-hosted incident desk for teams and individuals. Track incidents, assign owners, follow deadlines and leave a timeline for the next shift. [MIT licensed](LICENSE). Run it locally with your own data, change the code and deploy it on your infrastructure.
 
-**[Team workspaces](docs/team-workspaces.md)** · **[Microsoft Entra ID pilot](docs/entra.md)** · **[V4 company setup](docs/company-setup.md)** · **[Company pilot readiness](docs/company-readiness.md)** · **[Use OpsHub without a repository account](docs/gui-operations.md)** · **[Test the GUI locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
+## Quick start
 
-For existing accounts, use [the persistent source workspace](docs/frontend.md) or [the Compose release](#run-locally). For a separate test database, stop the source workspace first. From this prepared workspace, run `bash scripts/workspace.sh --checks` and open [the sandbox](http://127.0.0.1:5173). Create a disposable administrator at the prompt. Ctrl+C discards the sandbox. The [GUI release guide](docs/gui-release.md) covers the pinned images, migration and rollout.
+Install Python 3.9+ and Docker with the Compose plugin supporting `!override`. Start Docker. [Download the source ZIP](https://github.com/rae230/opshub-platform/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `opshub.py`. On Windows use Ubuntu in WSL2 with Docker integration.
 
-[Stable release v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) · [Validation evidence](docs/validation-report.md) · [Monitoring drill correction](docs/observability.md#troubleshoot-an-outage-drill-that-stays-green)
+```sh
+python3 opshub.py
+```
+
+The first start downloads build dependencies, prepares PostgreSQL and asks you to create your administrator. Choose a password of 12–128 characters. Open **[http://127.0.0.1:8080](http://127.0.0.1:8080)** and sign in. No GitHub account, cloud subscription, Python packages on the host or Kubernetes cluster are required.
+
+**Try it:** Select **New incident**, enter a title and save. Reopen the incident from the list to assign it or add a comment. Use **People** to review account requests if you enable registration.
+
+### Make it yours
+
+```sh
+python3 opshub.py start --name "Orbit Support" --port 8088 --sla 2 6 18 48
+```
+
+The new address is [http://127.0.0.1:8088](http://127.0.0.1:8088). Preferences persist. Use `python3 opshub.py stop` to stop it, `python3 opshub.py` to resume and `python3 opshub.py --help` for options.
+
+The launcher creates a separate workspace on this computer. Existing lab accounts stay with their original database. Registration and repository integration start disabled. Keep local HTTP on loopback. See the **[self-hosting guide](docs/self-hosting.md)** for customization, upgrades, backups and deployment boundaries.
+
+[Stable release v3.4.0](https://github.com/rae230/opshub-platform/releases/tag/v3.4.0) · [V4 release status](docs/v4-release.md) · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
+
+The launcher is available in the updated source tree. Older release archives, including V3.4, predate it.
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 
-OpsHub is a self-hosted incident desk for one operations team. Operators can assign incidents, track resolution deadlines and leave a timeline for the next shift. Administrators approve access. Viewers can follow an incident without changing it.
+## Optional deployments and development
 
-**[Platform walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Run locally](#run-locally)
+**[Platform walkthrough](docs/demo.md)** · [Architecture](docs/architecture.md) · [Validation results](docs/validation-report.md) · [Local launcher](#quick-start) · [Existing developer stack](#run-locally)
 
 The platform runs on Docker Compose and in two namespaces on a single-node kind cluster. GitHub Actions tests and publishes the application images. Argo CD deploys the exact image digests selected in Git. The AWS design has been validated statically only.
 
@@ -59,6 +79,9 @@ Development tracks main. Staging stays at a reviewed revision until a manual syn
 [Inspect network boundaries](docs/architecture.md#network-boundaries) · [Rehearse a rollback](docs/gitops.md) · [Follow an alert](docs/observability.md) · [Set up locally](docs/local-development.md)
 
 ## Run locally
+
+For a new personal workspace, use the [quick start](#quick-start). The following instructions are for an existing developer stack. [Persistent source workspace](docs/frontend.md) · [Disposable GUI sandbox](docs/local-review.md) · [Team workspaces](docs/team-workspaces.md) · [Company setup](docs/company-setup.md) · [Entra pilot](docs/entra.md) · [GUI guide](docs/gui-operations.md) · [V4 pilot](docs/v4-pilot.md)
+
 Use Ubuntu WSL2, Docker with Compose supporting !override, Python 3.12 with venv, Git, curl and OpenSSL. The preconfigured workspace already has a migrated database and restricted application login. For a **fresh clone**, follow [local setup](docs/local-development.md) through the one-time role and administrator steps first.
 
 From the repository root on an initialized workspace run
