@@ -61,7 +61,7 @@ def report(db):
         .outerjoin(resolutions, Incident.id == resolutions.c.incident_id)
         .group_by(state, Incident.severity)
     )
-    counts = {}
+    counts: dict[str, int] = {}
     seconds = 0.0
     breakdown = {severity: {"unassigned": 0} for severity in targets}
     for level, count, average, severity, unassigned in rows:
