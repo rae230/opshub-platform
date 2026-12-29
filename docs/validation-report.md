@@ -507,6 +507,8 @@ On 29 December 2026, extracted the public 8fc613a source ZIP under a Windows dir
 
 The [Windows 2025 runner](https://github.com/rae230/opshub-platform/actions/runs/52576562518) also passed the launcher tests and web production build. On [macOS 26.7.3 ARM64](https://github.com/rae230/opshub-platform/actions/runs/52577374899/job/162685020001), three native launcher unit tests, frontend build and Compose configuration validation passed. On the same Mac, the API ran against a fresh PostgreSQL 17 cluster. Chromium completed registration, administrator approval, operator incident creation, status change, comment and reload. The hosted Mac reported no running Docker engine. This covers the native application and configuration. A full Docker Desktop install on a Mac still needs verification.
 
+On [Intel macOS 26](https://github.com/rae230/opshub-platform/actions/runs/52580949708/job/162697406291), the three launcher tests, production web build, native API and Chromium workflow described above, and Compose configuration check passed. The test used a checksum-verified PostgreSQL 17 package after a Homebrew source build timed out. This runner also had no running Docker engine.
+
 ## Self-hosted source quick start
 
 On 29 December 2026, the community launcher was tested on Linux with Python 3.12 and Docker Compose 5.8.1. The application changes follow RC2. V3.4 and the existing RC2 image pair do not include them.
