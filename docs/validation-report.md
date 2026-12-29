@@ -470,3 +470,9 @@ This single-host drill used synthetic records, temporary keys and a local backup
 Ran `OPSHUB_COMPANY_TEST=1 bash scripts/browser.sh` with STACK_URL unset on isolated PostgreSQL. The expanded Chromium case passed domain rejection, operator repository restrictions including direct navigation, incident creation, a status change, comment persistence after reload and administrator session revocation. An initial test missed the return to the list on save. Reopening the incident before commenting corrected the exercise. No real identity provider or private repository was required.
 
 Verified 108 local links across the release notes, readiness, package, GUI, README and roadmap documents. Chromium rendered the staff handout without horizontal overflow at 320, 390 and 1024 pixels and produced a single A4 page. Biome passed on the browser test file.
+
+## 29 December 2026 · Company onboarding panel
+
+Based on a5a5e9b after [main verification](https://github.com/rae230/opshub-platform/actions/runs/52510976974). Ran `OPSHUB_COMPANY_TEST=1 bash scripts/browser.sh` with OPSHUB_TEST_RECOVERY set to 0 and 1 in separate isolated PostgreSQL runs. Both passed. Chromium confirmed that a restricted operator could not open the panel, the administrator could rerun checks and the downloaded JSON matched the expected six labels and timestamp. The first read exercised real disabled and empty recovery database states. Fixtures simulated repository data, provider failure and the configured share response. The company incident handover and end-session checks also passed in each run.
+
+Frontend lint, production build and Biome checks passed. [Onboarding checks](company-setup.md#run-onboarding-checks) are a post-RC1 source change. No live tenant, private repository, NFS or SMB share or external recovery host was verified.

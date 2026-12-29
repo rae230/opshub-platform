@@ -1,8 +1,9 @@
-import { BackupReminder } from "./Builders";
 import { useEffect, useState } from "react";
+import { BackupReminder } from "./Builders";
+
 type Counts = { incidents: number; events: number };
 type Archive = Counts & { id: string; captured: string; restores: number };
-type Status = {
+export type RecoveryStatus = {
 	share?: string | null;
 	schedule?: {
 		state: string;
@@ -20,14 +21,14 @@ type Preview = Counts & {
 };
 type Props = { api: <T>(path: string, body?: unknown) => Promise<T> };
 export function Recovery({ api }: Props) {
-	const [status, show] = useState<Status>();
+	const [status, show] = useState<RecoveryStatus>();
 	const [error, fail] = useState("");
 	const [busy, lock] = useState(false);
 	const [plan, preview] = useState<Preview & { key: string }>();
 	const path = "operations/recovery";
 	useEffect(() => {
 		let live = true;
-		api<Status>(path)
+		api<RecoveryStatus>(path)
 			.then((value) => {
 				if (live) show(value);
 			})
@@ -136,7 +137,7 @@ export function Recovery({ api }: Props) {
 						preview(undefined);
 						fail("");
 						try {
-							show(await api<Status>(path));
+							show(await api<RecoveryStatus>(path));
 						} catch (e) {
 							show(undefined);
 							fail(
