@@ -7,7 +7,7 @@ For browser testing install Playwright Chromium with npx playwright install chro
 
 The incident desk uses hash navigation. #incidents/1 opens a record after authentication. #people is restricted to administrators and #new to operators and administrators. The server checks permissions independently. Pagination requests one extra record to decide whether Next should be available.
 
-## Portfolio demo
+## Product screenshots
 Complete the browser prerequisites above, then run from the repository root with ports 18011 and 15173 free.
 
 ```bash
@@ -23,7 +23,7 @@ The dark summary strip covers the entire team across all pages. Compliance count
 
 Press Ctrl+K or Command+K to find a page or start an incident. Pick a status card to replace the current filters with that status. Alerts shows the overdue count at the last queue refresh. Profile identifies the signed-in account and host.
 
-Open Service catalogue and select Check again to query the API worker and database. Expand Technical details for measurement scope. Learning centre has thirteen expandable guides. Administrators can review the most recent 100 events under Audit history and follow incident links. Review the confirmation before changing access in People. A successful change revokes that user's sessions.
+Open Service catalogue and select Check again to query the API worker and database. Expand Technical details for measurement scope. Workspace help links to tasks available for your role, including incident response, service health and administration. Administrators can review the most recent 100 events under Audit history and follow incident links. Review the confirmation before changing access in People. A successful change revokes that user's sessions.
 
 See [workspace boundaries](architecture-decisions/004-workspace.md). The pinned release predates these changes. Use a source build for this walkthrough.
 

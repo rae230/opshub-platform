@@ -544,3 +544,15 @@ Downloaded all six draft attachments and compared them byte for byte with their 
 ## Service review by severity · 2026-12-29
 
 Based on 881d012. Ruff checks on the changed Python files, frontend lint and production build passed with existing frontend warnings. Two SLA tests passed on a fresh temporary PostgreSQL instance after migrations, covering authentication, deadline states, aggregate totals and assigned versus unassigned work across severities. Chromium passed the registration, operator approval, incident and reload scenario in 6.7 seconds, including opening the severity table and checking the downloaded CSV header, S1 row and omission of the incident title. This is local functional evidence only. After correcting a missing type annotation reported by CI, local mypy passed all 31 app files.
+
+## Workspace help and repository cleanup · 2026-12-29
+
+Based on 6f0f9ed with both service review and investigation merged. Frontend lint and production build passed. All 12 Chromium cases passed in 18.8 seconds against the isolated browser harness with disposable PostgreSQL. Operator and administrator navigation passed. The viewer bookmark test used a simulated read-only profile and empty incident data. Local Markdown targets in README, ROADMAP and the frontend guide resolved.
+
+The [last native matrix on PR 36](https://github.com/rae230/opshub-platform/actions/runs/52582085456) passed Windows, macOS Intel and macOS Apple silicon. This is earlier platform evidence. No Docker Desktop on Mac or live provider acceptance was performed for this cleanup.
+
+## V4.0.0 operations overview and package · 2026-12-29
+
+On the cleanup branch based on 6f0f9ed, frontend lint and the production build passed. All 12 default Chromium tests passed on disposable PostgreSQL, including overview refresh, health readback, service reporting and incident investigation. The separate company access and registration scenario passed. Lab and provider fixtures do not establish live connectivity.
+
+Built a source ZIP from the staged application, extracted it into a new directory and launched a separate loopback instance on port 18351. Interactive administrator setup succeeded. Chromium verified the overview and PostgreSQL 17 response, wrote and reopened an incident, ran onboarding checks with zero repository reads and confirmed direct repository access returned 403. Stopped the instance, changed the display name, opened account requests and restarted on port 18352. The same administrator and incident persisted. Repeated the repository isolation checks, stopped the test instance and retained its volume. Generated CycloneDX inventories from the three local images. This run used Linux containers and does not extend the earlier native platform results to a new Mac Docker Desktop test.

@@ -2,9 +2,11 @@
 
 ## V4.0.0 Community Edition · release preparation
 
-[Reviewed source](https://github.com/rae230/opshub-platform/commit/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5) · [Quick start](docs/self-hosting.md) · [Publication status](https://github.com/rae230/opshub-platform/releases)
+[Quick start](docs/self-hosting.md) · [Publication status](https://github.com/rae230/opshub-platform/releases)
 
-- Start a separate incident desk with `python3 opshub.py`. The launcher prepares PostgreSQL, migrations, private credentials and interactive administrator setup.
+- Open the operations overview for API and database health, incident workload and role-specific links to delivery, infrastructure and recovery.
+- Review service targets by severity and export aggregate CSV data. Inspect configured CI runs and lab telemetry inside saved incidents.
+- Start a separate operations workspace with `python3 opshub.py`. The launcher prepares PostgreSQL, migrations, private credentials and interactive administrator setup.
 - Customize the name, port, registration and SLA targets. Repository access is optional and starts disabled.
 - Manage sessions and team workspaces. The administrator can run onboarding checks and download a status summary.
 - Optional deployments support Entra sign-in, approved incident archives, encrypted share transfers, redundant APIs and controlled PostgreSQL writer promotion.
