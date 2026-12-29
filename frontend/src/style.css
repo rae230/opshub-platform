@@ -532,3 +532,12 @@ article li {
 .severity-scroll th:first-child {
 	text-align: left;
 }
+.overview-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	gap: 1rem;
+}
+.overview-grid .card {
+	margin: 0;
+	min-width: 0;
+}

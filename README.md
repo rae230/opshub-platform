@@ -1,6 +1,6 @@
 # OpsHub
 
-A self-hosted incident desk for teams and individuals. Track incidents, assign owners, follow deadlines and leave a timeline for the next shift. [MIT licensed](LICENSE). Run it locally with your own data, change the code and deploy it on your infrastructure.
+OpsHub is a self-hosted operations workspace for incident response, service health and software delivery. Start locally, track deadlines and investigate incidents from one interface. Connect a repository for read-only delivery results. Kubernetes, GitOps and log views require configured lab services. [MIT licensed](LICENSE).
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The launcher creates a separate workspace on this computer. Existing lab account
 
 [Latest published release](https://github.com/rae230/opshub-platform/releases/latest) · [V4 release status](docs/v4-release.md) · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
 
-Use the [reviewed Community Edition ZIP](https://github.com/rae230/opshub-platform/archive/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5.zip) for a fixed revision. The main branch changes over time. Older release archives, including V3.4, predate the launcher.
+For a fixed version, use the **OpsHub-4.0.0-source.zip** asset when available on the [releases page](https://github.com/rae230/opshub-platform/releases). The main branch changes over time. V3.4 predates the launcher.
 
 [![Verify](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rae230/opshub-platform/actions/workflows/verify.yml)
 

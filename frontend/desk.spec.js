@@ -207,7 +207,12 @@ test("workspace navigation and live diagnostics", async ({ page }) => {
 	await page.getByLabel("Email").fill("lead@example.org");
 	await page.getByLabel("Password").fill(process.env.TEST_LOGIN);
 	await page.getByRole("button", { name: "Sign in" }).click();
-	await expect(page.getByText("Incident desk")).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Operations overview" }),
+	).toBeVisible();
+	await expect(page.getByText(/PostgreSQL 17 query succeeded/)).toBeVisible();
+	await page.getByRole("button", { name: "Refresh overview" }).click();
+	await expect(page.getByText(/PostgreSQL 17 query succeeded/)).toBeVisible();
 	await page.getByRole("button", { name: "Toggle sidebar" }).click();
 	await page.keyboard.press("Control+k");
 	await page.getByLabel("Find a command").fill("catalogue");

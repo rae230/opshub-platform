@@ -4,9 +4,11 @@
 
 ## Community release scope
 
-The [Community Edition source ZIP](https://github.com/rae230/opshub-platform/archive/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5.zip) targets commit `8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5`. See the [distribution checks](validation-report.md#v400-community-edition-distribution) and [installation guide](self-hosting.md). The launcher builds from source. The application image inventories apply to the CI builds. Keep the approved archive and checksums together.
+The **OpsHub-4.0.0-source.zip** asset contains the launcher and full source. Extract it, follow [first start](self-hosting.md#first-start) and open **Operations overview**. No repository account is required. The application builds locally. Image inventories describe the tested Linux builds. Rebuilds on different platforms can differ.
 
-Before publishing, confirm the draft still targets this exact revision, every asset matches its checksum and both image inventories correspond to the [main build](https://github.com/rae230/opshub-platform/actions/runs/52563698088). Publishing the release and deploying infrastructure are separate actions.
+The release covers a local single-host workspace. The health panel measures OpsHub itself. It does not discover customer infrastructure. Repository reads are optional, lab diagnostics require separate configuration and deployment rehearsal stays isolated. The source package does not enable cloud provisioning.
+
+Before publication, check the [release page](https://github.com/rae230/opshub-platform/releases) and verify the draft target is a reviewed commit reachable from main. Compare the archive commit in SOURCE.txt with the draft target. Check all files against SHA256SUMS. Keep the approved archive, inventories and checksums together.
 
 An organization adopting OpsHub decides which integrations and availability targets it needs. Entra, NFS or SMB storage and multi-host failover are optional. The company checklist below is for deployment owners who need those capabilities. A community release does not certify anyone's production environment.
 

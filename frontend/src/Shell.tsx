@@ -2,6 +2,7 @@ import type { Workspace } from "./Setup";
 import { useEffect, useCallback, useState, useRef } from "react";
 import {
 	Activity,
+	LayoutDashboard,
 	Rocket,
 	Archive,
 	ListChecks,
@@ -49,6 +50,7 @@ export function Shell({
 	const [query, search] = useState("");
 	const palette = useRef<HTMLDialogElement>(null);
 	const commands = [
+		{ id: "overview", label: "Overview", icon: LayoutDashboard },
 		{ id: "incidents", label: "Incidents", icon: CircleAlert },
 		{ id: "services", label: "Service catalogue", icon: Activity },
 		...(workspace?.repository

@@ -158,6 +158,157 @@ type Snapshot = {
 	server_errors: number;
 	mean_ms: number | null;
 };
+function Overview({
+	data,
+	report,
+	counts,
+	role,
+	repository,
+	environment,
+	refresh,
+	busy,
+}: {
+	data?: Snapshot;
+	report?: Analytics;
+	counts: Record<string, number>;
+	role: string;
+	repository?: string | null;
+	environment: string;
+	refresh: () => void;
+	busy: boolean;
+}) {
+	const operator = role === "admin" || role === "operator";
+	return (
+		<>
+			<div className="row">
+				<h1>Operations overview</h1>
+				<button type="button" disabled={busy} onClick={refresh}>
+					Refresh overview
+				</button>
+			</div>
+			<section className="card">
+				<div className="row">
+					<h2>Platform health</h2>
+					<a href="#services">Service details</a>
+				</div>
+				{data ? (
+					<>
+						<p>
+							OpsHub API responded · PostgreSQL {data.postgres_major} query
+							succeeded
+						</p>
+						{data.ready_replicas !== undefined && (
+							<p>
+								{data.ready_replicas === null
+									? "Replica count unavailable"
+									: `${data.ready_replicas} of 2 API replicas ready`}
+							</p>
+						)}
+						<div className="stats">
+							<div>
+								<small>API requests</small>
+								<h2>{data.requests}</h2>
+							</div>
+							<div>
+								<small>Server errors</small>
+								<h2>{data.server_errors}</h2>
+							</div>
+							<div>
+								<small>Mean latency</small>
+								<h2>{data.mean_ms === null ? "—" : `${data.mean_ms} ms`}</h2>
+							</div>
+						</div>
+						<small>
+							Current API worker since startup · refresh for a new snapshot
+						</small>
+					</>
+				) : (
+					<p>
+						{busy ? "Checking platform health…" : "Platform health unavailable"}
+					</p>
+				)}
+			</section>
+			<div className="overview-grid">
+				<section className="card">
+					<h2>Incident response</h2>
+					<p>
+						{counts.open ?? 0} open · {counts.investigating ?? 0} investigating
+					</p>
+					{report && (
+						<p>
+							{report.counts.overdue ?? 0} overdue ·{" "}
+							{report.counts.at_risk ?? 0} at risk
+						</p>
+					)}
+					<a href="#incidents">Open incident desk</a>
+					{operator && (
+						<p>
+							<button
+								type="button"
+								onClick={() => {
+									location.hash = "new";
+								}}
+							>
+								New incident
+							</button>
+						</p>
+					)}
+				</section>
+				<section className="card">
+					<h2>Software delivery</h2>
+					{repository ? (
+						<>
+							<p className="wrap-anywhere">{repository}</p>
+							<p>
+								<a href="#runs">Inspect CI/CD runs</a>
+							</p>
+							<a href="#repository">Review changes and releases</a>
+						</>
+					) : (
+						<p>
+							Repository access is unavailable for this workspace or role. Local
+							operations work independently.
+						</p>
+					)}
+					{role === "admin" && (
+						<p>
+							<a href="#setup">Check integrations</a>
+						</p>
+					)}
+				</section>
+				{operator && (
+					<>
+						<section className="card">
+							<h2>Infrastructure</h2>
+							<p>Lab environment · {environment}</p>
+							<p>
+								<a href="#cluster">Kubernetes health</a> ·{" "}
+								<a href="#gitops">GitOps status</a>
+							</p>
+							<p>
+								<a href="#logs">Inspect request logs</a>
+							</p>
+							<small>Requires configured lab services.</small>
+						</section>
+						<section className="card">
+							<h2>Operations and recovery</h2>
+							<p>
+								<a href="#operations">Review operation requests</a>
+							</p>
+							<p>
+								<a href="#recovery">Check backup and recovery</a>
+							</p>
+							{role === "admin" && <a href="#people">Manage access</a>}
+						</section>
+					</>
+				)}
+			</div>
+			<p>
+				<a href="#help">Find tasks for your role</a>
+			</p>
+		</>
+	);
+}
 function Services({ data }: { data: Snapshot }) {
 	return (
 		<>
@@ -335,8 +486,9 @@ function App() {
 	async function route(user: User, profile = workspace) {
 		const hash = location.hash;
 		edit(undefined);
-		const section = hash === "#learn" ? "help" : hash.slice(1);
+		const section = hash === "#learn" ? "help" : hash.slice(1) || "overview";
 		const allowed = [
+			"overview",
 			"services",
 			...(profile?.repository ? ["repository", "runs", "checks"] : []),
 			...(profile?.lab ? ["images"] : []),
@@ -364,7 +516,7 @@ function App() {
 			const rows = await api<typeof audit>("audit");
 			if (location.hash === hash) setAudit(rows);
 		}
-		if (section === "services") {
+		if (section === "services" || section === "overview") {
 			const data = await api<Snapshot>("services");
 			if (location.hash === hash) setServices(data);
 		}
@@ -536,6 +688,22 @@ function App() {
 							{register ? "Back to sign in" : "Request access"}
 						</button>
 					</form>
+				) : view === "overview" ? (
+					<Overview
+						data={services}
+						report={report}
+						counts={counts}
+						role={me.role}
+						repository={workspace?.repository}
+						environment={environment}
+						busy={busy}
+						refresh={() =>
+							run(async () => {
+								await route(me);
+								await list("", 0);
+							})
+						}
+					/>
 				) : view === "monitor" ? (
 					<Monitor key={environment} api={api} environment={environment} />
 				) : view === "setup" ? (
