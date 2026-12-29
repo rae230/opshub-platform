@@ -4,10 +4,19 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == macOS ]]
 umask 077
 work=$(mktemp -d "$RUNNER_TEMP/opshub.XXXXXXXX")
-if ! brew list --versions postgresql@17 >/dev/null; then
-  brew install postgresql@17
+if [[ $(uname -m) == x86_64 ]]; then
+  # The Intel Homebrew runner builds ICU from source. Use a checked test-only binary.
+  curl -fsSL --retry 2 -o "$work/pg.tgz" https://registry.npmjs.org/@embedded-postgres/darwin-x64/-/darwin-x64-17.12.0-beta.19.tgz
+  echo "4ce2346c8ec4770c694f14db2e0c9c9be780e432fb3beb9c8e03ba95f53564ee  $work/pg.tgz" | shasum -a 256 -c -
+  tar -xzf "$work/pg.tgz" -C "$work"
+  node "$work/package/scripts/hydrate-symlinks.js"
+  export PATH="$work/package/native/bin:$PATH"
+else
+  if ! brew list --versions postgresql@17 >/dev/null; then
+    brew install postgresql@17
+  fi
+  export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
 fi
-export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
 python -m venv "$work/venv"
 source "$work/venv/bin/activate"
 python -m pip install -q -r backend/requirements.txt
@@ -26,7 +35,14 @@ cleanup() {
   pg_ctl -D "$work/db" -m fast -w stop
 }
 trap cleanup EXIT
-PGPASSWORD="$POSTGRES_PASSWORD" createdb -h 127.0.0.1 -p "$POSTGRES_PORT" -U runner opshub_test
+python - <<'CREATE'
+import os
+import psycopg
+
+with psycopg.connect(host="127.0.0.1", port=55482, dbname="postgres", user="runner",
+                     password=os.environ["POSTGRES_PASSWORD"], autocommit=True) as db:
+    db.execute("CREATE DATABASE opshub_test")
+CREATE
 cd backend
 alembic upgrade head
 python - <<'PY'
