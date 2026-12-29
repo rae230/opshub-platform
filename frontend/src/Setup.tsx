@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { RecoveryStatus } from "./Recovery";
 
 type Api = <T>(path: string) => Promise<T>;
 type Probe = { reason?: string; ready?: boolean } | unknown[] | null;
@@ -119,28 +120,34 @@ export function Setup({
 					</p>
 					{!workspace.lab && (
 						<p>
-							Company mode is read-only. Registry, hosted dispatch and
-							repository changes are disabled. The reference workflow is
-							verify.yml on main.
+							Company mode is read-only for repository access. Registry, hosted
+							dispatch and repository changes are disabled. The reference
+							workflow is verify.yml on main.
 						</p>
 					)}
 				</section>
 			)}
-			<p>
-				Test each read path before requesting an operation. Delivery results may
-				be cached. Configure credentials privately on the API host. A successful
-				read does not verify write permissions.
-			</p>
-			{probes.map(([name, path, view, help]) => (
-				<Connection
-					key={path}
-					api={api}
-					name={name}
-					path={path}
-					view={view}
-					help={help}
-				/>
-			))}
+			{workspace && !workspace.lab ? (
+				<CompanyChecks api={api} workspace={workspace} />
+			) : (
+				<>
+					<p>
+						Test each read path before requesting an operation. Delivery results
+						may be cached. Configure credentials privately on the API host. A
+						successful read does not verify write permissions.
+					</p>
+					{probes.map(([name, path, view, help]) => (
+						<Connection
+							key={path}
+							api={api}
+							name={name}
+							path={path}
+							view={view}
+							help={help}
+						/>
+					))}
+				</>
+			)}
 		</>
 	);
 }
@@ -193,6 +200,136 @@ function Connection({
 				</button>
 				<span aria-live="polite">{busy ? "Checking…" : result}</span>
 			</div>
+		</section>
+	);
+}
+
+type PilotReport = {
+	checkedAt: string;
+	transport: string;
+	signIn: string;
+	reviews: string;
+	workflows: string;
+	archives: string;
+	share: string;
+};
+
+async function deliveryCheck(api: Api, path: string) {
+	try {
+		const rows = await api<unknown>(path);
+		if (!Array.isArray(rows)) return "Unexpected response";
+		return rows.length ? "Records returned" : "No records returned";
+	} catch {
+		return "Read unavailable";
+	}
+}
+
+async function recoveryCheck(api: Api) {
+	try {
+		const data = await api<RecoveryStatus>("operations/recovery");
+		return {
+			archives: data.reason
+				? "Disabled or unreachable"
+				: data.archives.length
+					? "Archive records returned"
+					: "Connected · no archives",
+			share: data.share ? "Adapter configured" : "Adapter unavailable",
+		};
+	} catch {
+		return { archives: "Status unavailable", share: "Status unavailable" };
+	}
+}
+
+function CompanyChecks({ api, workspace }: { api: Api; workspace: Workspace }) {
+	const [report, setReport] = useState<PilotReport>();
+	const [busy, setBusy] = useState(false);
+	const transport =
+		location.protocol === "https:" ? "HTTPS" : "HTTP · local testing only";
+	const signIn = workspace.entra
+		? "Entra enabled · verify MFA separately"
+		: "Local accounts";
+	async function check() {
+		setBusy(true);
+		setReport(undefined);
+		const [reviews, workflows, recovery] = await Promise.all([
+			deliveryCheck(api, "delivery/reviews"),
+			deliveryCheck(api, "delivery/runs"),
+			recoveryCheck(api),
+		]);
+		setReport({
+			checkedAt: new Date().toISOString(),
+			transport,
+			signIn,
+			reviews,
+			workflows,
+			...recovery,
+		});
+		setBusy(false);
+	}
+	return (
+		<section aria-label="Company onboarding">
+			<h2>Company onboarding</h2>
+			<p>
+				Check repository reads and recovery status without requesting changes.
+				Repository results can be cached for five minutes.
+			</p>
+			<div className="row">
+				<button type="button" onClick={check} disabled={busy}>
+					{busy ? "Checking…" : "Run onboarding checks"}
+				</button>
+				{report && (
+					<a
+						download="opshub-onboarding.json"
+						href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(report, null, 2))}`}
+					>
+						Download status summary
+					</a>
+				)}
+			</div>
+			<p role="status">
+				{busy
+					? "Reading integration status…"
+					: report
+						? `Checked at ${report.checkedAt}`
+						: "Integration checks have not run."}
+			</p>
+			<section className="card">
+				<h3>1. Identity and access</h3>
+				<p>Browser connection · {transport}</p>
+				<p>Account policy · {signIn}</p>
+				<p>
+					{workspace.entra
+						? "Verify assignments and MFA in the tenant sign-in logs."
+						: "Use a dedicated HTTPS workspace before enabling Microsoft Entra ID."}{" "}
+					Test ending an operator session in a separate browser.
+				</p>
+				<a href="#people">Manage people</a>
+			</section>
+			<section className="card">
+				<h3>2. Repository access</h3>
+				<p>Reviews · {report?.reviews ?? "Unchecked"}</p>
+				<p>Workflow runs · {report?.workflows ?? "Unchecked"}</p>
+				<p>
+					Compare with a known review and Verify run. If unavailable, ask the
+					deployment administrator to check the read-only service account and
+					verify.yml on main.
+				</p>
+				<div className="row">
+					<a href="#repository">Open repository</a>
+					<a href="#runs">Open CI/CD Studio</a>
+				</div>
+			</section>
+			<section className="card">
+				<h3>3. Recovery</h3>
+				<p>Incident archives · {report?.archives ?? "Unchecked"}</p>
+				<p>Network share · {report?.share ?? "Unchecked"}</p>
+				<p>
+					These checks do not test an NFS or SMB mount, transfer files or
+					restore data. Verify an approved backup and restore on a separate host
+					before using company data.
+				</p>
+				<a href="#recovery">Open backup and recovery</a>
+			</section>
 		</section>
 	);
 }

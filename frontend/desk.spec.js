@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { capturePortfolio } from "./portfolio.js";
 
@@ -549,6 +550,11 @@ if (process.env.OPSHUB_COMPANY_TEST === "1") {
 		).toHaveCount(0);
 		await page.goto("/#repository");
 		await expect(page.getByText("Incident desk")).toBeVisible();
+		await page.goto("/#setup");
+		await expect(page.getByText("Incident desk")).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Run onboarding checks" }),
+		).toHaveCount(0);
 		await click("New incident");
 		await page.getByLabel("Title").fill("Pilot handover");
 		await click("Save incident");
@@ -579,6 +585,66 @@ if (process.env.OPSHUB_COMPANY_TEST === "1") {
 		await expect(
 			admin.getByRole("button", { name: "Container registry" }),
 		).toHaveCount(0);
+
+		await expect(
+			admin.getByRole("button", { name: "Test Review requests" }),
+		).toHaveCount(0);
+		const onboarding = admin.getByRole("region", {
+			name: "Company onboarding",
+		});
+		await expect(onboarding.getByText("Reviews · Unchecked")).toBeVisible();
+		await admin.route("**/api/v1/delivery/reviews", (route) =>
+			route.fulfill({ json: [{ title: "Private test review" }] }),
+		);
+		await admin.route("**/api/v1/delivery/runs", (route) =>
+			route.fulfill({ status: 424, json: { detail: "Private error detail" } }),
+		);
+		const check = onboarding.getByRole("button", {
+			name: "Run onboarding checks",
+		});
+		await check.click();
+		await expect(
+			onboarding.getByText("Workflow runs · Read unavailable"),
+		).toBeVisible();
+		const archiveStatus =
+			process.env.OPSHUB_TEST_RECOVERY === "1"
+				? "Connected · no archives"
+				: "Disabled or unreachable";
+		await expect(
+			onboarding.getByText(`Incident archives · ${archiveStatus}`),
+		).toBeVisible();
+		const downloaded = admin.waitForEvent("download");
+		await onboarding
+			.getByRole("link", { name: "Download status summary" })
+			.click();
+		const summary = JSON.parse(
+			await readFile(await (await downloaded).path(), "utf8"),
+		);
+		expect(summary).toEqual({
+			checkedAt: expect.stringMatching(/^\d{4}-.*Z$/),
+			transport: "HTTP · local testing only",
+			signIn: "Local accounts",
+			reviews: "Records returned",
+			workflows: "Read unavailable",
+			archives: archiveStatus,
+			share: "Adapter unavailable",
+		});
+		await admin.route("**/api/v1/delivery/reviews", (route) =>
+			route.fulfill({ json: [] }),
+		);
+		await admin.route("**/api/v1/operations/recovery", (route) =>
+			route.fulfill({ json: { archives: [], share: "test", reason: null } }),
+		);
+		await check.click();
+		await expect(
+			onboarding.getByText("Reviews · No records returned"),
+		).toBeVisible();
+		await expect(
+			onboarding.getByText("Network share · Adapter configured"),
+		).toBeVisible();
+		await expect(
+			onboarding.getByText("Incident archives · Connected · no archives"),
+		).toBeVisible();
 
 		await admin.getByRole("button", { name: "People" }).click();
 		const row = admin

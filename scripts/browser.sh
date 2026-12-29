@@ -2,7 +2,9 @@
 set -eo pipefail
 export ACTIONS_DISPATCH_TOKEN=""
 export REVIEW_TOKEN=""
-if [[ ${OPSHUB_DEMO:-} == 1 ]]; then unset STACK_URL; fi
+if [[ ${OPSHUB_DEMO:-} == 1 || ${OPSHUB_COMPANY_TEST:-} == 1 ]]; then unset STACK_URL; fi
+# The optional isolated recovery fixture supplies its own credentials below.
+export RECOVERY_PASSWORD=""
 . scripts/node.sh
 export LD_LIBRARY_PATH="$PWD/.tools/browser/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 cd backend
