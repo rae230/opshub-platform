@@ -36,3 +36,20 @@ The script installs the V3.4 chart from bb80e95, upgrades to the packaged candid
 The script deletes its temporary cluster on exit. An interrupted host may leave a cluster behind. Match the random name in the run output before cleaning up any abandoned test cluster. Never target the persistent lab for teardown.
 
 This checks local Kubernetes rollout and application compatibility. Loopback traffic bypasses external TLS and ingress. Node loss, production storage recovery, corporate sign-in and company network access need separate exercises.
+
+## HTTPS ingress and encrypted restore
+
+For an extended run, provide the Traefik 43.3.1 chart used by the lab. The script checks its SHA-256 digest before installation. OpenSSL, GnuPG and the Chromium prerequisites above are required. Run with a trusted package from the same checkout.
+
+```sh
+. scripts/node.sh
+helm pull traefik --repo https://traefik.github.io/charts --version 43.3.1 --destination .tools
+backend/.venv/bin/python scripts/pilot-kind.py .tools/pilot-rc.REPLACE_ME \
+  --edge-chart .tools/traefik-43.3.1.tgz
+```
+
+The extended run installs Traefik inside the disposable cluster. A loopback port forward reaches its HTTPS service. Node checks the certificate and hostname for opshub.localhost against a temporary trust anchor. Chromium pins the temporary public key for this run and checks both session cookies for Secure, HttpOnly and SameSite Strict. No host trust store changes are needed.
+
+After the re-upgrade, a synthetic session stays active. The script checks for source login rows and takes a PostgreSQL custom dump excluding session data. It uses the existing portable backup wrapper to seal the archive, removes the original dump and opens the encrypted copy. It restores into a new PostgreSQL StatefulSet with its own volume claim, stops the source pod and routes the test database service to the restored pod. The migration job reapplies runtime grants. Before a new sign-in, the script requires zero restored login rows. The browser then adds a fourth comment and verifies the complete incident timeline.
+
+The key and backup live in a temporary directory on the same machine. This tests application recovery within one cluster. It does not verify company file shares, external certificate issuance, off-site key custody or recovery after host loss. Do not use the disposable procedure on a persistent installation.

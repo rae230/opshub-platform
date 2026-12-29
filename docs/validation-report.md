@@ -454,3 +454,11 @@ On 1795f9b, generated a fresh local 4.0.0-rc.1 package and verified its checksum
 - Chromium ran same-origin requests through the web service on each revision. Each run checked sign-in, incident creation, three ordered comments across subsequent revisions and HTTP 401 after logout. Both temporary clusters were removed. Ruff, formatting and Node syntax checks passed.
 
 The test used a loopback port forward and synthetic credentials. It did not exercise ingress TLS, external identity, cross-node storage, backup restore or production availability.
+
+## V4 HTTPS ingress and encrypted recovery
+
+On the branch based on e1f452f, two independent [extended kind runs](pilot-package.md#https-ingress-and-encrypted-restore) completed all five stages using the V4 pilot package, Traefik chart 43.3.1 and a fresh certificate per cluster. Each exercised V3.4 installation, upgrade with PostgreSQL restart, rollback, re-upgrade and recovery over HTTPS. Node validated the certificate and hostname. Chromium verified Secure, HttpOnly and SameSite Strict on both cookies and HTTP 401 after logout.
+
+Each run restored an encrypted PostgreSQL archive into a separate StatefulSet with a distinct volume claim. The source pod was offline before the restored API check. The final run explicitly required a nonempty source login table and an empty restored login table before sign-in. Chromium added a fourth comment after recovery and verified the incident title and all five timeline events. Both clusters were removed. Portable dump checks, Ruff, formatting and Node syntax checks passed.
+
+This single-host drill used synthetic records, temporary keys and a local backup file. Corporate ingress, Entra MFA, NFS or SMB storage and host-loss recovery remain unverified.
