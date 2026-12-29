@@ -47,7 +47,7 @@ The GUI milestones below are independent of release tags. Start with the [local 
 
 ## V4 company pilot
 
-The [RC1 pilot review](docs/v4-pilot.md) covers the published image pair and local Helm package. Two single-host HTTPS rehearsals verified application rollback and encrypted database restore onto a separate volume. The [production acceptance register](docs/company-readiness.md#production-acceptance) tracks the remaining company checks.
+The [RC2 pilot review](docs/v4-pilot.md) covers the published image pair and local Helm package. Single-host HTTPS rehearsals verified application rollback and encrypted database restore onto a separate volume. The [production acceptance register](docs/company-readiness.md#production-acceptance) tracks the remaining company checks.
 
 The [first milestone](docs/company-setup.md) covers one installation, registration policy and role-restricted repository reads. Next, verify the company's identity provider, MFA enforcement and account removal. Test isolation between teams before sharing an installation. Track recovery, availability and operational acceptance in [company readiness](docs/company-readiness.md).
 

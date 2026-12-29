@@ -476,3 +476,27 @@ Verified 108 local links across the release notes, readiness, package, GUI, READ
 Based on a5a5e9b after [main verification](https://github.com/rae230/opshub-platform/actions/runs/52510976974). Ran `OPSHUB_COMPANY_TEST=1 bash scripts/browser.sh` with OPSHUB_TEST_RECOVERY set to 0 and 1 in separate isolated PostgreSQL runs. Both passed. Chromium confirmed that a restricted operator could not open the panel, the administrator could rerun checks and the downloaded JSON matched the expected six labels and timestamp. The first read exercised real disabled and empty recovery database states. Fixtures simulated repository data, provider failure and the configured share response. The company incident handover and end-session checks also passed in each run.
 
 Frontend lint, production build and Biome checks passed. [Onboarding checks](company-setup.md#run-onboarding-checks) are a post-RC1 source change. No live tenant, private repository, NFS or SMB share or external recovery host was verified.
+
+## V4 RC2 local acceptance
+
+29 December 2026. Application source 356d3b8c47b0157fa032a82015b2110671ec95fc from [Verify run 52515092219](https://github.com/rae230/opshub-platform/actions/runs/52515092219). The local release branch selects those images for the pilot chart. No changes to the application, database, workflow or GitOps chart were required. See the [release decision](v4-release.md) for the production evidence still needed.
+
+| Check | Local result |
+|---|---|
+| Image provenance | The CI archive passed its supplied SHA-256 check. Both GHCR digests matched publish output. Both registry configuration digests matched configuration bytes in the archive. Trivy found no HIGH or CRITICAL vulnerabilities in either application image at scan time. |
+| Application checks | Ruff, mypy, frontend lint and production build passed. 72 backend tests passed with 75% coverage. Two recovery integration tests, three simulated share tests and portable dump checks passed. |
+| Chromium | 13 browser cases and two company runs passed with isolated PostgreSQL. Entra and share responses used fixtures. A separate Chromium smoke test used the published web and API images, verified the onboarding JSON and signed out. Repository responses in that test were simulated. |
+| Published Compose pair | Empty installation, V3.4 incident creation, RC2 upgrade, V3.4 rollback and RC2 re-upgrade passed with ordered comments intact. |
+| Kubernetes | Helm lint and both environment renders passed. A fresh kind cluster completed all five HTTPS stages, including replacement of the database pod, rollback, re-upgrade and encrypted restore to another claim. The source pod was offline for the final browser check. Restored sessions were absent. The temporary cluster was deleted. |
+| Single-host failover | Both API replica outages preserved the session, reads and distinct writes. After controlled removal of the database writer, the synchronous standby drill verified session, history and a new write in 2.42 seconds. |
+| Bounded workload | Four concurrent authenticated sessions completed 5,000 requests in 40.32 seconds (124.0 requests/s). Verified 1,000 distinct incidents and timelines. Read p95 was 47.9 ms across 3,000 GETs. Write p95 was 65.7 ms across 2,000 POSTs. This source-built tmpfs workload is not a production limit. |
+
+SHA-256 values for this run follow. Repackaging the chart may change its archive checksum.
+
+| File | SHA-256 |
+|---|---|
+| images.tar | `7f784edcd7cb9ac4c582d43448563d6e6450e2b19c9b238933d0499d00c7310d` |
+| opshub-4.0.0-rc.2.tgz | `d231fe2e08db0c16a064d5195b75eb2e3bc8f13230738c0eef4a9a79110ee6c7` |
+| values-staging.yaml | `ca118cd314cbbc7bad17bd191eb9da8cd000f87fb8f18dd3c421723eb2627297` |
+| api.cdx.json | `d290fd1e2eb250251c0961475aa753bb447114672365ff3a23cb2ab8756d57ac` |
+| web.cdx.json | `bcfaadd1ffb86aec44fd00e052f0566be408a7cad9965aadec3f48fb9e9ccae4` |
