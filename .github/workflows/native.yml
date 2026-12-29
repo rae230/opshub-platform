@@ -1,0 +1,72 @@
+name: Native platform checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native.yml'
+      - 'opshub.py'
+      - 'tests/**'
+      - 'scripts/mac-smoke.sh'
+      - 'backend/local.yaml'
+      - 'backend/stack.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check native launcher
+        run: |
+          python opshub.py --help
+          python -m unittest discover -s tests
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - name: Build web application
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Exercise native API, PostgreSQL and Chromium
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: bash scripts/mac-smoke.sh
+      - name: Validate Mac Compose configuration
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          if [[ $(uname -m) == x86_64 ]]; then
+            arch=x86_64
+            digest=59ddcb7f6a077b2b11b361fca4c62a1de20fd44054ec6c98188c9bb993db4fbb
+          else
+            arch=aarch64
+            digest=775ddf9cfad37b21a29dd83707481d3806c2a83ed2139bc5f19543857d341d81
+          fi
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/docker-compose" "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-darwin-$arch"
+          echo "$digest  $RUNNER_TEMP/docker-compose" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/docker-compose"
+          export POSTGRES_DB=opshub_test TEAM_ID=test COMPANY_NAME=Trial WEB_PORT=8080
+          export REGISTRATION_OPEN=false DELIVERY_ENABLED=false DELIVERY_REPOSITORY=local/disabled
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          RUNTIME_PASSWORD=$(openssl rand -hex 32)
+          JWT_SECRET=$(openssl rand -hex 48)
+          export POSTGRES_PASSWORD RUNTIME_PASSWORD JWT_SECRET
+          "$RUNNER_TEMP/docker-compose" --env-file /dev/null -p opshubcheck -f backend/stack.yaml -f backend/local.yaml config --quiet
+          if docker info >/dev/null 2>&1; then
+            echo 'Docker engine available'
+          else
+            echo 'No running Docker engine. Compose configuration only.'
+          fi

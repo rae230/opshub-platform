@@ -4,7 +4,7 @@ A self-hosted incident desk for teams and individuals. Track incidents, assign o
 
 ## Quick start
 
-Install Python 3.9+ and Docker with the Compose plugin supporting `!override`. Start Docker. [Download the source ZIP](https://github.com/rae230/opshub-platform/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `opshub.py`. On Windows use Ubuntu in WSL2 with Docker integration.
+Install Python 3.9+ and Docker with the Compose plugin supporting `!override`. Start Docker. [Download the source ZIP](https://github.com/rae230/opshub-platform/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `opshub.py`. On Windows you can use PowerShell with Docker Desktop in Linux container mode. Run `py -3 opshub.py` instead of the command below. See the [platform notes](docs/self-hosting.md#platforms).
 
 ```sh
 python3 opshub.py
