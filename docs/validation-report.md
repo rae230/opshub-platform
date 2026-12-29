@@ -500,3 +500,14 @@ SHA-256 values for this run follow. Repackaging the chart may change its archive
 | values-staging.yaml | `ca118cd314cbbc7bad17bd191eb9da8cd000f87fb8f18dd3c421723eb2627297` |
 | api.cdx.json | `d290fd1e2eb250251c0961475aa753bb447114672365ff3a23cb2ab8756d57ac` |
 | web.cdx.json | `bcfaadd1ffb86aec44fd00e052f0566be408a7cad9965aadec3f48fb9e9ccae4` |
+
+## Self-hosted source quick start
+
+On 29 December 2026, the community launcher was tested on Linux with Python 3.12 and Docker Compose 5.8.1. The application changes follow RC2. V3.4 and the existing RC2 image pair do not include them.
+
+- Extracted a ZIP generated from the staged Git tree into a clean directory. With an isolated home directory, `python3 opshub.py` built the three images and prompted for the first administrator. Chromium signed in on port 8080, created and reopened an incident, checked the onboarding report and signed out. No repository calls were made by onboarding. Direct review access returned HTTP 403.
+- A second isolated project used a custom name, port and resolution targets. Only the web port was published, on loopback. After stopping, changing name, port and registration policy and starting again, the same administrator reopened the same incident. The record survived a source rebuild. Enabling a sample repository selected administrator-only access and disconnecting restored the repository-free profile. No live integration was asserted.
+- Both test stacks were stopped. Their database volumes were retained. The persistent development database and lab were separate from these exercises.
+- Three standard-library launcher tests, 73 backend tests, the company Chromium test, frontend lint and build, Ruff and mypy passed. Checked 70 local documentation links. Native Windows, macOS and public network deployment remain untested.
+
+See [self-hosting](self-hosting.md) for setup, isolation and upgrades.

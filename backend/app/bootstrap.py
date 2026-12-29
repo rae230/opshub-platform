@@ -14,6 +14,10 @@ def bootstrap():
     data = Registration(
         full_name=input("Full name: "), email=input("Email: "), password=getpass()
     )
+    create_admin(data)
+
+
+def create_admin(data: Registration):
     with SessionLocal.begin() as db:
         db.execute(text("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"))
         if db.scalar(select(User.id).where(User.role == "admin")):

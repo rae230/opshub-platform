@@ -104,8 +104,10 @@ export function Setup({
 						Sign-in ·{" "}
 						{workspace.entra ? "Microsoft Entra ID" : "Local accounts"}
 					</p>
-					<p>Repository · {workspace.repository}</p>
-					<p>Delivery access · {workspace.minimum} and above</p>
+					<p>Repository · {workspace.repository ?? "Not connected"}</p>
+					{workspace.repository && (
+						<p>Delivery access · {workspace.minimum} and above</p>
+					)}
 					<p>
 						Registration ·{" "}
 						{workspace.registration
@@ -118,7 +120,7 @@ export function Setup({
 						Administrators must verify identity before activation. Domain
 						matching does not verify email ownership.
 					</p>
-					{!workspace.lab && (
+					{workspace.repository && !workspace.lab && (
 						<p>
 							Company mode is read-only for repository access. Registry, hosted
 							dispatch and repository changes are disabled. The reference
@@ -252,8 +254,12 @@ function CompanyChecks({ api, workspace }: { api: Api; workspace: Workspace }) {
 		setBusy(true);
 		setReport(undefined);
 		const [reviews, workflows, recovery] = await Promise.all([
-			deliveryCheck(api, "delivery/reviews"),
-			deliveryCheck(api, "delivery/runs"),
+			workspace.repository
+				? deliveryCheck(api, "delivery/reviews")
+				: "Not connected",
+			workspace.repository
+				? deliveryCheck(api, "delivery/runs")
+				: "Not connected",
 			recoveryCheck(api),
 		]);
 		setReport({
@@ -270,8 +276,9 @@ function CompanyChecks({ api, workspace }: { api: Api; workspace: Workspace }) {
 		<section aria-label="Company onboarding">
 			<h2>Company onboarding</h2>
 			<p>
-				Check repository reads and recovery status without requesting changes.
-				Repository results can be cached for five minutes.
+				{workspace.repository
+					? "Check repository reads and recovery status without requesting changes. Repository results can be cached for five minutes."
+					: "Check recovery status. You can use the incident desk without a repository account."}
 			</p>
 			<div className="row">
 				<button type="button" onClick={check} disabled={busy}>
@@ -307,17 +314,27 @@ function CompanyChecks({ api, workspace }: { api: Api; workspace: Workspace }) {
 			</section>
 			<section className="card">
 				<h3>2. Repository access</h3>
-				<p>Reviews · {report?.reviews ?? "Unchecked"}</p>
-				<p>Workflow runs · {report?.workflows ?? "Unchecked"}</p>
-				<p>
-					Compare with a known review and Verify run. If unavailable, ask the
-					deployment administrator to check the read-only service account and
-					verify.yml on main.
-				</p>
-				<div className="row">
-					<a href="#repository">Open repository</a>
-					<a href="#runs">Open CI/CD Studio</a>
-				</div>
+				{workspace.repository ? (
+					<>
+						<p>Reviews · {report?.reviews ?? "Unchecked"}</p>
+						<p>Workflow runs · {report?.workflows ?? "Unchecked"}</p>
+						<p>
+							Compare with a known review and Verify run. If unavailable, ask
+							the deployment administrator to check the read-only service
+							account and verify.yml on main.
+						</p>
+						<div className="row">
+							<a href="#repository">Open repository</a>
+							<a href="#runs">Open CI/CD Studio</a>
+						</div>
+					</>
+				) : (
+					<p>
+						Optional. To connect a public GitHub repository, run{" "}
+						<code>python3 opshub.py start --repository owner/project</code> on
+						the host.
+					</p>
+				)}
 			</section>
 			<section className="card">
 				<h3>3. Recovery</h3>
