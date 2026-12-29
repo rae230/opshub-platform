@@ -1,3 +1,4 @@
+import { Investigation } from "./Investigation";
 import { Repository } from "./Repository";
 import { Monitor } from "./Builders";
 import { Setup, type Workspace } from "./Setup";
@@ -794,6 +795,14 @@ function App() {
 						</form>
 						{!!ticket.id && (
 							<section>
+								{write && (
+									<Investigation
+										key={ticket.id}
+										environment={environment}
+										repository={workspace?.repository}
+										api={api}
+									/>
+								)}
 								<h2>Timeline</h2>
 								{!locked && (
 									<form

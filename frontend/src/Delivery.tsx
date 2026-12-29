@@ -12,6 +12,7 @@ type Image = { image: string; sha: string; digest: string };
 type Result = Run | Image;
 
 type Props = {
+	investigation?: boolean;
 	repository?: string | null;
 	images: boolean;
 	api: <T>(path: string, body?: unknown) => Promise<T>;
@@ -24,6 +25,7 @@ export function Delivery(props: Props) {
 	);
 }
 function Results({
+	investigation,
 	repository,
 	images,
 	api,
@@ -103,7 +105,7 @@ function Results({
 					),
 				)
 			)}
-			{images ? (
+			{investigation ? null : images ? (
 				<section className="card">
 					<button type="button" disabled>
 						Publish images

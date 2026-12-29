@@ -11,6 +11,7 @@ test("access form validates short passwords", async ({ page }) => {
 	).toBe(true);
 });
 test("registration, admin approval, incident and reload", async ({ page }) => {
+	test.setTimeout(45000);
 	const click = (name) => page.getByRole("button", { name }).click();
 	const fill = (name, value) => page.getByLabel(name).fill(value);
 	const credentials = async (email) => {
@@ -53,6 +54,7 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await credentials("member@example.org");
 	await click("Sign in");
 	await click("New incident");
+	await expect(page.getByLabel("Investigate incident")).toHaveCount(0);
 	await fill("Title", "API latency");
 	await click("Save incident");
 	await page.getByText("Service review by severity").click();
@@ -79,6 +81,39 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await click(/API latency/);
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
 	await fill("Team comment", "Tracing the slow request");
+	const source = page.getByLabel("Investigate incident");
+	await page.route("**/lab/development/gitops", (route) =>
+		route.fulfill({ json: { sync: "OutOfSync", health: "Degraded" } }),
+	);
+	await source.selectOption("gitops");
+	await expect(page.getByText("OutOfSync · Degraded")).toBeVisible();
+	await expect(page.getByText("Prepare a change")).toHaveCount(0);
+	await page.route("**/lab/development/cluster", (route) =>
+		route.fulfill({
+			json: {
+				replicas: { api: { available: 1, desired: 3 } },
+				up: 0,
+				rate: null,
+				ratio: null,
+				burn_alert: false,
+			},
+		}),
+	);
+	await source.selectOption("cluster");
+	await expect(page.getByText("Target down")).toBeVisible();
+	await expect(page.getByText("Request autoscaling changes")).toHaveCount(0);
+	await page.route("**/lab/development/logs", (route) =>
+		route.fulfill({
+			json: [{ route: "/test", status: 503, id: "trace-example", time: 1 }],
+		}),
+	);
+	await source.selectOption("logs");
+	await expect(page.getByText("503 · /test")).toBeVisible();
+	await click("Close investigation");
+	await expect(page.getByText("OutOfSync · Degraded")).toHaveCount(0);
+	await expect(page.getByLabel("Team comment")).toHaveValue(
+		"Tracing the slow request",
+	);
 	await click("Post comment");
 	await expect(page.getByText(/Comment: Tracing/)).toBeVisible();
 	await expect(page).toHaveURL(/#incidents\/\d+$/);
@@ -86,6 +121,45 @@ test("registration, admin approval, incident and reload", async ({ page }) => {
 	await expect(page.getByText(/open -> investigating/)).toBeVisible();
 	await expect(page.getByText(/Comment: Tracing/)).toBeVisible();
 	if (process.env.OPSHUB_DEMO === "1") await capturePortfolio(page);
+	const profile = "**/delivery/workspace/profile";
+	await page.route(profile, (route) =>
+		route.fulfill({
+			json: { company: "Example", repository: "example/demo", lab: false },
+		}),
+	);
+	await page.route("**/delivery/runs", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: 12,
+					attempt: 1,
+					sha: "0123456789",
+					state: "failure",
+					branch: "sample-change",
+					created: "2026-01-01T00:00:00Z",
+				},
+			],
+		}),
+	);
+	await page.reload();
+	await source.selectOption("runs");
+	const panel = page.getByRole("region", { name: "Incident investigation" });
+	await expect(panel.getByText("sample-change")).toBeVisible();
+	await expect(
+		panel.getByRole("button", {
+			name: /request verification|run local checks|dispatch/i,
+		}),
+	).toHaveCount(0);
+	await page.unroute(profile);
+	await page.route(profile, (route) =>
+		route.fulfill({
+			json: { company: "Example", repository: null, lab: false },
+		}),
+	);
+	await page.reload();
+	await expect(source).toBeVisible();
+	await expect(source.locator('option[value="runs"]')).toHaveCount(0);
+	await page.unroute(profile);
 	await click("Sign out");
 	await page.goto("/#people");
 	await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

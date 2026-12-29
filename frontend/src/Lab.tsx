@@ -12,6 +12,7 @@ type Cluster = {
 type GitOps = { sync: string; health: string };
 type Entry = { id: string; time: number; route: string; status: number };
 type Props = {
+	investigation?: boolean;
 	environment: string;
 	source: string;
 	api: <T>(path: string) => Promise<T>;
@@ -30,7 +31,7 @@ export function Lab(props: Props) {
 		</>
 	);
 }
-function Snapshot({ environment, source, api }: Props) {
+function Snapshot({ investigation, environment, source, api }: Props) {
 	const [data, show] = useState<Cluster | GitOps | Entry[] | null>();
 	const [error, fail] = useState("");
 	const [query, search] = useState("");
@@ -93,14 +94,18 @@ function Snapshot({ environment, source, api }: Props) {
 						{data.sync} · {data.health}
 					</h2>
 				</section>
-				<button type="button" disabled>
-					Synchronise
-				</button>
-				<p>
-					Direct sync needs controller permissions.{" "}
-					<a href="#helm">Prepare a change</a> or{" "}
-					<a href="#repository">check review status</a>.
-				</p>
+				{!investigation && (
+					<>
+						<button type="button" disabled>
+							Synchronise
+						</button>
+						<p>
+							Direct sync needs controller permissions.{" "}
+							<a href="#helm">Prepare a change</a> or{" "}
+							<a href="#repository">check review status</a>.
+						</p>
+					</>
+				)}
 			</>
 		);
 	return (
@@ -147,11 +152,13 @@ function Snapshot({ environment, source, api }: Props) {
 						: "No firing budget alert observed"}
 				</p>
 			</section>
-			<p>
-				<a href="#helm">Request autoscaling changes</a> for this environment.
-				Use <a href="#release">Deployment centre</a> for scale, restart and
-				rollback in the isolated rehearsal.
-			</p>
+			{!investigation && (
+				<p>
+					<a href="#helm">Request autoscaling changes</a> for this environment.
+					Use <a href="#release">Deployment centre</a> for scale, restart and
+					rollback in the isolated rehearsal.
+				</p>
+			)}
 		</>
 	);
 }
