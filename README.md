@@ -1,5 +1,7 @@
 # OpsHub Platform
 
+**[V4 RC1 pilot release notes](docs/v4-pilot.md)** · [Printable staff handover exercise](docs/pilot-handout.html) · [Package and recovery rehearsal](docs/pilot-package.md)
+
 **[Team workspaces](docs/team-workspaces.md)** · **[Microsoft Entra ID pilot](docs/entra.md)** · **[V4 company setup](docs/company-setup.md)** · **[Company pilot readiness](docs/company-readiness.md)** · **[Use OpsHub without a repository account](docs/gui-operations.md)** · **[Test the GUI locally](docs/local-review.md)** · [Feature status](ROADMAP.md#gui-programme) · [Operations and approvals](docs/architecture-decisions/005-operations.md)
 
 For existing accounts, use [the persistent source workspace](docs/frontend.md) or [the Compose release](#run-locally). For a separate test database, stop the source workspace first. From this prepared workspace, run `bash scripts/workspace.sh --checks` and open [the sandbox](http://127.0.0.1:5173). Create a disposable administrator at the prompt. Ctrl+C discards the sandbox. The [GUI release guide](docs/gui-release.md) covers the pinned images, migration and rollout.

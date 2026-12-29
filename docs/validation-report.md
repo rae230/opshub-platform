@@ -462,3 +462,11 @@ On the branch based on e1f452f, two independent [extended kind runs](pilot-packa
 Each run restored an encrypted PostgreSQL archive into a separate StatefulSet with a distinct volume claim. The source pod was offline before the restored API check. The final run explicitly required a nonempty source login table and an empty restored login table before sign-in. Chromium added a fourth comment after recovery and verified the incident title and all five timeline events. Both clusters were removed. Portable dump checks, Ruff, formatting and Node syntax checks passed.
 
 This single-host drill used synthetic records, temporary keys and a local backup file. Corporate ingress, Entra MFA, NFS or SMB storage and host-loss recovery remain unverified.
+
+## 29 December 2026 · V4 RC1 pilot review
+
+[Main verification and publication](https://github.com/rae230/opshub-platform/actions/runs/52509005889) passed at 7c90500. Compared with 1355fda, the backend, frontend, database and deploy/chart trees were unchanged. The [pilot review](v4-pilot.md) retains the previously tested image pair and records the limits of the synthetic exercises.
+
+Ran `OPSHUB_COMPANY_TEST=1 bash scripts/browser.sh` with STACK_URL unset on isolated PostgreSQL. The expanded Chromium case passed domain rejection, operator repository restrictions including direct navigation, incident creation, a status change, comment persistence after reload and administrator session revocation. An initial test missed the return to the list on save. Reopening the incident before commenting corrected the exercise. No real identity provider or private repository was required.
+
+Verified 108 local links across the release notes, readiness, package, GUI, README and roadmap documents. Chromium rendered the staff handout without horizontal overflow at 320, 390 and 1024 pixels and produced a single A4 page. Biome passed on the browser test file.

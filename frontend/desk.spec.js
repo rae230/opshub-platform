@@ -1,5 +1,6 @@
+import { expect, test } from "@playwright/test";
 import { capturePortfolio } from "./portfolio.js";
-import { test, expect } from "@playwright/test";
+
 test("access form validates short passwords", async ({ page }) => {
 	await page.goto("/");
 	await page.getByLabel("Password").fill("short");
@@ -520,6 +521,7 @@ if (
 
 if (process.env.OPSHUB_COMPANY_TEST === "1") {
 	test("company workspace limits repository access and registration", async ({
+		browser,
 		page,
 	}) => {
 		const click = (name) =>
@@ -547,17 +549,47 @@ if (process.env.OPSHUB_COMPANY_TEST === "1") {
 		).toHaveCount(0);
 		await page.goto("/#repository");
 		await expect(page.getByText("Incident desk")).toBeVisible();
-		await click("Sign out");
-		await credentials("lead@example.org");
-		await click("Sign in");
-		await click("Integration setup");
+		await click("New incident");
+		await page.getByLabel("Title").fill("Pilot handover");
+		await click("Save incident");
+		await page.getByRole("button", { name: /Pilot handover/ }).click();
+		await page
+			.getByRole("combobox", { name: "Status", exact: true })
+			.selectOption("investigating");
+		await click("Save incident");
+		await page.getByRole("button", { name: /Pilot handover/ }).click();
+		await expect(page.getByText(/open -> investigating/)).toBeVisible();
+		await page.getByLabel("Team comment").fill("Ready for review");
+		await click("Post comment");
+		await expect(page.getByText(/Comment: Ready for review/)).toBeVisible();
+		await page.reload();
+		await expect(page.getByText(/open -> investigating/)).toBeVisible();
+		await expect(page.getByText(/Comment: Ready for review/)).toBeVisible();
+
+		const admin = await browser.newPage();
+		await admin.goto("/");
+		await admin.getByLabel("Email").fill("lead@example.org");
+		await admin.getByLabel("Password").fill(process.env.TEST_LOGIN);
+		await admin.getByRole("button", { name: "Sign in" }).click();
+		await admin.getByRole("button", { name: "Integration setup" }).click();
 		await expect(
-			page.getByText(/Repository · example-org\/service/),
+			admin.getByText(/Repository · example-org\/service/),
 		).toBeVisible();
-		await expect(page.getByText(/Company mode is read-only/)).toBeVisible();
+		await expect(admin.getByText(/Company mode is read-only/)).toBeVisible();
 		await expect(
-			page.getByRole("button", { name: "Container registry" }),
+			admin.getByRole("button", { name: "Container registry" }),
 		).toHaveCount(0);
+
+		await admin.getByRole("button", { name: "People" }).click();
+		const row = admin
+			.locator("form")
+			.filter({ hasText: "archive@example.org" });
+		admin.once("dialog", (dialog) => dialog.accept());
+		await row.getByRole("button", { name: "End all sessions" }).click();
+		await expect(row).toContainText("Active sessions · 0");
+		await page.reload();
+		await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+		await admin.close();
 	});
 }
 
