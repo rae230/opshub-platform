@@ -511,3 +511,20 @@ On 29 December 2026, the community launcher was tested on Linux with Python 3.12
 - Three standard-library launcher tests, 73 backend tests, the company Chromium test, frontend lint and build, Ruff and mypy passed. Checked 70 local documentation links. Native Windows, macOS and public network deployment remain untested.
 
 See [self-hosting](self-hosting.md) for setup, isolation and upgrades.
+
+## V4.0.0 Community Edition distribution
+
+The release draft targets [8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5](https://github.com/rae230/opshub-platform/commit/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5), the merge of PR #34. [Main run 52563698088](https://github.com/rae230/opshub-platform/actions/runs/52563698088) passed verification, infrastructure and publication. A clean checkout passed 73 backend tests, Alembic checks, frontend lint and build, actionlint and chart environment checks.
+
+Downloaded the public source ZIP without repository authentication. All 244 tracked files matched the release revision. Ran the launcher from that archive with a temporary home and a new database volume. Chromium signed in, created and reopened an incident, checked the disconnected repository view and verified HTTP 403 on direct review access. After stopping, rebuilding, renaming, changing port and opening registration, the same administrator reopened the incident. The test project was stopped and the volume retained.
+
+The CI image archive passed its supplied SHA-256 check. The two registry digests matched publication output and both image configurations matched the CI archive. CycloneDX inventories list 81 API components and 72 web components. The launcher builds locally, so these inventories describe the published images only.
+
+| Artifact | SHA-256 |
+|---|---|
+| OpsHub-4.0.0-source.zip | `324ea7906b0aec809d594b64f5ca2d2a8e788a1c69b9aee7026a2aa5f7e574de` |
+| CI images.tar | `336dc940f7bf9ea210e0f5ef54c844addfef6d3d519d52aed7c53efcf26fed06` |
+| API manifest | `0e18d5f294830068fc9d772049004ed2db35d1190f98e6328bfa385384a82b5b` |
+| Web manifest | `ea2edf65c2bb12ed8010bc92162ac9c7eb1ad7cb8737f14682fcc949be5c5d84` |
+
+Downloaded all six draft attachments and compared them byte for byte with their local originals. All five entries in SHA256SUMS verified. Gitleaks reported no findings on the asset directory. At verification time the release was a draft with no public V4 tag. These results cover the Linux local installer. They do not certify native Windows, macOS or a production deployment. The Helm pilot retains the separate RC2 image pair.

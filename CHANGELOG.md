@@ -1,4 +1,16 @@
 # Changes
+
+## V4.0.0 Community Edition · release preparation
+
+[Reviewed source](https://github.com/rae230/opshub-platform/commit/8fc613a5644751d3cf9f1ce2ba78a85de9dd34e5) · [Quick start](docs/self-hosting.md) · [Publication status](https://github.com/rae230/opshub-platform/releases)
+
+- Start a separate incident desk with `python3 opshub.py`. The launcher prepares PostgreSQL, migrations, private credentials and interactive administrator setup.
+- Customize the name, port, registration and SLA targets. Repository access is optional and starts disabled.
+- Manage sessions and team workspaces. The administrator can run onboarding checks and download a status summary.
+- Optional deployments support Entra sign-in, approved incident archives, encrypted share transfers, redundant APIs and controlled PostgreSQL writer promotion.
+
+The local launcher does not migrate existing V3.4 or developer installations. Keep matching database and workspace backups. The pilot Helm configuration targets RC2. Hosting on a network requires a separate security and recovery review.
+
 ## Portfolio v3.2.0 and follow-up
 Published 8636334. The subsequent monitoring correction increases only the drill scrape interval to ten seconds. Live alert firing and recovery passed.
 ## Local environment
