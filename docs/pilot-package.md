@@ -18,7 +18,7 @@ The Docker rehearsal pulls the candidate and V3.4.0 application images by digest
 
 ## Promotion limits
 
-The chart needs a separately provisioned database and runtime secrets. Helm rendering does not exercise cluster scheduling, ingress, certificates or persistent storage. Before promotion, rehearse on isolated staging with historical grants and a verified backup. Keep the V3.4.0 chart and matching values available for application rollback. Review the [company readiness gates](company-readiness.md) before enabling corporate integrations.
+The chart needs a separately provisioned database and runtime secrets. Helm rendering does not exercise cluster scheduling, ingress, certificates or persistent storage. The [local HTTPS rehearsal](validation-report.md#v4-https-ingress-and-encrypted-recovery) covered isolated staging and recovery. Before promotion, repeat it with the target environment’s grants and a verified backup. Keep the V3.4.0 chart and matching values available for application rollback. Review the [company readiness gates](company-readiness.md) before enabling corporate integrations.
 
 ## Exercise the package on local Kubernetes
 

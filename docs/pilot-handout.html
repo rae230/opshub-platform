@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpsHub V4 pilot • Incident handover</title>
+<style>
+*{box-sizing:border-box}
+body{background:#edf3f4;color:#173549;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{margin:2rem auto;background:white;max-width:47rem;padding:clamp(1rem,5vw,3rem);border-top:6px solid #00796c}
+header,footer{color:#066859;font-weight:700;font-size:.85em;letter-spacing:.08em}
+h1{font-size:2em;line-height:1.12;margin:.45em 0}h2{font-size:1.15em;margin:1.25em 0 .3em}
+p,ol{margin:.45em 0}ol{padding-left:1.5em}li{padding:.2em 0 .2em .3em}
+li::marker{color:#00796c;font-weight:bold}
+aside{margin:1.2em 0;border-left:4px solid #00796c;padding:.5em 1em;background:#eaf7f5}
+footer{border-top:1px solid #9cbbc2;margin-top:1.5em;padding-top:1em}
+@page{size:A4;margin:16mm}
+@media print{body{background:white;font-size:11pt}main{padding:1em 0;margin:0;max-width:none}}
+</style>
+<main>
+<header>OPSHUB &nbsp; / &nbsp; V4 COMPANY PILOT &nbsp; / &nbsp; RC1</header>
+<h1>Practise an incident handover</h1>
+<p>Use the pilot link and account your team administrator provided. Check the team name after signing in. You do not need a GitHub account.</p>
+<aside><strong>Use invented details only.</strong> Continue reporting real incidents through your usual company channel. Keep customer information, passwords and access tokens out of this exercise.</aside>
+<h2>Operator &nbsp;·&nbsp; Create the handover</h2>
+<ol>
+<li>Open <strong>Incidents</strong> and choose <strong>New incident</strong>. Enter “Pilot handover” and your initials in <strong>Title</strong>. Select <strong>Save incident</strong>.</li>
+<li>Open the saved incident. Set <strong>Status</strong> to <strong>investigating</strong> and save again. From the list, reopen the incident.</li>
+<li>Enter “Ready for review” in <strong>Team comment</strong>. Select <strong>Post comment</strong>. Reload the page and check that the timeline still shows the status change and comment.</li>
+</ol>
+<h2>Viewer &nbsp;·&nbsp; Confirm the handover</h2>
+<p>Sign in with your own viewer account. Find the incident in the same team. Confirm you can read the timeline and cannot edit the incident. If you can change it, stop and tell the administrator.</p>
+<h2>Administrator &nbsp;·&nbsp; Check session access</h2>
+<p>Agree a time with the test operator. In a separate browser profile, open <strong>People</strong>. Check the operator’s identity, select <strong>End all sessions</strong> and confirm. Check that active sessions fall to zero. Ask the operator to reload and sign in again. This action leaves the account enabled.</p>
+<h2>If something goes wrong</h2>
+<p>Check that you used the correct workspace. A sandbox has separate accounts. A missing <strong>Repository</strong> menu can be intentional. If blocked, tell your pilot lead the time, team, role, last action and visible error. Leave out credentials and private data.</p>
+<footer>FINISH &nbsp; / &nbsp; Sign out of each team you used.</footer>
+</main>
+</html>

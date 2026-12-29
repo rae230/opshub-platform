@@ -1,6 +1,6 @@
 # Work in OpsHub without a repository account
 
-After the host is configured, sign in with your OpsHub account. Use the sidebar or Ctrl+K. People and Integration setup are administrator tools. Viewers can inspect public delivery information. Operators can request changes. An administrator who submits a request also needs a different administrator to approve it.
+After the host is configured, sign in with your OpsHub account. Use the sidebar or Ctrl+K. People and Integration setup are administrator tools. In company mode, repository access follows the configured role policy. Only administrators have access by default. Use the [staff exercise](pilot-handout.html) to test incidents and session access. In the reference lab, viewers can inspect public delivery information and operators can request changes. An administrator who submits a request also needs a different administrator to approve it.
 
 ## Find a result
 
@@ -9,6 +9,8 @@ After the host is configured, sign in with your OpsHub account. Use the sidebar 
 - **Container registry** shows the latest successful main build. The release selected in the cluster may differ. Use **GitOps centre** to check reconciliation health.
 
 ## Request a change
+
+The repository proposal steps below require a configured reference lab. Company mode disables repository writes and hosted dispatch.
 
 1. Select development or staging. In **Helm values**, validate autoscaling limits and incident targets. Alternatively, use **Monitoring setup** to validate an API scrape and server-error alert. Request review. No file download is required.
 2. A different administrator opens **Operations**, checks the target and values, then approves or rejects. The worker verifies the saved configuration.

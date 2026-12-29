@@ -1,11 +1,11 @@
 # OpsHub V4 company pilot readiness
 
-**Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. The published V3.4 release and the V4 development branch have different capabilities. Run the API and web application from the same reviewed revision.
+**Decision — suitable for a supervised pilot with synthetic data.** Keep existing production incident, paging and recovery services in place. See the [RC1 release notes](v4-pilot.md) for the tested versions and limitations. Run the API and web application from the same reviewed revision.
 
 ## What a pilot team can try
 
 1. An administrator follows [company setup](company-setup.md) and creates separate [team workspaces](team-workspaces.md) when access boundaries differ. Verify team membership independently before granting access.
-2. Give a small group viewer, operator and administrator accounts. Have an operator triage an incident, find a workflow result and submit a configuration proposal. Have another person review it. Follow the decision in **Audit history**.
+2. Use the [printable handover exercise](pilot-handout.html) with a viewer, operator and administrator. Have the operator triage a synthetic incident and the viewer check its timeline. With the initial administrator-only repository policy, only the administrator should see workflow results. Company mode disables repository writes.
 3. Verify viewers cannot change records, requesters cannot approve their own work, and a team switch requires independent access. End a test session in **People** and verify the user must sign in again.
 4. Rehearse [incident recovery](runbooks/incident-archives.md) and inspect the result. Repeat while a dependency is unavailable. Record what the operator sees and how they recover.
 
@@ -20,7 +20,7 @@ The organization should name an owner for each area, agree acceptance criteria a
 | Identity | Local roles, session revocation and [Entra](entra.md) fixtures | Verify real tenant assignments, Conditional Access MFA, emergency access and removal of a user from every team. |
 | Team isolation | Separate deployments, databases and sessions tested on one host | Validate host and storage isolation, secrets rotation and independent recovery for the actual teams. |
 | Availability | [API replica outage](team-workspaces.md#optional-api-failover) and [controlled database promotion](runbooks/database-failover.md) | Verify independent failure domains, reliable fencing, election and rejoin. Test loss of ingress, a full host and a worker executing an approved operation. |
-| Data recovery | Encrypted local rehearsal, simulated network filesystem and isolated restores | Use a real approved share and separate key custody. Recover onto another host, including identity, configuration and grants. Measure downtime and data loss against company targets. |
+| Data recovery | [Encrypted restore to a fresh claim](validation-report.md#v4-https-ingress-and-encrypted-recovery) on one host and simulated network filesystems | Use a real approved share and separate key custody. Recover onto another host, including identity, configuration and grants. Measure downtime and data loss against company targets. |
 | Load and monitoring | Bounded local mixed workload below | Agree user count, peak throughput and latency limits. Test sustained traffic, realistic data volume, combined load and failures, external monitoring and paging. |
 | Security | Role and browser checks, image scans, application audit events | Review [trust boundaries](security.md), test the actual HTTPS entry point, export audit evidence to independent storage and complete security review. |
 | Integrations | Hosted public results and local provider fixtures | Verify approved private repositories, workflow mappings, service identities, limited permissions and stale or repeated requests. |
@@ -56,4 +56,4 @@ This exercise covers application compatibility with the current team configurati
 
 See the [V4 pilot package](pilot-package.md) for the pinned registry rehearsal and local Helm archive.
 
-Before a V4 release, identify an exact revision, run required checks, validate packaged images and a clean installation, rehearse upgrades and rollback, and review known limitations. A pilot release must identify which integrations were simulated. Production use needs a separate decision by the company.
+RC1 completed local installation, upgrade, rollback and encrypted restore rehearsals. Before publishing any new release, verify its exact artifacts against the recorded candidate and repeat affected checks for any changes. Production use needs a separate decision by the company.
